@@ -222,12 +222,16 @@ def main() -> int:
     mib = 1048576
     memory = {}
     for m, r in runs.items():
-        memory[m] = {"peak_resident_mib": round(r["memory_after_render"]["peak_resident_bytes"] / mib, 1),
-                     "before_render_mib": round(r["memory_before_render"]["peak_resident_bytes"] / mib, 1)}
+        peak = r["memory_after_render"]["peak_resident_bytes"] / mib
+        before = r["memory_before_render"]["peak_resident_bytes"] / mib
+        memory[m] = {"peak_resident_mib": round(peak, 1), "before_render_mib": round(before, 1),
+                     "render_increase_mib": round(peak - before, 1)}
     full_buffer_mib = {"a3": round(a3_px[0] * a3_px[1] * 4 / mib, 1),
                        "large": round(large_px[0] * large_px[1] * 4 / mib, 1)}
-    banded = (memory["large"]["peak_resident_mib"] < full_buffer_mib["large"] / 4
-              and memory["a3-jpeg"]["peak_resident_mib"] < full_buffer_mib["a3"])
+    # Compare what rendering adds, not the absolute peak: the process baseline (loaded GDAL/Cairo
+    # libraries) differs per OS. On Linux it is ~134 MiB, which is more than one A3 frame buffer.
+    banded = (memory["large"]["render_increase_mib"] < full_buffer_mib["large"] / 4
+              and memory["a3-jpeg"]["render_increase_mib"] < full_buffer_mib["a3"])
     evidence = {
         "generated": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "scene": {"paths": len(sc["paths"]), "labels": len(sc["labels"]), "page_mm": A3},
