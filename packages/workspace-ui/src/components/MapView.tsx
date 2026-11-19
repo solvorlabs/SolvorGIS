@@ -4,7 +4,9 @@ import { bearing, formatArea as formatAr, formatDistance as formatLen, type LngL
 import { ensureMapLibre } from "../maplibre";
 import { circlePolygon, runSelection } from "../selection";
 import { type Workspace, useWs } from "../store";
+import { attachEditing, commitSketch, snappedPoint } from "../editing";
 import { compileStyle, datasetOf } from "../style";
+import { loadEditTarget, runEdit } from "../userdata";
 import { FeaturePopup } from "./FeaturePopup";
 
 type DrawGeom = { type: "Point" | "LineString" | "Polygon"; coordinates: unknown };
@@ -14,6 +16,8 @@ function fc(geoms: DrawGeom[]) {
 }
 
 const round = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
+/** Click-to-sketch editing tools (vertices added by clicks, finished with Enter/double-click). */
+const SKETCH: string[] = ["edit-line", "edit-polygon", "edit-split"];
 
 export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }) {
   const container = useRef<HTMLDivElement>(null);
@@ -26,13 +30,14 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
   const measure = useWs(ws, (s) => s.measure);
   const mode = useWs(ws, (s) => s.mode);
   const popup = useWs(ws, (s) => s.popup);
+  const datasets = useWs(ws, (s) => s.datasets);
   const units = doc.coordinatePreferences?.distanceUnits ?? "metric";
 
   // --- create the map once -------------------------------------------------
   useEffect(() => {
     ensureMapLibre();
     const s = ws.getState();
-    const compiled = compileStyle(s.catalog, s.doc, s.transport);
+    const compiled = compileStyle(s.catalog, s.doc, s.transport, { projectId: s.projectId, datasets: s.datasets });
     const v = s.doc.views[0];
     const map = new MlMap({
       container: container.current as HTMLDivElement,
@@ -67,7 +72,8 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
         const key = `${info.datasetLogicalId}:${f.id}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        const name = datasetOf(ws.getState().catalog, info.datasetLogicalId)?.title ?? info.datasetLogicalId;
+        const st0 = ws.getState();
+        const name = info.userDatasetId ? (st0.datasets[info.userDatasetId]?.name ?? "Layer") : (datasetOf(st0.catalog, info.datasetLogicalId)?.title ?? info.datasetLogicalId);
         out.push({ datasetLogicalId: info.datasetLogicalId, layerName: name, id: Number(f.id), properties: f.properties ?? {} });
       }
       return out;
@@ -79,6 +85,10 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
         fitBounds: (b) => map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40, duration: 600, maxZoom: 18 }),
         renderedFeatures: () => renderedFeatures(map.queryRenderedFeatures({ layers: queryableIds() })),
         resetNorth: () => map.resetNorth(),
+        bounds: () => {
+          const b = map.getBounds();
+          return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+        },
       },
     });
 
@@ -115,6 +125,8 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
         if (st.mode === "inspect") {
           const hit = map.queryRenderedFeatures([[e.point.x - 3, e.point.y - 3], [e.point.x + 3, e.point.y + 3]], { layers: queryableIds() });
           map.getCanvas().style.cursor = hit.length ? "pointer" : "";
+        } else if (st.mode === "edit-vertex" || st.mode === "edit-move") {
+          map.getCanvas().style.cursor = "move";
         } else {
           map.getCanvas().style.cursor = "crosshair";
         }
@@ -130,9 +142,10 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
         const lp = last ? map.project(last) : null;
         if (!lp || Math.hypot(lp.x - e.point.x, lp.y - e.point.y) > 4) d.pts.push(p);
         setDraw([{ type: "LineString", coordinates: d.pts }]);
-      } else if ((st.mode === "select-polygon" || st.mode.startsWith("measure-")) && d.pts.length && !st.measure.done) {
+      } else if ((st.mode === "select-polygon" || st.mode.startsWith("measure-") || SKETCH.includes(st.mode)) && d.pts.length && !st.measure.done) {
         const pts = [...d.pts, p];
-        setDraw([{ type: st.mode === "measure-area" || st.mode === "select-polygon" ? "Polygon" : "LineString", coordinates: st.mode === "measure-area" || st.mode === "select-polygon" ? [[...pts, pts[0] as LngLat]] : pts }, ...pts.map((q) => ({ type: "Point" as const, coordinates: q }))]);
+        const poly = st.mode === "measure-area" || st.mode === "select-polygon" || st.mode === "edit-polygon";
+        setDraw([{ type: poly ? "Polygon" : "LineString", coordinates: poly ? [[...pts, pts[0] as LngLat]] : pts }, ...pts.map((q) => ({ type: "Point" as const, coordinates: q }))]);
       }
     });
 
@@ -183,8 +196,20 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       const p: LngLat = [e.lngLat.lng, e.lngLat.lat];
       const d = draw.current;
       switch (st.mode) {
+        case "edit-vertex":
+        case "edit-move":
         case "inspect": {
           const hits = renderedFeatures(map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], { layers: queryableIds() }));
+          const ed = st.editing;
+          // While editing, a click on a feature of the edited layer makes it the edit target.
+          const own = ed ? hits.find((h) => h.datasetLogicalId === `user:${ed.datasetId}`) : undefined;
+          if (ed && own) {
+            await loadEditTarget(ws, own.id);
+            ws.setState({ selection: { byDataset: { [own.datasetLogicalId]: [own.id] }, method: "click", truncated: false, pending: false } });
+            st.announce(`Feature ${own.id} ready to edit.`);
+            if (st.mode !== "inspect") return;
+          }
+          if (st.mode !== "inspect") return;
           const top = hits[0];
           if (!top) {
             ws.setState({ popup: null, selection: null });
@@ -207,6 +232,26 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
           d.pts.push(p);
           ws.setState({ measure: { points: [...d.pts], done: false } });
           return;
+        case "edit-line":
+        case "edit-polygon":
+        case "edit-split": {
+          const q = snappedPoint(map, ws, e);
+          if (st.measure.done) d.pts = [];
+          d.pts.push(q);
+          ws.setState({ measure: { points: [...d.pts], done: false } });
+          return;
+        }
+        case "edit-point": {
+          const ed = st.editing;
+          if (!ed) return;
+          const q = snappedPoint(map, ws, e);
+          try {
+            await runEdit(ws, ed.datasetId, { op: "create", features: [{ geometry: { type: "Point", coordinates: q } }], allowInvalid: ed.allowInvalid });
+          } catch {
+            // reported by runEdit
+          }
+          return;
+        }
         case "measure-bearing":
           if (st.measure.done || d.pts.length >= 2) d.pts = [];
           d.pts.push(p);
@@ -237,7 +282,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
 
     map.on("dblclick", (e) => {
       const st = ws.getState();
-      if (st.mode === "select-polygon" || st.mode === "measure-distance" || st.mode === "measure-area") {
+      if (st.mode === "select-polygon" || st.mode === "measure-distance" || st.mode === "measure-area" || SKETCH.includes(st.mode)) {
         e.preventDefault();
         finishDrawing();
       }
@@ -255,6 +300,11 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
         }
         d.pts = [];
         ws.setState({ measure: { points: [], done: false } });
+      } else if (SKETCH.includes(st.mode)) {
+        d.pts = [];
+        ws.setState({ measure: { points: [], done: false } });
+        setDraw([]);
+        void commitSketch(ws, pts).catch(() => undefined);
       } else if (st.mode === "measure-distance" || st.mode === "measure-area") {
         ws.setState({ measure: { points: pts, done: true } });
         d.pts = pts;
@@ -269,7 +319,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       const st = ws.getState();
       const target = ev.target as HTMLElement | null;
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
-      const drawing = ["select-polygon", "measure-distance", "measure-area", "measure-bearing", "select-proximity", "elevation"].includes(st.mode);
+      const drawing = ["select-polygon", "measure-distance", "measure-area", "measure-bearing", "select-proximity", "elevation", "edit-point", ...SKETCH].includes(st.mode);
       if (!drawing || target !== map.getCanvas()) {
         if (ev.key === "Enter" && drawing) finishDrawing();
         return;
@@ -288,6 +338,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       }
     };
     window.addEventListener("keydown", onKey);
+    const detachEditing = attachEditing(map, ws);
 
     // Clear the sketch whenever the mode changes.
     const unsubMode = ws.subscribe((s, prev) => {
@@ -297,7 +348,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
         // the map moves under the sketch and the selected shape differs from what was drawn.
         if (s.mode === "select-box" || s.mode === "select-freehand") map.dragPan.disable();
         else map.dragPan.enable();
-        if (s.mode === "select-polygon" || s.mode.startsWith("measure") || s.mode === "elevation") map.doubleClickZoom.disable();
+        if (s.mode === "select-polygon" || s.mode.startsWith("measure") || s.mode === "elevation" || s.mode.startsWith("edit-")) map.doubleClickZoom.disable();
         else map.doubleClickZoom.enable();
         setDraw([]);
       }
@@ -305,6 +356,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
 
     return () => {
       window.removeEventListener("keydown", onKey);
+      detachEditing();
       unsubMode();
       ws.setState({ mapApi: null, mapReady: false });
       map.remove();
@@ -322,13 +374,14 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       firstStyle.current = false; // the constructor already applied this style
       return;
     }
-    const compiled = compileStyle(catalog, doc, ws.getState().transport);
+    const st = ws.getState();
+    const compiled = compileStyle(catalog, doc, st.transport, { projectId: st.projectId, datasets });
     map.setStyle(compiled.style, { diff: true });
     ws.setState({ styleLayers: compiled.layers, missingDatasets: compiled.missingDatasets });
-  }, [doc.layerTree, doc.basemap, catalog, ws, doc]);
+  }, [doc.layerTree, doc.basemap, catalog, ws, doc, datasets]);
 
   // --- selection highlight via feature-state ---------------------------------
-  const highlighted = useRef<Array<{ source: string; sourceLayer: string; id: number }>>([]);
+  const highlighted = useRef<Array<{ source: string; sourceLayer?: string; id: number }>>([]);
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -336,11 +389,15 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       for (const f of highlighted.current) map.removeFeatureState(f, "selected");
       highlighted.current = [];
       if (!selection) return;
+      const infos = ws.getState().styleLayers;
       for (const [ds, ids] of Object.entries(selection.byDataset)) {
-        const d = datasetOf(catalog, ds);
-        if (!d?.tiles?.sourceLayer) continue;
+        const info = infos.find((l) => l.datasetLogicalId === ds);
+        const d = ds.startsWith("user:") ? undefined : datasetOf(catalog, ds);
+        const source = info?.sourceId ?? d?.tiles?.source;
+        const sourceLayer = info?.sourceLayer ?? d?.tiles?.sourceLayer;
+        if (!source || !map.getSource(source)) continue;
         for (const id of ids.slice(0, 20_000)) {
-          const f = { source: d.tiles.source, sourceLayer: d.tiles.sourceLayer, id };
+          const f = sourceLayer ? { source, sourceLayer, id } : { source, id };
           map.setFeatureState(f, { selected: true });
           highlighted.current.push(f);
         }
@@ -348,7 +405,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
     };
     if (map.isStyleLoaded()) apply();
     else map.once("idle", apply);
-  }, [selection, catalog]);
+  }, [selection, catalog, ws, datasets]);
 
   // --- measurement sketch for keyboard/click updates --------------------------
   useEffect(() => {
@@ -381,6 +438,14 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
 function MeasureReadout({ ws, units }: { ws: Workspace; units: "metric" | "imperial" }) {
   const mode = useWs(ws, (s) => s.mode);
   const m = useWs(ws, (s) => s.measure);
+  if (SKETCH.includes(mode) || mode === "edit-point") {
+    const hint = mode === "edit-point" ? "Click to add a point." : mode === "edit-split" ? "Draw a line across the selected feature; double-click or Enter to split." : "Click to add vertices; double-click or press Enter to finish.";
+    return (
+      <output className="measure-readout" data-testid="measure-readout" aria-live="polite">
+        {hint}
+      </output>
+    );
+  }
   if (!mode.startsWith("measure") && mode !== "elevation") return null;
   let text = "Click on the map to start. Double-click or press Enter to finish.";
   if (mode === "measure-distance" && m.points.length > 1) text = `Distance ${formatLen(lineLength(m.points), units)}`;

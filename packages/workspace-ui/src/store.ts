@@ -1,3 +1,5 @@
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- ambient GeoJSON types shared with the host apps
+/// <reference path="./geojson.d.ts" />
 /**
  * Workspace state. Durable intent (the project document) is separated from transient UI state
  * (panels, modes, selection, popup, cursor): only `doc` is ever saved.
@@ -6,10 +8,11 @@ import type { DataSetCatalog, FeatureQuery, LayerNode, ProjectDocument } from "@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { useStore } from "zustand";
 import type { LngLat } from "./geo";
+import type { DatasetRecord, PackageProgress } from "./data";
 import type { UserLayerInfo } from "./style";
 import { ConflictError, type Transport } from "./transport";
 
-export type Panel = "browse" | "layers" | "inspect" | "analyze" | "share" | "bookmarks";
+export type Panel = "browse" | "layers" | "inspect" | "analyze" | "share" | "bookmarks" | "add-data" | "offline" | "details";
 export type Mode =
   | "inspect"
   | "select-box"
@@ -19,7 +22,13 @@ export type Mode =
   | "measure-distance"
   | "measure-area"
   | "measure-bearing"
-  | "elevation";
+  | "elevation"
+  | "edit-point"
+  | "edit-line"
+  | "edit-polygon"
+  | "edit-vertex"
+  | "edit-move"
+  | "edit-split";
 export type SaveState = "saved" | "dirty" | "saving" | "error" | "conflict";
 
 export const MODE_LABEL: Record<Mode, string> = {
@@ -32,7 +41,27 @@ export const MODE_LABEL: Record<Mode, string> = {
   "measure-area": "Measure area",
   "measure-bearing": "Measure bearing",
   elevation: "Elevation sample",
+  "edit-point": "Add point",
+  "edit-line": "Add line",
+  "edit-polygon": "Add polygon",
+  "edit-vertex": "Edit vertices",
+  "edit-move": "Move feature",
+  "edit-split": "Split feature",
 };
+
+/** An editing session on one user dataset. */
+export interface EditingState {
+  datasetId: string;
+  layerId: string;
+  /** Feature being reshaped/moved (selected in the map or the table). */
+  fid: number | null;
+  /** Its exact geometry (EPSG:4326 GeoJSON), fetched from the store. */
+  geometry: GeoJSON.Geometry | null;
+  snapping: boolean;
+  /** Store invalid geometries and flag them instead of rejecting. */
+  allowInvalid: boolean;
+  message: string | null;
+}
 
 export interface Selection {
   byDataset: Record<string, number[]>;
@@ -62,6 +91,8 @@ export interface MapApi {
   fitBounds(b: [number, number, number, number]): void;
   renderedFeatures(): Array<{ datasetLogicalId: string; layerName: string; id: number; properties: Record<string, unknown> }>;
   resetNorth(): void;
+  /** Current view as [west, south, east, north]. */
+  bounds(): [number, number, number, number];
 }
 
 export interface WorkspaceState {
@@ -92,6 +123,12 @@ export interface WorkspaceState {
   styleLayers: UserLayerInfo[];
   missingDatasets: string[];
   mapReady: boolean;
+  /** Phase 2: user datasets of this project by id (revision drives tile/data reloads). */
+  datasets: Record<string, DatasetRecord>;
+  tableDatasetId: string | null;
+  detailsDatasetId: string | null;
+  editing: EditingState | null;
+  packageProgress: Record<string, PackageProgress>;
 }
 
 export interface WorkspaceActions {
@@ -138,6 +175,11 @@ export function createWorkspace(init: {
     styleLayers: [],
     missingDatasets: [],
     mapReady: false,
+    datasets: {},
+    tableDatasetId: null,
+    detailsDatasetId: null,
+    editing: null,
+    packageProgress: {},
     update(fn) {
       const next = fn(get().doc);
       if (next === get().doc) return;
@@ -165,6 +207,10 @@ export function createWorkspace(init: {
       if (s.commandOpen) return set({ commandOpen: false }), true;
       if (s.mode !== "inspect") {
         set({ mode: "inspect", measure: { points: [], done: false } });
+        if (s.mode.startsWith("edit-")) {
+          s.announce("Editing tool closed.");
+          return true;
+        }
         s.announce("Back to inspect mode.");
         return true;
       }

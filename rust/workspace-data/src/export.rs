@@ -90,7 +90,8 @@ pub struct ExportResult {
 }
 
 fn safe_name(s: &str) -> String {
-    let n: String = s.chars().map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect();
+    let n: String =
+        s.chars().map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect();
     let n = n.trim_matches('_').to_string();
     if n.is_empty() { "layer".into() } else { n.chars().take(60).collect() }
 }
@@ -108,7 +109,14 @@ fn geom_type(name: &str) -> OGRwkbGeometryType::Type {
 }
 
 /// Write dataset `id` to `dir/<name>.<ext>` (in `crs` when given, else the dataset CRS).
-pub fn export(store: &dyn FeatureStore, blobs: &Blobs, id: &str, format: Format, dir: &Path, crs: Option<&str>) -> Result<ExportResult> {
+pub fn export(
+    store: &dyn FeatureStore,
+    blobs: &Blobs,
+    id: &str,
+    format: Format,
+    dir: &Path,
+    crs: Option<&str>,
+) -> Result<ExportResult> {
     let rec = store.get(id)?;
     std::fs::create_dir_all(dir)?;
     let base = safe_name(&rec.name);
@@ -134,14 +142,20 @@ pub fn export(store: &dyn FeatureStore, blobs: &Blobs, id: &str, format: Format,
     }
     let target = if format.forced_wgs84() {
         if crs.is_some_and(|c| !c.contains("4326")) {
-            warnings.push(format!("{} always uses WGS 84 longitude/latitude; the chosen CRS was ignored", format.driver()));
+            warnings.push(format!(
+                "{} always uses WGS 84 longitude/latitude; the chosen CRS was ignored",
+                format.driver()
+            ));
         }
         Some("EPSG:4326".to_string())
     } else {
-        crs.map(|c| crs::parse_user_crs(c).map(|i| i.epsg.map(|e| format!("EPSG:{e}")).unwrap_or(i.wkt))).transpose()?
+        crs.map(|c| crs::parse_user_crs(c).map(|i| i.epsg.map(|e| format!("EPSG:{e}")).unwrap_or(i.wkt)))
+            .transpose()?
     };
     let t = match &target {
-        Some(dst) if *dst != crs_definition(&rec) => Some(Transformer::new(&crs_definition(&rec), dst, rec.bbox)?),
+        Some(dst) if *dst != crs_definition(&rec) => {
+            Some(Transformer::new(&crs_definition(&rec), dst, rec.bbox)?)
+        }
         _ => None,
     };
     let mut srs = match &target {
@@ -153,12 +167,15 @@ pub fn export(store: &dyn FeatureStore, blobs: &Blobs, id: &str, format: Format,
     }
     let gtype = geom_type(&rec.geometry_type);
     if format == Format::Shapefile && gtype == OGRwkbGeometryType::wkbUnknown {
-        bail!("a Shapefile holds a single geometry type, but this layer mixes types; export as GeoPackage or GeoJSON instead");
+        bail!(
+            "a Shapefile holds a single geometry type, but this layer mixes types; export as GeoPackage or GeoJSON instead"
+        );
     }
     // GDAL writes a zipped Shapefile directly when the name ends in .shp.zip.
     let gdal_path = out.to_string_lossy().into_owned();
     let drv = DriverManager::get_driver_by_name(format.driver())?;
-    let mut ds = drv.create_vector_only(&gdal_path).with_context(|| format!("cannot create {}", out.display()))?;
+    let mut ds =
+        drv.create_vector_only(&gdal_path).with_context(|| format!("cannot create {}", out.display()))?;
     let lopts: Vec<&str> = match format {
         Format::Csv => vec!["GEOMETRY=AS_WKT", "CREATE_CSVT=YES"],
         Format::Geojson => vec!["RFC7946=YES", "WRITE_NAME=NO"],
@@ -177,13 +194,16 @@ pub fn export(store: &dyn FeatureStore, blobs: &Blobs, id: &str, format: Format,
             .fields
             .iter()
             .map(|f| {
-                (f.name.as_str(), match f.ty {
-                    FieldType::Integer | FieldType::Boolean => OGRFieldType::OFTInteger64,
-                    FieldType::Real => OGRFieldType::OFTReal,
-                    FieldType::Text => OGRFieldType::OFTString,
-                    FieldType::Date => OGRFieldType::OFTDate,
-                    FieldType::DateTime => OGRFieldType::OFTDateTime,
-                })
+                (
+                    f.name.as_str(),
+                    match f.ty {
+                        FieldType::Integer | FieldType::Boolean => OGRFieldType::OFTInteger64,
+                        FieldType::Real => OGRFieldType::OFTReal,
+                        FieldType::Text => OGRFieldType::OFTString,
+                        FieldType::Date => OGRFieldType::OFTDate,
+                        FieldType::DateTime => OGRFieldType::OFTDateTime,
+                    },
+                )
             })
             .collect();
         layer.create_defn_fields(&defs)?;
@@ -196,7 +216,9 @@ pub fn export(store: &dyn FeatureStore, blobs: &Blobs, id: &str, format: Format,
             None
         };
         if format == Format::Shapefile && rec.fields.iter().any(|f| f.name.len() > 10) {
-            warnings.push("Shapefile field names are limited to 10 characters; longer names were shortened".into());
+            warnings.push(
+                "Shapefile field names are limited to 10 characters; longer names were shortened".into(),
+            );
         }
         let defn = layer.defn();
         scan(store, &rec, None, None, |f| {
@@ -216,7 +238,9 @@ pub fn export(store: &dyn FeatureStore, blobs: &Blobs, id: &str, format: Format,
                 match f.props.get(&fd.name).unwrap_or(&Value::Null) {
                     Value::Null => of.set_field_null(i)?,
                     Value::Bool(b) => of.set_field_integer64(i, *b as i64)?,
-                    Value::Number(n) if fd.ty == FieldType::Real => of.set_field_double(i, n.as_f64().unwrap_or(0.0))?,
+                    Value::Number(n) if fd.ty == FieldType::Real => {
+                        of.set_field_double(i, n.as_f64().unwrap_or(0.0))?
+                    }
                     Value::Number(n) => match n.as_i64() {
                         Some(v) => of.set_field_integer64(i, v)?,
                         None => of.set_field_double(i, n.as_f64().unwrap_or(0.0))?,

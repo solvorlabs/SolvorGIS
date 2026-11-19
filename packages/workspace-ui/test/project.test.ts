@@ -25,11 +25,11 @@ const fullCatalog: DataSetCatalog = {
 describe("layer tree", () => {
   it("draws bottom-to-top with group visibility applied", () => {
     const order = drawOrder(doc.layerTree).map((x) => [x.layer.id, x.visible]);
-    expect(order).toEqual([["l-roads", false], ["l-buildings", true], ["l-pois", true]]);
+    expect(order).toEqual([["lyr-wms-1", true], ["lyr-user-1", true], ["l-roads", false], ["l-buildings", true], ["l-pois", true]]);
   });
   it("moves within a group and refuses moves past the ends", () => {
     const moved = moveNode(doc.layerTree, "g-base", -1);
-    expect(moved.map((n) => n.id)).toEqual(["g-base", "g-poi"]);
+    expect(moved.map((n) => n.id)).toEqual(["g-base", "g-poi", "lyr-user-1", "lyr-wms-1"]);
     expect(moveNode(moved, "g-base", -1)).toBe(moved);
   });
   it("reparents layers and refuses group cycles", () => {
@@ -93,10 +93,19 @@ describe("style compiler", () => {
     expect(c.layers.find((l) => l.layerId === "l-buildings")?.queryableIds).toEqual(["u-l-buildings-fill"]);
   });
   it("satellite basemap uses the imagery source; unknown datasets are reported", () => {
-    const sat = compileStyle(fullCatalog, { ...doc, basemap: "satellite" }, fakeTransport());
+    const osm = fullCatalog.sources.osm as DataSetCatalog["sources"][string];
+    const withImagery: DataSetCatalog = { ...fullCatalog, sources: { ...fullCatalog.sources, imagery: { ...osm, type: "raster", path: "imagery.pmtiles" } } };
+    const sat = compileStyle(withImagery, { ...doc, basemap: "satellite" }, fakeTransport());
     expect(sat.style.layers.some((l) => l.id === "bm-imagery")).toBe(true);
     const missing = compileStyle(catalog, doc, fakeTransport());
     expect(missing.missingDatasets).toContain("Shops and amenities");
+  });
+  it("a package catalog without a source drops only the layers that use it", () => {
+    const sources = Object.fromEntries(Object.entries(fullCatalog.sources).filter(([k]) => k !== "overview"));
+    const c = compileStyle({ ...fullCatalog, sources } as typeof fullCatalog, doc, fakeTransport());
+    const known = new Set(Object.keys(c.style.sources));
+    expect(c.style.layers.every((l) => !("source" in l) || known.has(l.source as string))).toBe(true);
+    expect(c.style.layers.some((l) => l.id === "u-l-buildings-fill")).toBe(true);
   });
 });
 

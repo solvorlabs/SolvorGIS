@@ -18,7 +18,7 @@ type MapLike = {
   project(p: [number, number]): { x: number; y: number };
   unproject(p: [number, number]): { lng: number; lat: number };
   queryRenderedFeatures(a?: unknown, b?: unknown): Array<{ id?: number; layer: { id: string }; geometry: { type: string; coordinates: unknown } }>;
-  getStyle(): { layers: Array<{ id: string; paint?: Record<string, unknown>; layout?: Record<string, unknown> }> };
+  getStyle(): { layers: Array<{ id: string; source?: string; paint?: Record<string, unknown>; layout?: Record<string, unknown> }>; sources: Record<string, unknown> };
   getCanvas(): HTMLCanvasElement;
   jumpTo(o: unknown): void;
 };
@@ -27,7 +27,7 @@ export async function mapState(page: Page) {
   return page.locator(MAP).evaluate((el) => {
     const m = (el as unknown as { __map: MapLike }).__map;
     const c = m.getCenter();
-    return { center: [c.lng, c.lat] as [number, number], zoom: m.getZoom(), bearing: m.getBearing(), layers: m.getStyle().layers.map((l) => l.id) };
+    return { center: [c.lng, c.lat] as [number, number], zoom: m.getZoom(), bearing: m.getBearing(), layers: m.getStyle().layers.map((l) => l.id), sources: Object.keys(m.getStyle().sources) };
   });
 }
 

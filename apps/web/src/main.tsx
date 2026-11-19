@@ -12,6 +12,7 @@ import {
 import "@solvor/workspace-ui/styles.css";
 import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { hostedData } from "./data";
 
 class HttpError extends Error {
   constructor(public status: number, message: string) {
@@ -55,6 +56,7 @@ function hostedTransport(catalog: DataSetCatalog): Transport {
     publish: (projectId, revision, title) => api("POST", `/projects/${projectId}/publications`, { revision, consent: true, title }),
     listPublications: (projectId) => api("GET", `/projects/${projectId}/publications`),
     unpublish: (token) => api("DELETE", `/publications/${token}`),
+    data: hostedData(),
     sampleMemory: async () => null,
     hostStats: async () => null,
     report: async () => undefined,

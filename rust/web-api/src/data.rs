@@ -14,7 +14,7 @@ use crate::Shared;
 
 pub const MAX_RANGE: u64 = 16 << 20;
 
-fn parse_range(h: &str, len: u64) -> Option<Result<(u64, u64), ()>> {
+pub(crate) fn parse_range(h: &str, len: u64) -> Option<Result<(u64, u64), ()>> {
     let spec = h.trim().strip_prefix("bytes=")?;
     if spec.contains(',') {
         return Some(Err(()));

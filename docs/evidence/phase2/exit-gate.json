@@ -1,0 +1,523 @@
+{
+  "generated": "2026-11-19T20:47:37+0530",
+  "platform": "win32",
+  "api": {
+    "drivers": [
+      {
+        "sample": "geojson",
+        "file": "delft-roads.geojson",
+        "driver": "GeoJSON",
+        "bytes": 353232,
+        "probe_driver": "GeoJSON",
+        "probe_crs": 4326,
+        "kind": "vector",
+        "features": 1291,
+        "imported": 1291,
+        "read": 1291,
+        "epsg": 4326,
+        "raster": null,
+        "status": 200,
+        "seconds": 0.15,
+        "passed": true
+      },
+      {
+        "sample": "geojsonseq",
+        "file": "delft-buildings.geojsons",
+        "driver": "GeoJSONSeq",
+        "bytes": 2081679,
+        "probe_driver": "GeoJSONSeq",
+        "probe_crs": 4326,
+        "kind": "vector",
+        "features": 4775,
+        "imported": 4775,
+        "read": 4775,
+        "epsg": 4326,
+        "raster": null,
+        "status": 200,
+        "seconds": 0.37,
+        "passed": true
+      },
+      {
+        "sample": "gpkg",
+        "file": "delft.gpkg",
+        "driver": "GPKG",
+        "bytes": 2228224,
+        "probe_driver": "GPKG",
+        "probe_crs": 4326,
+        "kind": "vector",
+        "features": 1570,
+        "imported": 1570,
+        "read": 1570,
+        "epsg": 4326,
+        "raster": null,
+        "status": 200,
+        "seconds": 0.16,
+        "passed": true
+      },
+      {
+        "sample": "shapefile",
+        "file": "delft-buildings-rd.zip",
+        "driver": "ESRI Shapefile",
+        "bytes": 562258,
+        "probe_driver": "ESRI Shapefile",
+        "probe_crs": 28992,
+        "kind": "vector",
+        "features": 4775,
+        "imported": 4775,
+        "read": 4775,
+        "epsg": 28992,
+        "raster": null,
+        "status": 200,
+        "seconds": 0.31,
+        "passed": true
+      },
+      {
+        "sample": "csv",
+        "file": "coordinates.csv",
+        "driver": "CSV",
+        "bytes": 297,
+        "probe_driver": "CSV",
+        "probe_crs": 4326,
+        "kind": "vector",
+        "features": 4,
+        "imported": 4,
+        "read": 5,
+        "epsg": 4326,
+        "raster": null,
+        "status": 200,
+        "seconds": 0.01,
+        "passed": true
+      },
+      {
+        "sample": "xlsx",
+        "file": "coordinates.xlsx",
+        "driver": "XLSX",
+        "bytes": 5131,
+        "probe_driver": "XLSX",
+        "probe_crs": 4326,
+        "kind": "vector",
+        "features": 4,
+        "imported": 4,
+        "read": 5,
+        "epsg": 4326,
+        "raster": null,
+        "status": 200,
+        "seconds": 0.02,
+        "passed": true
+      },
+      {
+        "sample": "kml",
+        "file": "places.kml",
+        "driver": "LIBKML",
+        "bytes": 731,
+        "probe_driver": "LIBKML",
+        "probe_crs": 4326,
+        "kind": "vector",
+        "features": 4,
+        "imported": 4,
+        "read": 4,
+        "epsg": 4326,
+        "raster": null,
+        "status": 200,
+        "seconds": 0.02,
+        "passed": true
+      },
+      {
+        "sample": "kmz",
+        "file": "places.kmz",
+        "driver": "LIBKML",
+        "bytes": 835,
+        "probe_driver": "LIBKML",
+        "probe_crs": 4326,
+        "kind": "vector",
+        "features": 4,
+        "imported": 4,
+        "read": 4,
+        "epsg": 4326,
+        "raster": null,
+        "status": 200,
+        "seconds": 0.02,
+        "passed": true
+      },
+      {
+        "sample": "parquet",
+        "file": "overture_buildings_delft.parquet",
+        "driver": "Parquet",
+        "bytes": 1051231,
+        "probe_driver": "Parquet",
+        "probe_crs": 4326,
+        "kind": "vector",
+        "features": 5860,
+        "imported": 5860,
+        "read": 5860,
+        "epsg": 4326,
+        "raster": null,
+        "status": 200,
+        "seconds": 0.45,
+        "passed": true
+      },
+      {
+        "sample": "flatgeobuf",
+        "file": "delft-roads.fgb",
+        "driver": "FlatGeobuf",
+        "bytes": 263400,
+        "probe_driver": "FlatGeobuf",
+        "probe_crs": 4326,
+        "kind": "vector",
+        "features": 1291,
+        "imported": 1291,
+        "read": 1291,
+        "epsg": 4326,
+        "raster": null,
+        "status": 200,
+        "seconds": 0.09,
+        "passed": true
+      },
+      {
+        "sample": "natural-earth",
+        "file": "ne_110m_admin_0_countries.zip",
+        "driver": "ESRI Shapefile",
+        "bytes": 214976,
+        "probe_driver": "ESRI Shapefile",
+        "probe_crs": 4326,
+        "kind": "vector",
+        "features": 177,
+        "imported": 177,
+        "read": 177,
+        "epsg": 4326,
+        "raster": null,
+        "status": 200,
+        "seconds": 0.09,
+        "passed": true
+      },
+      {
+        "sample": "geotiff",
+        "file": "worldpop_delft_2025.tif",
+        "driver": "GTiff",
+        "bytes": 13270,
+        "probe_driver": "GTiff",
+        "probe_crs": 4326,
+        "kind": "raster",
+        "features": 0,
+        "imported": 1,
+        "read": 1,
+        "epsg": 4326,
+        "raster": 14494,
+        "status": 200,
+        "seconds": 0.05,
+        "passed": true
+      },
+      {
+        "sample": "cog",
+        "file": "s2-firenze-tci-cog.tif",
+        "driver": "GTiff",
+        "bytes": 977543,
+        "probe_driver": "GTiff",
+        "probe_crs": 32632,
+        "kind": "raster",
+        "features": 0,
+        "imported": 1,
+        "read": 1,
+        "epsg": 32632,
+        "raster": 977543,
+        "status": 200,
+        "seconds": 0.04,
+        "passed": true
+      },
+      {
+        "sample": "jpeg2000",
+        "file": "s2-firenze-tci.jp2",
+        "driver": "JP2OpenJPEG",
+        "bytes": 421032,
+        "probe_driver": "JP2OpenJPEG",
+        "probe_crs": 32632,
+        "kind": "raster",
+        "features": 0,
+        "imported": 1,
+        "read": 1,
+        "epsg": 32632,
+        "raster": 930914,
+        "status": 200,
+        "seconds": 0.07,
+        "passed": true
+      }
+    ],
+    "services": [
+      {
+        "case": "WMS live layer (Web Mercator)",
+        "status": 200,
+        "features": null,
+        "live": true,
+        "passed": true
+      },
+      {
+        "case": "WFS snapshot (GeoJSON, paged)",
+        "status": 200,
+        "features": 2500,
+        "live": false,
+        "passed": true
+      },
+      {
+        "case": "WFS lat/lon axis order",
+        "status": 200,
+        "features": 2500,
+        "live": false,
+        "passed": true
+      },
+      {
+        "case": "OGC API Features snapshot",
+        "status": 200,
+        "features": 2500,
+        "live": false,
+        "passed": true
+      },
+      {
+        "case": "REST/JSON feed snapshot",
+        "status": 200,
+        "features": 2,
+        "live": false,
+        "passed": true
+      },
+      {
+        "case": "STAC search snapshot (Firenze, 2025)",
+        "status": 200,
+        "features": 2,
+        "live": false,
+        "passed": true
+      },
+      {
+        "case": "XYZ raster tiles",
+        "status": 200,
+        "features": null,
+        "live": true,
+        "passed": true
+      },
+      {
+        "case": "PMTiles archive",
+        "status": 200,
+        "features": null,
+        "live": true,
+        "passed": true
+      }
+    ],
+    "failures": [
+      {
+        "sample": "noprj",
+        "file": "noprj.zip",
+        "driver": "ESRI Shapefile",
+        "bytes": 89376,
+        "probe_driver": "ESRI Shapefile",
+        "probe_crs": null,
+        "first_attempt": {
+          "status": 422,
+          "code": "invalid_crs",
+          "message": "the coordinate reference system of delft_roads.shp is unknown; choose one (for example EPSG:28992) and import again",
+          "action": "Choose the coordinate reference system, for example EPSG:28992."
+        },
+        "recovered_with": "EPSG:28992",
+        "recovered": true,
+        "passed": true
+      },
+      {
+        "sample": "unsupported",
+        "file": "notes.docx",
+        "driver": null,
+        "bytes": 52,
+        "status": 422,
+        "code": "unsupported_format",
+        "message": "notes.docx could not be read: notes.docx is not a supported vector format",
+        "passed": true
+      },
+      {
+        "sample": "missing-dbf",
+        "file": "missing-dbf.zip",
+        "driver": null,
+        "bytes": 532396,
+        "status": 422,
+        "code": "unsupported_format",
+        "message": "missing-dbf.zip could not be read: delft_buildings.shp: the Shapefile is missing .dbf and cannot be read",
+        "passed": true
+      },
+      {
+        "case": "Unsupported CRS: WMS layer without Web Mercator",
+        "status": 422,
+        "code": "invalid_crs",
+        "message": "the WMS layer rd_only is not offered in Web Mercator (EPSG:3857), which the map needs. It offers: EPSG:4326, EPSG:28992",
+        "action": null,
+        "passed": true
+      },
+      {
+        "case": "Unsupported service: REST feed addressed as WFS",
+        "status": 400,
+        "code": "invalid_input",
+        "message": "127.0.0.1/rest/stations did not return WFS capabilities (is this a WFS address?)",
+        "action": null,
+        "passed": true
+      },
+      {
+        "case": "Unsupported service: WFS without GeoJSON output",
+        "status": 422,
+        "code": "unsupported_format",
+        "message": "this WFS offers no GeoJSON output (only GML); GML-only services are not supported yet. Use the provider's OGC API Features or GeoJSON endpoint if available",
+        "action": null,
+        "passed": true
+      },
+      {
+        "case": "Unavailable service: REST endpoint answering 500",
+        "status": 502,
+        "code": "upstream_unavailable",
+        "message": "127.0.0.1/rest/broken answered HTTP 500 (the service had an internal error)",
+        "action": null,
+        "passed": true
+      },
+      {
+        "case": "Not tiles: XYZ endpoint answering HTML",
+        "status": 400,
+        "code": "invalid_input",
+        "message": "the tile service returned text/html instead of images",
+        "action": null,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  "web": {
+    "exit": 0,
+    "seconds": 62.3,
+    "expected": 4,
+    "unexpected": 0,
+    "tests": [
+      {
+        "title": "ING-01: upload, review and import a CSV with a bad row; unsupported files and missing CRS recover readably",
+        "status": "passed",
+        "ms": 3593
+      },
+      {
+        "title": "ING-02..05: WMS live layer, WFS and OGC API snapshots, REST refresh with ETag; unsupported service and CRS are readable",
+        "status": "passed",
+        "ms": 35985
+      },
+      {
+        "title": "EDIT-01..05: working copy of a public layer \u2014 table edit, calculator, filter, draw, validate, undo/redo, export, reload; the pinned source is unchanged",
+        "status": "passed",
+        "ms": 10237
+      },
+      {
+        "title": "OUT-05: offline package \u2014 estimate, build, link serves a manifest and byte ranges",
+        "status": "passed",
+        "ms": 11184
+      }
+    ]
+  },
+  "web_facts": {
+    "workingCopy": "Water bodies (working copy)",
+    "editedFid": 1,
+    "editedName": "Phase 2 edit",
+    "pinnedRevision": "osm-zh-261118",
+    "packageLink": "http://127.0.0.1:8787/api/v1/packages/oPKp2jX5mElSg6p8Rjj0cStO",
+    "packageBytes": 15751240,
+    "packageEntries": 30
+  },
+  "web_export": {
+    "layer": "Water_bodies__working_copy",
+    "features": 2976,
+    "named": {
+      "Phase 2 edit": 1,
+      "Offline edit": 0
+    }
+  },
+  "desktop": {
+    "package_link_via_proxy": "http://127.0.0.1:8788/api/v1/packages/oPKp2jX5mElSg6p8Rjj0cStO",
+    "proxy_rate_bytes_per_s": 3145728,
+    "pkg_start": {
+      "exit": 0,
+      "seconds": 4.5,
+      "expected": 1,
+      "unexpected": 0,
+      "tests": [
+        {
+          "title": "@pkg-start download a hosted package by link, pause and resume, then close the app mid-download",
+          "status": "passed",
+          "ms": 3523
+        }
+      ],
+      "app": "exited",
+      "seconds_total": 7.6
+    },
+    "after_interruption": {
+      "partial_files": 1,
+      "partial_bytes": 2555904
+    },
+    "pkg_resume": {
+      "exit": 0,
+      "seconds": 6.1,
+      "expected": 1,
+      "unexpected": 0,
+      "tests": [
+        {
+          "title": "@pkg-resume relaunch: the same link resumes from the kept bytes, verifies and installs the project",
+          "status": "passed",
+          "ms": 5166
+        }
+      ],
+      "app": "exited",
+      "seconds_total": 9.1
+    },
+    "resume_requests": {
+      "ranged": 1,
+      "full": 25,
+      "bytes_after_relaunch": 10156394
+    },
+    "offline_edit": {
+      "exit": 0,
+      "seconds": 4.6,
+      "expected": 1,
+      "unexpected": 0,
+      "tests": [
+        {
+          "title": "@offline-edit network blocked: open the installed project, edit, undo, redo and export the working copy",
+          "status": "passed",
+          "ms": 3635
+        }
+      ],
+      "app": "exited",
+      "seconds_total": 7.6
+    },
+    "offline_reload": {
+      "exit": 0,
+      "seconds": 2.4,
+      "expected": 1,
+      "unexpected": 0,
+      "tests": [
+        {
+          "title": "@offline-reload relaunch offline: the edit and revision persisted; the pinned public source is unchanged",
+          "status": "passed",
+          "ms": 1496
+        }
+      ],
+      "app": "terminated by harness",
+      "seconds_total": 25.5
+    },
+    "state": {
+      "interruptedAtFraction": 0.33967420977650015,
+      "interruptedAtBytes": 5350290,
+      "projectName": "Delft example (offline)",
+      "resumedBytes": 2555904,
+      "keptBytes": 5612434,
+      "interruptedBefore": 5350290,
+      "offlineFid": 2,
+      "offlineRevision": 4
+    },
+    "desktop_export": {
+      "layer": "Water_bodies__working_copy",
+      "features": 2976,
+      "named": {
+        "Phase 2 edit": 1,
+        "Offline edit": 1
+      }
+    },
+    "passed": true
+  },
+  "proxy_requests": 35,
+  "passed": true
+}

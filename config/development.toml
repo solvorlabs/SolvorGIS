@@ -17,3 +17,6 @@ telemetry = false
 
 [web]
 static_dir = "apps/web/dist"
+
+[services]
+allow_private_hosts = true

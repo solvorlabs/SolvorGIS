@@ -29,7 +29,10 @@ pub struct VerifyReport {
 pub struct DataSet {
     pub root: PathBuf,
     pub catalog: Value,
-    files: HashMap<String, (u64, String)>,
+    /// Catalog path → (absolute path, bytes, sha256).
+    files: HashMap<String, (PathBuf, u64, String)>,
+    /// "signed" (build signature verified) or "package" (files verified against a package manifest).
+    pub trust: &'static str,
 }
 
 pub enum Resolved {
@@ -62,14 +65,18 @@ impl DataSet {
         for f in catalog["files"].as_array().into_iter().flatten() {
             let path = f["path"].as_str().unwrap_or_default().to_string();
             files.insert(
-                path,
-                (f["bytes"].as_u64().unwrap_or(0), f["sha256"].as_str().unwrap_or("").to_string()),
+                path.clone(),
+                (
+                    root.join(&path),
+                    f["bytes"].as_u64().unwrap_or(0),
+                    f["sha256"].as_str().unwrap_or("").to_string(),
+                ),
             );
         }
         let mut bytes = 0;
         if verify_files {
-            for (path, (len, sha)) in &files {
-                let full = root.join(path);
+            for (path, (full, len, sha)) in &files {
+                let full = full.clone();
                 let meta = std::fs::metadata(&full).with_context(|| format!("missing data file {path}"))?;
                 if meta.len() != *len || &sha256(&full)? != sha {
                     bail!("data file {path} failed verification");
@@ -83,7 +90,42 @@ impl DataSet {
             bytes_checked: bytes,
             millis: t0.elapsed().as_secs_f64() * 1000.0,
         };
-        Ok((Self { root, catalog, files }, report))
+        Ok((Self { root, catalog, files, trust: "signed" }, report))
+    }
+
+    /// An offline package: an unsigned catalog subset whose files were verified (sha256) against
+    /// the package manifest on install and live in the content-addressed blob store.
+    pub fn from_package(
+        root: impl Into<PathBuf>,
+        catalog: Value,
+        files: HashMap<String, PathBuf>,
+    ) -> Result<Self> {
+        let mut body = catalog.clone();
+        if let Some(o) = body.as_object_mut() {
+            o.remove("signature");
+        }
+        let errors = solvor_contracts::validate("catalog.schema.json", &catalog);
+        if !errors.is_empty() {
+            bail!("package catalog is invalid: {}", errors.join("; "));
+        }
+        let mut map = HashMap::new();
+        for f in catalog["files"].as_array().into_iter().flatten() {
+            let path = f["path"].as_str().unwrap_or_default().to_string();
+            let full =
+                files.get(&path).cloned().ok_or_else(|| anyhow!("package file {path} is not installed"))?;
+            map.insert(
+                path,
+                (full, f["bytes"].as_u64().unwrap_or(0), f["sha256"].as_str().unwrap_or("").to_string()),
+            );
+        }
+        Ok(Self { root: root.into(), catalog, files: map, trust: "package" })
+    }
+
+    /// Catalog paths of every file in the data set.
+    pub fn paths(&self) -> Vec<String> {
+        let mut v: Vec<String> = self.files.keys().cloned().collect();
+        v.sort();
+        v
     }
 
     pub fn id(&self) -> &str {
@@ -101,8 +143,8 @@ impl DataSet {
         if Path::new(rel).components().any(|c| !matches!(c, Component::Normal(_))) {
             return None;
         }
-        let (len, sha) = self.files.get(rel)?;
-        Some((self.root.join(rel), *len, sha))
+        let (full, len, sha) = self.files.get(rel)?;
+        Some((full.clone(), *len, sha))
     }
 
     pub fn dataset(&self, logical_id: &str) -> Option<&Value> {

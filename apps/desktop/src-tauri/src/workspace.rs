@@ -19,9 +19,24 @@ use tauri::http;
 
 pub struct LocalWorkspace {
     pub store: LocalProjectStore,
+    /// The data set shipped with the app (or the development build).
     pub dataset: Option<Arc<DataSet>>,
     pub dataset_error: Option<String>,
     pub verify: Option<VerifyReport>,
+    /// Data set of the open project: the bundled one, or the offline package bound to it.
+    pub active: std::sync::Mutex<Option<Arc<DataSet>>>,
+    pub ud: Arc<crate::userdata::UserData>,
+}
+
+impl LocalWorkspace {
+    pub fn active_dataset(&self) -> Option<Arc<DataSet>> {
+        self.active.lock().expect("lock").clone().or_else(|| self.dataset.clone())
+    }
+    /// Best-effort release of cached file handles before files are removed (Windows locks).
+    pub fn release_handles(&self) {
+        solvor_gis_engine::query::close_all();
+        solvor_workspace_data::raster::close_all();
+    }
 }
 
 /// Error shape mirrored by the TypeScript transport (`code` drives ConflictError etc.).
@@ -87,6 +102,8 @@ pub fn find_dataset(resource_dir: Option<PathBuf>) -> Option<PathBuf> {
 }
 
 pub fn open(workspace_dir: PathBuf, dataset_dir: Option<PathBuf>) -> Res<LocalWorkspace> {
+    let offline = std::env::var_os("SOLVOR_FORCE_OFFLINE").is_some();
+    let ud = Arc::new(crate::userdata::UserData::new(workspace_dir.clone(), offline));
     let store = LocalProjectStore::open(workspace_dir)?;
     let (dataset, verify, dataset_error) = match dataset_dir {
         Some(d) => match DataSet::open(&d, true) {
@@ -95,11 +112,11 @@ pub fn open(workspace_dir: PathBuf, dataset_dir: Option<PathBuf>) -> Res<LocalWo
         },
         None => (None, None, Some("no public data set is installed".into())),
     };
-    Ok(LocalWorkspace { store, dataset, dataset_error, verify })
+    Ok(LocalWorkspace { store, dataset, dataset_error, verify, active: std::sync::Mutex::new(None), ud })
 }
 
 fn dataset(ws: &LocalWorkspace) -> Res<Arc<DataSet>> {
-    ws.dataset.clone().ok_or_else(|| CommandError {
+    ws.active_dataset().ok_or_else(|| CommandError {
         code: "offline_coverage",
         message: ws.dataset_error.clone().unwrap_or_else(|| "no data set".into()),
     })
@@ -131,7 +148,19 @@ pub async fn create_project(ws: W<'_>, document: Value) -> Res<Value> {
 #[tauri::command]
 pub async fn open_project(ws: W<'_>, id: String) -> Res<Value> {
     let ws = ws.inner().clone();
-    blocking(move || serde_json::to_value(ws.store.load(&id)?).map_err(internal)).await
+    blocking(move || {
+        let p = ws.store.load(&id)?;
+        // A project created from an offline package resolves its layers against that package.
+        let active = crate::userdata::project_pack(&ws.ud, &id).or_else(|| ws.dataset.clone());
+        *ws.active.lock().expect("lock") = active.clone();
+        let mut v = serde_json::to_value(p).map_err(internal)?;
+        if let Some(ds) = active {
+            v["catalog"] = ds.catalog.clone();
+            v["dataSetTrust"] = json!(ds.trust);
+        }
+        Ok(v)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -209,7 +238,7 @@ fn chrono_now() -> String {
     format!("{}", d.as_secs())
 }
 
-fn percent_decode(s: &str) -> String {
+pub(crate) fn percent_decode(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
@@ -231,8 +260,25 @@ fn percent_decode(s: &str) -> String {
 /// `solvor://localhost/data/<path>`: catalog-listed data files with Range support.
 pub fn serve_data(ws: &LocalWorkspace, rel: &str, range: Option<&str>) -> http::Response<Vec<u8>> {
     let rel = percent_decode(rel);
-    let Some(ds) = &ws.dataset else { return crate::text(404, "no data set installed") };
-    let Some((path, len, sha)) = ds.file(&rel) else { return crate::text(404, "not in catalog") };
+    // `<data set id>/<version>/<file>`: the bundled data set or an installed offline package.
+    // Either `<data set id>/<version>/<file>` (versioned) or a catalog path resolved against
+    // the open project's data set (the bundled one or its offline package).
+    let mut parts = rel.splitn(3, '/');
+    let (id, version, file) =
+        (parts.next().unwrap_or(""), parts.next().unwrap_or(""), parts.next().unwrap_or(""));
+    let versioned = match &ws.dataset {
+        Some(d) if d.id() == id && d.version() == version => Some(d.clone()),
+        _ if !file.is_empty() => crate::userdata::pack_dataset(&ws.ud, id, version),
+        _ => None,
+    };
+    let (ds, file) = match versioned {
+        Some(d) => (d, file.to_string()),
+        None => match ws.active_dataset() {
+            Some(d) => (d, rel.clone()),
+            None => return crate::text(404, "no data set installed"),
+        },
+    };
+    let Some((path, len, sha)) = ds.file(&file) else { return crate::text(404, "not in catalog") };
     read_range(&path, len, sha, range)
 }
 

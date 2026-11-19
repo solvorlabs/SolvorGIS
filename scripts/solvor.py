@@ -32,6 +32,7 @@ TARGETS = {
     "dataset": "Build the signed Phase 1 public data set (network; writes .build/datasets/<id>/<version>)",
     "dev-api": "Start PostGIS (docker compose) and the hosted API on 127.0.0.1:8787 (development config)",
     "exit-gate": "Phase 1 exit gate: hosted web + offline desktop end-to-end tests and parity",
+    "exit-gate-phase2": "Phase 2 exit gate: imports per driver, services, editing, packages with interrupted download",
     "cargo": "Run cargo with the native GDAL/Cairo environment (e.g. `cargo build -p solvor-gis-engine`)",
 }
 
@@ -63,6 +64,7 @@ def bootstrap() -> None:
 def test() -> None:
     env = native_env()
     off = offline_env(env)
+    off["SOLVOR_PYTHON"] = sys.executable  # the services suite starts tests/services/fixture_server.py
     sh(["pnpm", "run", "lint"], env=off)
     sh(["pnpm", "run", "typecheck"], env=off)
     sh(["pnpm", "run", "test"], env=off)
@@ -106,6 +108,8 @@ def main() -> None:
         sh(["cargo", "run", "--locked", "-p", "solvor-web-api", *rest], env=env)
     elif target == "exit-gate":
         sh([sys.executable, "tests/phase1/exit_gate.py", *rest], env=native_env())
+    elif target == "exit-gate-phase2":
+        sh([sys.executable, "tests/phase2/exit_gate.py", *rest], env=native_env())
     elif target == "cargo":
         sh(["cargo", *rest], env=native_env())
     else:

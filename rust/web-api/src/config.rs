@@ -12,6 +12,15 @@ pub struct Config {
     pub data: DataConfig,
     #[serde(default)]
     pub web: WebConfig,
+    #[serde(default)]
+    pub services: ServicesConfig,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct ServicesConfig {
+    /// Let users add services on loopback/private networks (development fixtures only).
+    #[serde(default)]
+    pub allow_private_hosts: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -72,6 +81,19 @@ impl Config {
         solvor_gis_engine::dataset::dev_dataset_root(&std::env::current_dir()?, "solvor-delft").context(
             "no data set: set SOLVOR_DATASET_DIR or build one with pipelines/public-data/build_dataset.py",
         )
+    }
+
+    /// Root for user files (uploads, rasters, packages) from `storage.object_store` (file:// only).
+    pub fn files_root(&self) -> anyhow::Result<PathBuf> {
+        if let Some(d) = std::env::var_os("SOLVOR_FILES_DIR") {
+            return Ok(PathBuf::from(d));
+        }
+        let p = self
+            .storage
+            .object_store
+            .strip_prefix("file://")
+            .context("only file:// object stores are supported in this version")?;
+        Ok(PathBuf::from(p))
     }
 
     pub fn web_dir(&self) -> Option<PathBuf> {

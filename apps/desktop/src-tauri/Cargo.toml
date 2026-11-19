@@ -28,6 +28,9 @@ sysinfo = "0.40"
 solvor-gis-engine = { path = "../../../rust/gis-engine" }
 solvor-project-store = { path = "../../../rust/project-store" }
 solvor-contracts = { path = "../../../rust/contracts" }
+solvor-workspace-data = { path = "../../../rust/workspace-data" }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+url = "2"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_Foundation"] }

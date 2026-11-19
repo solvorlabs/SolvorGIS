@@ -2,7 +2,7 @@
 
 Each record states the decision, the evidence behind it (benchmark or delivery reason) and
 what would make us revisit it. Measurements are in [`docs/evidence/phase0`](../evidence/phase0/README.md)
-and [`docs/evidence/phase1`](../evidence/phase1/README.md).
+[`docs/evidence/phase1`](../evidence/phase1/README.md) and [`docs/evidence/phase2`](../evidence/phase2/README.md).
 
 | # | Decision | Status |
 | --- | --- | --- |
@@ -20,3 +20,6 @@ and [`docs/evidence/phase1`](../evidence/phase1/README.md).
 | [0012](0012-hosted-projects-and-publishing.md) | Hosted API on PostGIS; cookie sessions; consent-based publishing of committed revisions; unpublish | Accepted |
 | [0013](0013-workspace-state-and-selection.md) | Shared workspace and transports; project file v2 and migrations; render hit-test vs exact selection | Accepted |
 | [0014](0014-responsive-and-keyboard.md) | Responsive layouts and keyboard access | Accepted; navigation test pending |
+| [0015](0015-working-data-and-ingestion.md) | One working-data crate for desktop and hosted; probe → staged import; reversible patches; exact predicates in Rust; PROJ pipelines | Accepted |
+| [0016](0016-services-and-refresh.md) | Live tile/WMS layers vs editable snapshots (WFS, OGC API, REST, STAC); conditional refresh that never drops the last verified data | Accepted |
+| [0017](0017-project-packages.md) | Project packages: exact tile plans, content-addressed resumable transfer, `.solvorpack`, deduplicated storage | Accepted |

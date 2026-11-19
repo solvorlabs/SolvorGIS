@@ -14,19 +14,34 @@ use crate::{
 };
 
 /// Reproject a vector dataset into a new dataset in `target` ("EPSG:n" or WKT).
-pub fn reproject(store: &dyn FeatureStore, id: &str, target: &str, name: Option<String>) -> Result<DatasetRecord> {
+pub fn reproject(
+    store: &dyn FeatureStore,
+    id: &str,
+    target: &str,
+    name: Option<String>,
+) -> Result<DatasetRecord> {
     let src = store.get(id)?;
     if src.kind != DatasetKind::Vector {
-        bail!("only vector layers can be reprojected in this version; export the raster with a target CRS instead");
+        bail!(
+            "only vector layers can be reprojected in this version; export the raster with a target CRS instead"
+        );
     }
     let dst_crs = crs::parse_user_crs(target)?;
     let dst_def = dst_crs.epsg.map(|e| format!("EPSG:{e}")).unwrap_or_else(|| dst_crs.wkt.clone());
     let t = Transformer::new(&crs_definition(&src), &dst_def, src.bbox)?;
     let label = dst_crs.epsg.map(|e| format!("EPSG:{e}")).unwrap_or_else(|| dst_crs.name.clone());
-    let mut rec = new_record(&name.unwrap_or_else(|| format!("{} ({label})", src.name)), DatasetKind::Vector, &dst_crs, src.fields.clone());
+    let mut rec = new_record(
+        &name.unwrap_or_else(|| format!("{} ({label})", src.name)),
+        DatasetKind::Vector,
+        &dst_crs,
+        src.fields.clone(),
+    );
     rec.geometry_type = src.geometry_type.clone();
     rec.lineage = src.lineage.clone();
-    rec.lineage.push(LineageStep::new("derive", json!({"from": src.id, "fromName": src.name, "fromRevision": src.revision})));
+    rec.lineage.push(LineageStep::new(
+        "derive",
+        json!({"from": src.id, "fromName": src.name, "fromRevision": src.revision}),
+    ));
     rec.lineage.push(LineageStep::new("reproject", serde_json::to_value(&t.info)?));
     store.create_table(&rec)?;
     let res = (|| -> Result<()> {
@@ -66,7 +81,13 @@ pub fn reproject(store: &dyn FeatureStore, id: &str, target: &str, name: Option<
 }
 
 /// Turn an imported dataset's first lineage step into a "copy" of a pinned public dataset.
-pub fn mark_public_copy(store: &dyn FeatureStore, id: &str, logical_id: &str, dataset: &str, version: &str) -> Result<DatasetRecord> {
+pub fn mark_public_copy(
+    store: &dyn FeatureStore,
+    id: &str,
+    logical_id: &str,
+    dataset: &str,
+    version: &str,
+) -> Result<DatasetRecord> {
     let mut rec = store.get(id)?;
     if let Some(first) = rec.lineage.first_mut() {
         first.op = "copy".into();

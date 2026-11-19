@@ -1,3 +1,5 @@
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- ambient GeoJSON types shared with the host apps
+/// <reference path="./geojson.d.ts" />
 /**
  * Selection: rendered features give an immediate *preselection*; the exact, indexed engine
  * query then decides the result for intersection, containment and proximity.
@@ -11,9 +13,9 @@ export function queryableDatasets(ws: Workspace): string[] {
   const s = ws.getState();
   const visible = new Set<string>();
   for (const info of s.styleLayers) {
-    if (info.queryableIds.length && s.catalog.datasets.find((d) => d.logicalId === info.datasetLogicalId)?.features) {
-      visible.add(info.datasetLogicalId);
-    }
+    const publicOk = info.kind === "public" && s.catalog.datasets.find((d) => d.logicalId === info.datasetLogicalId)?.features;
+    const userOk = info.kind === "user" && info.userDatasetId && s.datasets[info.userDatasetId]?.kind === "vector";
+    if (info.queryableIds.length && (publicOk || userOk)) visible.add(info.datasetLogicalId);
   }
   return [...visible];
 }
@@ -35,15 +37,24 @@ export async function runSelection(
   }
   try {
     const results = await Promise.all(
-      datasets.map((d) =>
-        s.transport.queryFeatures({
+      datasets.map(async (d) => {
+        if (d.startsWith("user:") && s.transport.data) {
+          // User datasets: the same exact predicates, evaluated by the user-data store.
+          const id = d.slice(5);
+          const r = await s.transport.data.select(s.projectId, id, {
+            spatial: { geometry: geometry as GeoJSON.Geometry, predicate, ...(predicate === "dwithin" ? { distanceM: s.proximityM } : {}) },
+            limit: 5000,
+          });
+          return { datasetLogicalId: d, ids: r.ids, truncated: r.truncated };
+        }
+        return s.transport.queryFeatures({
           datasetLogicalId: d,
           geometry,
           predicate,
           ...(predicate === "dwithin" ? { distanceM: s.proximityM } : {}),
           limit: 5000,
-        }),
-      ),
+        });
+      }),
     );
     const byDataset: Record<string, number[]> = {};
     let truncated = false;

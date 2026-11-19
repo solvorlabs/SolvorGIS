@@ -29,6 +29,7 @@ pub fn migrate_document(mut doc: Value) -> Result<(Value, Vec<i64>), MigrateErro
         }
         doc = match v {
             1 => v1_to_v2(doc),
+            2 => v2_to_v3(doc),
             other => return Err(MigrateError::Invalid(format!("no migration from version {other}"))),
         };
         applied.push(v);
@@ -38,6 +39,13 @@ pub fn migrate_document(mut doc: Value) -> Result<(Value, Vec<i64>), MigrateErro
         return Err(MigrateError::Invalid(errors.join("; ")));
     }
     Ok((doc, applied))
+}
+
+/// v3 added user-dataset and live-service layer sources and saved layer filters; every v2
+/// document is a valid v3 document once its version is bumped.
+fn v2_to_v3(mut doc: Value) -> Value {
+    doc["schemaVersion"] = json!(3);
+    doc
 }
 
 /// v1 had a flat `layers` list with an optional `group` name, no basemap and no bookmarks.
@@ -128,14 +136,23 @@ mod tests {
     }
 
     #[test]
-    fn v1_example_rolls_forward_to_valid_v2() {
+    fn v1_example_rolls_forward_to_the_current_version() {
         let (doc, applied) = migrate_document(example("project-v1.minimal.json")).unwrap();
-        assert_eq!(applied, vec![1]);
-        assert_eq!(doc["schemaVersion"], 2);
+        assert_eq!(applied, vec![1, 2]);
+        assert_eq!(doc["schemaVersion"], 3);
         assert_eq!(doc["layerTree"][0]["kind"], "group");
         assert_eq!(doc["layerTree"][0]["name"], "Basemap");
         assert_eq!(doc["layerTree"][0]["children"][0]["id"], "osm-roads");
         assert_eq!(doc["basemap"], "street");
+    }
+
+    #[test]
+    fn v2_example_rolls_forward_to_v3_unchanged() {
+        let v2 = example("project-v2.example.json");
+        let (doc, applied) = migrate_document(v2.clone()).unwrap();
+        assert_eq!(applied, vec![2]);
+        assert_eq!(doc["schemaVersion"], 3);
+        assert_eq!(doc["layerTree"], v2["layerTree"]);
     }
 
     #[test]

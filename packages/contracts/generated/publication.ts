@@ -1,6 +1,18 @@
 /* Generated from packages/contracts/schemas by scripts/generate.mjs. Do not edit. */
 
 /**
+ * Where a layer's data comes from: exactly one of a pinned public dataset, a user dataset of this project, or a live tile/map service.
+ */
+export type LayerSource = {
+  datasetLogicalId?: string;
+  revisionId?: string;
+  userDatasetId?: string;
+  service?: ServiceSource;
+} & {
+  [k: string]: unknown;
+};
+
+/**
  * Read-only public map revision served without credentials. Contains no owner identity, project id, drafts or private source locations.
  */
 export interface PublicMap {
@@ -81,10 +93,39 @@ export interface MapLayer {
   visible: boolean;
   opacity: number;
   style?: LayerStyle;
+  /**
+   * Saved attribute filter (expression language) applied when the layer is drawn.
+   */
+  filter?: string;
 }
-export interface LayerSource {
-  datasetLogicalId: string;
-  revisionId?: string;
+/**
+ * A live tile or map service shown directly by the map (not a snapshot).
+ */
+export interface ServiceSource {
+  kind: "xyz" | "vectortiles" | "wms";
+  url?: string;
+  /**
+   * @maxItems 4
+   */
+  tiles?:
+    [] | [string] | [string, string] | [string, string, string] | [string, string, string, string];
+  pmtiles?: string;
+  layer?: string;
+  style?: string;
+  format?: string;
+  version?: string;
+  crs?: string;
+  title?: string;
+  tileSize?: 256 | 512;
+  minzoom?: number;
+  maxzoom?: number;
+  /**
+   * @minItems 4
+   * @maxItems 4
+   */
+  bounds?: [number, number, number, number];
+  attribution?: string;
+  sourceLayer?: string;
 }
 /**
  * Per-layer display settings. Independent of source metadata; omitted keys use the dataset's default style.

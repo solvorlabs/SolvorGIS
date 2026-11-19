@@ -332,7 +332,8 @@ async fn publish_revision_read_publicly_then_unpublish() {
     .await;
     assert_eq!(p.status, StatusCode::CREATED, "{:?}", p.body);
     let token = p.body["token"].as_str().unwrap().to_string();
-    assert_eq!(p.body["excludedLayers"], json!(["My private upload"]));
+    // Only pinned public layers are published: the example's own data layer and live WMS layer are left out.
+    assert_eq!(p.body["excludedLayers"], json!(["Survey points", "Relief (WMS)", "My private upload"]));
 
     let public = call(&h.app, "GET", &format!("/api/v1/public/{token}"), None, None, false).await;
     assert_eq!(public.status, StatusCode::OK);

@@ -127,3 +127,7 @@ description = "Start PostGIS (docker compose) and the hosted API on 127.0.0.1:87
 [tasks.exit-gate]
 cmd = "python scripts/solvor.py exit-gate"
 description = "Phase 1 exit gate: hosted web and offline desktop end-to-end tests plus parity"
+
+[tasks.exit-gate-phase2]
+cmd = "python scripts/solvor.py exit-gate-phase2"
+description = "Phase 2 exit gate: one import per driver, services, editing, offline package download/resume/edit"

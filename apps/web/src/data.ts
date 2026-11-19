@@ -1,0 +1,88 @@
+/** Hosted implementation of the Phase 2 user-data API (same-origin web API). */
+import { HostError, type UserDataApi } from "@solvor/workspace-ui";
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(`/api/v1${path}`, {
+    method,
+    credentials: "same-origin",
+    headers: { ...(body !== undefined ? { "Content-Type": "application/json" } : {}), ...(method !== "GET" ? { "X-Solvor-Request": "1" } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (res.status === 204) return undefined as T;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const code = res.status === 409 ? "conflict" : (data.code ?? "internal");
+    throw new HostError(code, data.message ?? res.statusText, data.action);
+  }
+  return data as T;
+}
+
+function download(blob: Blob, name: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }, 1000);
+}
+
+export function hostedData(): UserDataApi {
+  const P = (pid: string) => `/projects/${encodeURIComponent(pid)}`;
+  return {
+    list: (pid) => call("GET", `${P(pid)}/datasets`),
+    get: (pid, id) => call("GET", `${P(pid)}/datasets/${id}`),
+    async upload(files) {
+      const fd = new FormData();
+      for (const f of files) fd.append("files", f, f.name);
+      const res = await fetch("/api/v1/uploads", { method: "POST", credentials: "same-origin", headers: { "X-Solvor-Request": "1" }, body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new HostError(data.code ?? "internal", data.message ?? res.statusText);
+      return data;
+    },
+    import: (pid, uploadId, options) => call("POST", `${P(pid)}/datasets/import`, { uploadId, ...options }),
+    probeUrl: (pid, url) => call("POST", `${P(pid)}/datasets/import-url`, { url, key: "" }).then((r) => r as never),
+    importUrl: (pid, url, options) => call("POST", `${P(pid)}/datasets/import-url`, { url, ...options }),
+    copyPublic: (pid, logicalId, name) => call("POST", `${P(pid)}/datasets/copy-public`, { logicalId, name }),
+    rename: (pid, id, name) => call("PATCH", `${P(pid)}/datasets/${id}`, { name }),
+    remove: (pid, id) => call("DELETE", `${P(pid)}/datasets/${id}`),
+    geojsonUrl: (pid, id, rev, filter) =>
+      `${window.location.origin}/api/v1${P(pid)}/datasets/${id}/geojson?rev=${rev}${filter ? `&filter=${encodeURIComponent(filter)}` : ""}`,
+    tileUrl: (pid, id, rev) => `${window.location.origin}/api/v1${P(pid)}/datasets/${id}/tiles/{z}/{x}/{y}.png?rev=${rev}`,
+    table: (pid, id, req) => call("POST", `${P(pid)}/datasets/${id}/table`, req),
+    select: (pid, id, req) => call("POST", `${P(pid)}/datasets/${id}/select`, req),
+    edit: (pid, id, req) => call("POST", `${P(pid)}/datasets/${id}/edit`, req),
+    undo: (pid, id, baseRevision) => call("POST", `${P(pid)}/datasets/${id}/undo`, { baseRevision }),
+    redo: (pid, id, baseRevision) => call("POST", `${P(pid)}/datasets/${id}/redo`, { baseRevision }),
+    history: (pid, id) => call("GET", `${P(pid)}/datasets/${id}/history`),
+    validate: (pid, id) => call("POST", `${P(pid)}/datasets/${id}/validate`, {}),
+    reproject: (pid, id, target, name) => call("POST", `${P(pid)}/datasets/${id}/reproject`, { target, name }),
+    async exportLayer(pid, id, format, crs) {
+      const res = await fetch(`/api/v1${P(pid)}/datasets/${id}/export`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-Solvor-Request": "1" },
+        body: JSON.stringify({ format, crs }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new HostError(data.code ?? "internal", data.message ?? res.statusText);
+      }
+      const disp = res.headers.get("Content-Disposition") ?? "";
+      const name = /filename="([^"]+)"/.exec(disp)?.[1] ?? `export.${format}`;
+      download(await res.blob(), name);
+      return { message: `Downloaded ${name}` };
+    },
+    refresh: (pid, id) => call("POST", `${P(pid)}/datasets/${id}/refresh`, {}),
+    refreshDue: (pid) => call("POST", `${P(pid)}/refresh-due`, {}),
+    schedule: (pid, id, s) => call("POST", `${P(pid)}/datasets/${id}/schedule`, s),
+    capabilities: (kind, url) => call("POST", "/services/capabilities", { kind, url }),
+    addService: (pid, body) => call("POST", `${P(pid)}/services`, body),
+    stacSearch: (url, query) => call("POST", "/services/stac/search", { url, query }),
+    estimate: (pid, req) => call("POST", `${P(pid)}/packages/estimate`, req),
+    buildPackage: (pid, req) => call("POST", `${P(pid)}/packages`, req),
+    listPackages: (pid) => call("GET", `${P(pid)}/packages`),
+  };
+}

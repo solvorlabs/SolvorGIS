@@ -6,6 +6,7 @@ import error from "../schemas/error.schema.json" with { type: "json" };
 import featureQuery from "../schemas/feature-query.schema.json" with { type: "json" };
 import fixtureManifest from "../schemas/fixture-manifest.schema.json" with { type: "json" };
 import projectV1 from "../schemas/project-v1.schema.json" with { type: "json" };
+import projectV2 from "../schemas/project-v2.schema.json" with { type: "json" };
 import project from "../schemas/project.schema.json" with { type: "json" };
 import publication from "../schemas/publication.schema.json" with { type: "json" };
 
@@ -20,6 +21,8 @@ export type {
   DataSetRef,
 } from "../generated/project";
 export type { ProjectDocumentV1 } from "../generated/project-v1";
+export type { ProjectDocumentV2 } from "../generated/project-v2";
+export type { LayerSource, ServiceSource } from "../generated/project";
 export type { DatasetRevision } from "../generated/dataset-revision";
 export type { SolvorError } from "../generated/error";
 export type { FixtureManifest } from "../generated/fixture-manifest";
@@ -35,6 +38,7 @@ export const schemas = {
   error,
   fixtureManifest,
   projectV1,
+  projectV2,
   project,
   catalog,
   featureQuery,
@@ -42,7 +46,9 @@ export const schemas = {
 } as const;
 export type SchemaName = Exclude<keyof typeof schemas, "common">;
 
-const ajv = new Ajv({ allErrors: true, strict: true });
+// strictRequired is off: `oneOf: [{required: [a]}, {required: [b]}]` selects exactly one of the
+// properties declared on the parent object (layer sources).
+const ajv = new Ajv({ allErrors: true, strict: true, strictRequired: false });
 ajv.addFormat("date-time", /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/);
 ajv.addFormat("uri", /^[a-z][a-z0-9+.-]*:/i);
 for (const s of Object.values(schemas)) ajv.addSchema(s);

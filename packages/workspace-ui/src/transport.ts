@@ -4,6 +4,7 @@
  * Forced offline is enforced here: an offline transport never constructs network URLs.
  */
 import type { DataSetCatalog, FeatureQuery, ProjectDocument } from "@solvor/contracts";
+import type { UserDataApi } from "./data";
 
 export interface StoredProject {
   id: string;
@@ -11,6 +12,9 @@ export interface StoredProject {
   document: ProjectDocument;
   recoveredFromRevision?: number | null;
   migratedFrom?: number[];
+  /** Desktop: the catalog this project resolves against (an installed offline package). */
+  catalog?: DataSetCatalog;
+  dataSetTrust?: "signed" | "package";
 }
 
 export interface ProjectSummary {
@@ -45,6 +49,18 @@ export interface Publication {
   excludedLayers?: string[];
 }
 
+/** A typed error from either host (`code` follows the shared SolvorError contract). */
+export class HostError extends Error {
+  constructor(
+    public code: string,
+    message: string,
+    public action?: string,
+  ) {
+    super(message);
+    this.name = "HostError";
+  }
+}
+
 /** Raised by `saveProject` when the base revision is stale. */
 export class ConflictError extends Error {
   constructor(message = "This project was changed elsewhere.") {
@@ -74,6 +90,8 @@ export interface Transport {
   unpublish?(token: string): Promise<void>;
   /** Desktop: save a ready-to-publish snapshot for publishing when back online. */
   saveSnapshot?(projectId: string): Promise<string>;
+  /** Phase 2: user datasets, services, packages. */
+  data?: UserDataApi;
   // Phase 0 proof hooks (desktop only)
   sampleMemory(): Promise<unknown>;
   hostStats(): Promise<unknown>;

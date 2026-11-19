@@ -369,9 +369,9 @@ mod tests {
         .unwrap();
         drop(conn);
         let back = store.load(&p.id).unwrap();
-        assert_eq!(back.migrated_from, vec![1]);
+        assert_eq!(back.migrated_from, vec![1, 2]);
         assert_eq!(back.revision, 3);
-        assert_eq!(back.document["schemaVersion"], 2);
+        assert_eq!(back.document["schemaVersion"], 3);
         assert!(store.db_path(&p.id).unwrap().with_file_name("project.sqlite.bak-v1").exists());
         std::fs::remove_dir_all(dir).unwrap();
     }

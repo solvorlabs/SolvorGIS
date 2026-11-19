@@ -3,6 +3,8 @@ import { useState } from "react";
 import { addGroup, findNode, moveNode, parentOf, removeNode, reparentNode, updateNode } from "../project";
 import { type Workspace, useWs } from "../store";
 import { datasetOf } from "../style";
+import { errorText } from "../data";
+import { addUserLayer, isReadOnlyDataset } from "../userdata";
 
 const BASEMAPS: Array<{ id: ProjectDocument["basemap"]; title: string; swatch: string }> = [
   { id: "street", title: "Street", swatch: "linear-gradient(135deg,#f2efe9 55%,#a8cbe8 55%)" },
@@ -51,7 +53,7 @@ function Row({ ws, node, depth }: { ws: Workspace; node: LayerNode; depth: numbe
   const collect = (ns: LayerNode[]) => ns.forEach((n) => n.kind === "group" && (groups.push(n), collect(n.children)));
   collect(tree);
   const parent = parentOf(tree, node.id);
-  const d = node.kind === "layer" ? datasetOf(catalog, node.source.datasetLogicalId) : undefined;
+  const d = node.kind === "layer" && node.source.datasetLogicalId ? datasetOf(catalog, node.source.datasetLogicalId) : undefined;
 
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -127,7 +129,12 @@ function LayerInspector({ ws, node, groups, parentId }: { ws: Workspace; node: L
   const catalog = useWs(ws, (s) => s.catalog);
   const readOnly = useWs(ws, (s) => s.readOnly);
   const mapApi = useWs(ws, (s) => s.mapApi);
-  const d = node.kind === "layer" ? datasetOf(catalog, node.source.datasetLogicalId) : undefined;
+  const transport = useWs(ws, (s) => s.transport);
+  const projectId = useWs(ws, (s) => s.projectId);
+  const userRec = useWs(ws, (s) => (node.kind === "layer" && node.source.userDatasetId ? s.datasets[node.source.userDatasetId] : undefined));
+  const editing = useWs(ws, (s) => s.editing);
+  const [msg, setMsg] = useState<string | null>(null);
+  const d = node.kind === "layer" && node.source.datasetLogicalId ? datasetOf(catalog, node.source.datasetLogicalId) : undefined;
   const style = node.kind === "layer" ? { ...(d?.defaultStyle ?? {}), ...(node.style ?? {}) } : {};
   const setStyle = (patch: Record<string, unknown>) =>
     node.kind === "layer" && ws.getState().setTree((t) => updateNode(t, node.id, { style: { ...(node.style ?? {}), ...patch } }));
@@ -183,12 +190,80 @@ function LayerInspector({ ws, node, groups, parentId }: { ws: Workspace; node: L
             <div><dt>CRS</dt><dd>{d.crs}</dd></div>
             {d.resolution && <div><dt>Resolution</dt><dd>{d.resolution}</dd></div>}
             {d.featureCount !== undefined && <div><dt>Features</dt><dd>{d.featureCount.toLocaleString()}</dd></div>}
-            <div><dt>Revision</dt><dd>{node.source.revisionId ?? d.revisionId}</dd></div>
+            <div><dt>Revision</dt><dd>{node.kind === "layer" ? (node.source.revisionId ?? d.revisionId) : d.revisionId}</dd></div>
           </dl>
           <p className="attribution-note">{d.attribution}</p>
         </>
       )}
+      {node.kind === "layer" && userRec && (
+        <div className="user-layer-actions" aria-label="Layer data">
+          <p className="muted">
+            {userRec.kind === "raster" ? "Raster" : `${userRec.geometryType} · ${userRec.featureCount.toLocaleString()} features`} · {userRec.epsg ? `EPSG:${userRec.epsg}` : userRec.crsName} · r{userRec.revision}
+            {userRec.source ? ` · ${userRec.source.kind.toUpperCase()} snapshot` : ""}
+          </p>
+          <div className="catalog-actions">
+            {userRec.kind === "vector" && (
+              <button type="button" className="btn" data-testid="open-table" onClick={() => ws.setState({ tableDatasetId: userRec.id })}>
+                Attribute table
+              </button>
+            )}
+            {userRec.kind === "vector" && !readOnly && !isReadOnlyDataset(userRec) && (
+              <button
+                type="button"
+                className={`btn ${editing?.datasetId === userRec.id ? "active" : ""}`}
+                data-testid="start-editing"
+                onClick={() =>
+                  ws.setState({
+                    editing: editing?.datasetId === userRec.id ? null : { datasetId: userRec.id, layerId: node.id, fid: null, geometry: null, snapping: true, allowInvalid: false, message: null },
+                  })
+                }
+              >
+                {editing?.datasetId === userRec.id ? "Stop editing" : "Edit"}
+              </button>
+            )}
+            <button type="button" className="btn" data-testid="open-details" onClick={() => ws.setState({ detailsDatasetId: userRec.id, panel: "details" })}>
+              Details
+            </button>
+          </div>
+        </div>
+      )}
+      {node.kind === "layer" && node.source.service && (
+        <p className="muted">
+          Live {node.source.service.kind.toUpperCase()} service · {node.source.service.url ?? node.source.service.pmtiles ?? ""}
+          {node.source.service.attribution ? ` · ${node.source.service.attribution}` : ""}
+        </p>
+      )}
+      {node.kind === "layer" && d?.features && !readOnly && transport.data && (
+        <div className="catalog-actions">
+          <button
+            type="button"
+            className="btn"
+            data-testid="working-copy"
+            title="Copy this public dataset into the project to edit it; the pinned public source stays unchanged"
+            onClick={async () => {
+              setMsg(null);
+              const data = transport.data;
+              if (!data) return;
+              try {
+                const r = await data.copyPublic(projectId, d.logicalId);
+                addUserLayer(ws, r.dataset, false);
+                setMsg(`Working copy “${r.dataset.name}” added.`);
+              } catch (e) {
+                setMsg(errorText(e));
+              }
+            }}
+          >
+            Make editable copy
+          </button>
+        </div>
+      )}
+      {msg && <p className="service-message" role="status">{msg}</p>}
       <div className="inspector-actions">
+        {node.kind === "layer" && (userRec?.bbox ?? null) && (
+          <button type="button" className="btn" onClick={() => userRec?.bbox && mapApi?.fitBounds(userRec.bbox)}>
+            Zoom to layer
+          </button>
+        )}
         {node.kind === "layer" && d && (
           <button type="button" className="btn" onClick={() => mapApi?.fitBounds(d.bounds as [number, number, number, number])}>
             Zoom to layer

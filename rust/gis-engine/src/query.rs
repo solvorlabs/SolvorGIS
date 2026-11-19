@@ -68,6 +68,11 @@ thread_local! {
     static OPEN: RefCell<HashMap<String, Dataset>> = RefCell::new(HashMap::new());
 }
 
+/// Close this thread's cached dataset handles (needed before replacing files on Windows).
+pub fn close_all() {
+    OPEN.with(|open| open.borrow_mut().clear());
+}
+
 /// Run `f` with a per-thread cached read-only dataset handle.
 pub(crate) fn with_dataset<T>(path: &Path, f: impl FnOnce(&Dataset) -> Result<T>) -> Result<T> {
     let key = path.to_string_lossy().to_string();

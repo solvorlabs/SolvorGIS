@@ -4,7 +4,8 @@
  * Selection highlight uses feature-state `selected` on the shared vector source, so popup,
  * table and selection all refer to the same stable feature id.
  */
-import type { CatalogDataset, DataSetCatalog, MapLayer, ProjectDocument } from "@solvor/contracts";
+import type { CatalogDataset, DataSetCatalog, MapLayer, ProjectDocument, ServiceSource } from "@solvor/contracts";
+import type { DatasetRecord } from "./data";
 import type { ExpressionSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from "maplibre-gl";
 import { drawOrder } from "./project";
 import type { Transport } from "./transport";
@@ -15,7 +16,12 @@ const FONT_MEDIUM = ["Noto Sans Medium"];
 
 export interface UserLayerInfo {
   layerId: string;
+  kind: "public" | "user" | "service";
+  /** Public catalog dataset id, or `user:<datasetId>` / `service:<layerId>`. */
   datasetLogicalId: string;
+  userDatasetId?: string;
+  /** Style source id (feature-state highlight lives on this source). */
+  sourceId?: string;
   styleLayerIds: string[];
   /** Style layers that render features with ids (queryable for identify/selection). */
   queryableIds: string[];
@@ -146,7 +152,7 @@ function userLayers(l: MapLayer, d: CatalogDataset, visible: boolean): { specs: 
   }
   return {
     specs,
-    info: { layerId: l.id, datasetLogicalId: d.logicalId, styleLayerIds: specs.map((s) => s.id), queryableIds: queryable, sourceLayer: d.tiles?.sourceLayer },
+    info: { layerId: l.id, kind: "public", datasetLogicalId: d.logicalId, sourceId: d.tiles?.source, styleLayerIds: specs.map((s) => s.id), queryableIds: queryable, sourceLayer: d.tiles?.sourceLayer },
   };
 }
 
@@ -156,18 +162,134 @@ const DRAW_LAYERS: LayerSpecification[] = [
   { id: "draw-points", type: "circle", source: "draw", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 4.5, "circle-color": "#ffffff", "circle-stroke-color": "#1f6feb", "circle-stroke-width": 2 } },
 ];
 
+const PALETTE = ["#d1495b", "#2e86ab", "#3c9d5d", "#8e5fb5", "#e08e0b", "#00798c", "#c45ab3", "#6c757d"];
+
+function colorFor(id: string): string {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return PALETTE[h % PALETTE.length] ?? "#2e86ab";
+}
+
+/** Vector layers for a GeoJSON or vector-tile source of any geometry type. */
+function genericVector(l: MapLayer, sourceId: string, geometryType: string, visible: boolean, sourceLayer?: string): { specs: LayerSpecification[]; queryable: string[] } {
+  const st = l.style ?? {};
+  const vis = visible ? "visible" : "none";
+  const p = `u-${l.id}`;
+  const op = l.opacity;
+  const color = st.color ?? colorFor(l.id);
+  const base = { source: sourceId, ...(sourceLayer ? { "source-layer": sourceLayer } : {}), layout: { visibility: vis } } as const;
+  const g = geometryType.replace("Multi", "");
+  const specs: LayerSpecification[] = [];
+  const queryable: string[] = [];
+  const isPoly: ExpressionSpecification = ["==", ["geometry-type"], "Polygon"];
+  const isLine: ExpressionSpecification = ["==", ["geometry-type"], "LineString"];
+  const isPoint: ExpressionSpecification = ["==", ["geometry-type"], "Point"];
+  const any = g === "Geometry" || g === "None";
+  if (g === "Polygon" || any) {
+    specs.push({ id: `${p}-fill`, type: "fill", ...base, filter: isPoly, paint: { "fill-color": ["case", selected, HIGHLIGHT, color], "fill-opacity": ["case", selected, Math.max(0.85, op), 0.55 * op] } });
+    specs.push({ id: `${p}-outline`, type: "line", ...base, filter: isPoly, paint: { "line-color": ["case", selected, "#b57a00", st.outlineColor ?? color], "line-width": ["case", selected, 2.5, 1.2], "line-opacity": op } });
+    queryable.push(`${p}-fill`);
+  }
+  if (g === "LineString" || any) {
+    const w = st.width ?? 2.5;
+    specs.push({ id: `${p}-line`, type: "line", ...base, filter: isLine, layout: { ...base.layout, "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": ["case", selected, HIGHLIGHT, color], "line-width": ["case", selected, w + 3, w], "line-opacity": op } });
+    queryable.push(`${p}-line`);
+  }
+  if (g === "Point" || any) {
+    const r = st.radius ?? 5;
+    specs.push({ id: `${p}-circle`, type: "circle", ...base, filter: isPoint,
+      paint: { "circle-color": ["case", selected, HIGHLIGHT, color], "circle-radius": ["case", selected, r + 3, r], "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.5, "circle-opacity": op, "circle-stroke-opacity": op } });
+    queryable.push(`${p}-circle`);
+  }
+  return { specs, queryable };
+}
+
+function serviceSource(s: ServiceSource): SourceSpecification | null {
+  if (s.kind === "vectortiles") {
+    if (s.pmtiles) return { type: "vector", url: `pmtiles://${s.pmtiles}`, attribution: s.attribution };
+    return { type: "vector", tiles: s.tiles ?? [], minzoom: s.minzoom, maxzoom: s.maxzoom, attribution: s.attribution };
+  }
+  if (s.pmtiles) return { type: "raster", url: `pmtiles://${s.pmtiles}`, tileSize: s.tileSize ?? 256, attribution: s.attribution };
+  if (!s.tiles?.length) return null;
+  return {
+    type: "raster",
+    tiles: s.tiles,
+    tileSize: s.tileSize ?? 256,
+    minzoom: s.minzoom,
+    maxzoom: s.maxzoom,
+    attribution: s.attribution,
+    ...(s.bounds ? { bounds: s.bounds as [number, number, number, number] } : {}),
+  };
+}
+
+/** Editing overlay: the feature being edited, its vertices and the snap target. */
+const EDIT_LAYERS: LayerSpecification[] = [
+  { id: "edit-fill", type: "fill", source: "edit", filter: ["all", ["==", ["geometry-type"], "Polygon"], ["==", ["get", "role"], "shape"]], paint: { "fill-color": "#ff6b00", "fill-opacity": 0.15 } },
+  { id: "edit-line", type: "line", source: "edit", filter: ["==", ["get", "role"], "shape"], paint: { "line-color": "#ff6b00", "line-width": 2.5 } },
+  { id: "edit-vertex", type: "circle", source: "edit", filter: ["==", ["get", "role"], "vertex"], paint: { "circle-radius": 6, "circle-color": "#ffffff", "circle-stroke-color": "#ff6b00", "circle-stroke-width": 2.5 } },
+  { id: "edit-snap", type: "circle", source: "edit", filter: ["==", ["get", "role"], "snap"], paint: { "circle-radius": 8, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#00a3ff", "circle-stroke-width": 3 } },
+];
+
+export interface UserDataContext {
+  projectId: string;
+  datasets: Record<string, DatasetRecord>;
+}
+
 export interface CompiledStyle {
   style: StyleSpecification;
   layers: UserLayerInfo[];
   missingDatasets: string[];
 }
 
-export function compileStyle(catalog: DataSetCatalog, doc: ProjectDocument, t: Transport): CompiledStyle {
+export function compileStyle(catalog: DataSetCatalog, doc: ProjectDocument, t: Transport, ctx?: UserDataContext): CompiledStyle {
   const layers: LayerSpecification[] = [...basemapLayers(doc.basemap)];
   const infos: UserLayerInfo[] = [];
   const missing: string[] = [];
+  const extra: Record<string, SourceSpecification> = {};
   for (const { layer, visible } of drawOrder(doc.layerTree)) {
-    const d = datasetOf(catalog, layer.source.datasetLogicalId);
+    const src = layer.source;
+    if (src.userDatasetId) {
+      const rec = ctx?.datasets[src.userDatasetId];
+      if (!rec || !t.data || !ctx) {
+        missing.push(layer.name);
+        continue;
+      }
+      if (rec.kind === "raster") {
+        const sid = `udr-${rec.id}`;
+        extra[sid] = { type: "raster", tiles: [t.data.tileUrl(ctx.projectId, rec.id, rec.revision)], tileSize: 256, ...(rec.bbox ? { bounds: rec.bbox } : {}) };
+        const id = `u-${layer.id}-raster`;
+        layers.push({ id, type: "raster", source: sid, layout: { visibility: visible ? "visible" : "none" }, paint: { "raster-opacity": layer.opacity, "raster-fade-duration": 0 } });
+        infos.push({ layerId: layer.id, kind: "user", datasetLogicalId: `user:${rec.id}`, userDatasetId: rec.id, sourceId: sid, styleLayerIds: [id], queryableIds: [] });
+      } else {
+        const sid = `ud-${rec.id}`;
+        extra[sid] = { type: "geojson", data: t.data.geojsonUrl(ctx.projectId, rec.id, rec.revision, layer.filter) };
+        const { specs, queryable } = genericVector(layer, sid, rec.geometryType, visible);
+        layers.push(...specs);
+        infos.push({ layerId: layer.id, kind: "user", datasetLogicalId: `user:${rec.id}`, userDatasetId: rec.id, sourceId: sid, styleLayerIds: specs.map((x) => x.id), queryableIds: queryable });
+      }
+      continue;
+    }
+    if (src.service) {
+      const sid = `svc-${layer.id}`;
+      const spec = serviceSource(src.service);
+      if (!spec || t.offline) {
+        missing.push(layer.name);
+        continue;
+      }
+      extra[sid] = spec;
+      if (src.service.kind === "vectortiles") {
+        const { specs } = genericVector(layer, sid, "Geometry", visible, src.service.sourceLayer ?? "default");
+        layers.push(...specs);
+        infos.push({ layerId: layer.id, kind: "service", datasetLogicalId: `service:${layer.id}`, sourceId: sid, styleLayerIds: specs.map((x) => x.id), queryableIds: [] });
+      } else {
+        const id = `u-${layer.id}-raster`;
+        layers.push({ id, type: "raster", source: sid, layout: { visibility: visible ? "visible" : "none" }, paint: { "raster-opacity": layer.opacity, "raster-fade-duration": 0 } });
+        infos.push({ layerId: layer.id, kind: "service", datasetLogicalId: `service:${layer.id}`, sourceId: sid, styleLayerIds: [id], queryableIds: [] });
+      }
+      continue;
+    }
+    const d = src.datasetLogicalId ? datasetOf(catalog, src.datasetLogicalId) : undefined;
     if (!d) {
       missing.push(layer.name);
       continue;
@@ -176,14 +298,23 @@ export function compileStyle(catalog: DataSetCatalog, doc: ProjectDocument, t: T
     layers.push(...specs);
     infos.push(info);
   }
-  layers.push(...DRAW_LAYERS);
+  layers.push(...DRAW_LAYERS, ...EDIT_LAYERS);
+  const allSources: Record<string, SourceSpecification> = {
+    ...sources(catalog, t),
+    ...extra,
+    draw: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+    edit: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+  };
+  // A package catalog may lack a source (no tiles in its area): drop the layers that use it
+  // instead of letting the renderer reject the whole style.
+  const usable = layers.filter((l) => !("source" in l) || typeof l.source !== "string" || l.source in allSources);
   return {
     style: {
       version: 8,
       glyphs: t.resourceUrl(catalog.glyphs),
       sprite: t.resourceUrl(catalog.sprite),
-      sources: { ...sources(catalog, t), draw: { type: "geojson", data: { type: "FeatureCollection", features: [] } } },
-      layers,
+      sources: allSources,
+      layers: usable,
     },
     layers: infos,
     missingDatasets: missing,

@@ -20,6 +20,7 @@ pub mod engine_routes;
 pub mod error;
 pub mod projects;
 pub mod publish;
+pub mod userdata;
 
 use std::sync::Arc;
 
@@ -98,13 +99,50 @@ pub fn router(state: Shared) -> Router {
         .route("/query", post(engine_routes::query))
         .route("/features", post(engine_routes::features))
         .route("/elevation", post(engine_routes::elevation))
+        // Phase 2: user data, services and packages.
+        .route("/projects/{pid}/datasets", get(userdata::list))
+        .route("/projects/{pid}/datasets/import", post(userdata::import_upload))
+        .route("/projects/{pid}/datasets/import-url", post(userdata::import_url))
+        .route("/projects/{pid}/datasets/copy-public", post(userdata::copy_public))
+        .route(
+            "/projects/{pid}/datasets/{id}",
+            get(userdata::get_one).patch(userdata::rename).delete(userdata::remove),
+        )
+        .route("/projects/{pid}/datasets/{id}/geojson", get(userdata::geojson))
+        .route("/projects/{pid}/datasets/{id}/tiles/{z}/{x}/{y}", get(userdata::tile))
+        .route("/projects/{pid}/datasets/{id}/table", post(userdata::table))
+        .route("/projects/{pid}/datasets/{id}/select", post(userdata::select))
+        .route("/projects/{pid}/datasets/{id}/edit", post(userdata::apply_edit))
+        .route("/projects/{pid}/datasets/{id}/undo", post(userdata::undo))
+        .route("/projects/{pid}/datasets/{id}/redo", post(userdata::redo))
+        .route("/projects/{pid}/datasets/{id}/history", get(userdata::history))
+        .route("/projects/{pid}/datasets/{id}/validate", post(userdata::validate))
+        .route("/projects/{pid}/datasets/{id}/reproject", post(userdata::reproject))
+        .route("/projects/{pid}/datasets/{id}/export", post(userdata::export_file))
+        .route("/projects/{pid}/datasets/{id}/refresh", post(userdata::refresh))
+        .route("/projects/{pid}/datasets/{id}/schedule", post(userdata::schedule))
+        .route("/projects/{pid}/refresh-due", post(userdata::refresh_due))
+        .route("/projects/{pid}/services", post(userdata::add))
+        .route("/services/capabilities", post(userdata::capabilities))
+        .route("/services/stac/search", post(userdata::stac_search))
+        .route("/projects/{pid}/packages", get(userdata::list_packages).post(userdata::build_package))
+        .route("/projects/{pid}/packages/estimate", post(userdata::estimate))
+        .route("/packages/{token}", get(userdata::get_package).delete(userdata::delete_package))
+        .route("/packages/{token}/files/{sha}", get(userdata::package_file))
+        .route("/packages/{token}/container", get(userdata::package_container))
+        .layer(RequestBodyLimitLayer::new(2 * 1024 * 1024))
         .fallback(|| async { error::ApiError::new(StatusCode::NOT_FOUND, "not_found", "no such API route") });
 
+    // Uploads have their own, larger limit (checked again while streaming to disk).
+    let uploads = Router::new()
+        .route("/uploads", post(userdata::upload))
+        .layer(axum::extract::DefaultBodyLimit::disable())
+        .layer(RequestBodyLimitLayer::new(userdata::MAX_UPLOAD_BYTES as usize + (1 << 20)));
+
     let mut app = Router::new()
-        .nest("/api/v1", api)
+        .nest("/api/v1", uploads.merge(api))
         .route("/data/{*path}", get(data::serve))
         .layer(middleware::from_fn(csrf_guard))
-        .layer(RequestBodyLimitLayer::new(2 * 1024 * 1024))
         .with_state(state.clone());
 
     if let Some(dir) = state.config.web_dir() {

@@ -18,7 +18,7 @@ fn big_document(id: &str, rev: i64) -> Value {
                    "source": {"datasetLogicalId": "osm.buildings"}, "visible": i % 2 == 0, "opacity": 0.5})
         })
         .collect();
-    json!({"id": id, "schemaVersion": 2, "name": format!("rev {rev}"), "createdAt": "2026-11-19T12:00:00Z",
+    json!({"id": id, "schemaVersion": solvor_contracts::PROJECT_SCHEMA_VERSION, "name": format!("rev {rev}"), "createdAt": "2026-11-19T12:00:00Z",
            "basemap": "street", "views": [{"id": "main", "center": [4.36, 52.01], "zoom": 14}],
            "layerTree": layers, "bookmarks": []})
 }

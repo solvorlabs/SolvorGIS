@@ -142,7 +142,9 @@ pub enum HistoryMode {
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
-    #[error("the layer changed since you loaded it (revision {current}, you had {base}); reload and try again")]
+    #[error(
+        "the layer changed since you loaded it (revision {current}, you had {base}); reload and try again"
+    )]
     Conflict { current: i64, base: i64 },
     #[error("dataset {0} not found")]
     NotFound(String),
@@ -165,7 +167,14 @@ pub trait FeatureStore: Send + Sync {
     fn page(&self, rec: &DatasetRecord, req: &PageRequest) -> Result<Page>;
     /// Apply a patch atomically: checks `base_revision`, bumps the revision, records history.
     /// Returns the updated record.
-    fn apply(&self, id: &str, base_revision: i64, patch: &Patch, mode: HistoryMode, lineage: Option<LineageStep>) -> Result<DatasetRecord>;
+    fn apply(
+        &self,
+        id: &str,
+        base_revision: i64,
+        patch: &Patch,
+        mode: HistoryMode,
+        lineage: Option<LineageStep>,
+    ) -> Result<DatasetRecord>;
     fn history(&self, id: &str) -> Result<Vec<HistoryEntry>>;
     fn history_entry(&self, id: &str, seq: i64) -> Result<HistoryEntry>;
     /// Replace all rows of a dataset (service refresh) in one transaction, bumping the revision.
@@ -199,7 +208,11 @@ pub fn page_clauses(rec: &DatasetRecord, req: &PageRequest, d: Dialect) -> Resul
         if ids.is_empty() {
             wh.push("1 = 0".into());
         } else {
-            wh.push(format!("{} IN ({})", qi("fid"), ids.iter().map(i64::to_string).collect::<Vec<_>>().join(",")));
+            wh.push(format!(
+                "{} IN ({})",
+                qi("fid"),
+                ids.iter().map(i64::to_string).collect::<Vec<_>>().join(",")
+            ));
         }
     }
     let (cmp, dir) = if req.desc { ("<", "DESC") } else { (">", "ASC") };
@@ -266,7 +279,8 @@ pub fn check_patch(rec: &DatasetRecord, patch: &Patch) -> Result<()> {
         fields.retain(|x| x.name != f.name);
     }
     for f in &patch.add_fields {
-        if fields.iter().any(|x| x.name.eq_ignore_ascii_case(&f.name)) || f.name == "fid" || f.name == "geom" {
+        if fields.iter().any(|x| x.name.eq_ignore_ascii_case(&f.name)) || f.name == "fid" || f.name == "geom"
+        {
             bail!("a field named \"{}\" already exists", f.name);
         }
         if f.name.trim().is_empty() || f.name.len() > 60 {
@@ -278,7 +292,8 @@ pub fn check_patch(rec: &DatasetRecord, patch: &Patch) -> Result<()> {
         if let Some(a) = &c.after {
             for (k, v) in &a.props {
                 let Some(fd) = fields.iter().find(|x| &x.name == k) else { bail!("unknown field \"{k}\"") };
-                crate::expr::coerce(v, fd.ty).map_err(|e| anyhow::anyhow!("feature {}: field \"{k}\": {e}", c.fid))?;
+                crate::expr::coerce(v, fd.ty)
+                    .map_err(|e| anyhow::anyhow!("feature {}: field \"{k}\": {e}", c.fid))?;
             }
         }
     }

@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 /**
- * Phase 1 workflow tests.
+ * Workflow tests (Phase 1: web / desktop; Phase 2: web-phase2 / desktop-phase2).
  *  - web:     hosted app served by solvor-web-api (SOLVOR_WEB_URL, default http://127.0.0.1:8787)
  *  - desktop: the real Tauri/WebView2 app over CDP (SOLVOR_DESKTOP_CDP), started by
  *             tests/phase1/exit_gate.py with networking blocked and a fresh workspace.
@@ -23,7 +23,10 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "web", testMatch: /web\.spec\.ts/ },
-    { name: "desktop", testMatch: /desktop\.spec\.ts/ },
+    { name: "web", testMatch: /(^|[/\\])web\.spec\.ts$/ },
+    { name: "desktop", testMatch: /(^|[/\\])desktop\.spec\.ts$/ },
+    // Phase 2 (tests/phase2/exit_gate.py)
+    { name: "web-phase2", testMatch: /phase2-web\.spec\.ts$/ },
+    { name: "desktop-phase2", testMatch: /phase2-desktop\.spec\.ts$/ },
   ],
 });

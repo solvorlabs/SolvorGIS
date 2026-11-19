@@ -29,7 +29,7 @@ flate2 = "1"
 url = "2"
 ipnet = "2"
 solvor-gis-engine = { path = "../gis-engine" }
-solvor-project-store = { path = "../project-store" }
+solvor-contracts = { path = "../contracts" }
 sqlx = { version = "0.8", optional = true, default-features = false, features = ["runtime-tokio", "postgres", "json", "chrono"] }
 tokio = { workspace = true, optional = true }
 

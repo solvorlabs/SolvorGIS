@@ -25,7 +25,10 @@ use crate::{
     blobs::Blobs,
     crs::{self, CrsInfo},
     expr::coerce,
-    model::{DatasetKind, DatasetRecord, FieldDef, Issue, LineageStep, NewFeature, RasterInfo, new_id, now, sanitize_field_names},
+    model::{
+        DatasetKind, DatasetRecord, FieldDef, Issue, LineageStep, NewFeature, RasterInfo, new_id, now,
+        sanitize_field_names,
+    },
     probe::{self, NetworkBlock, guess_columns, looks_geographic, parse_coord},
     store::FeatureStore,
 };
@@ -66,7 +69,9 @@ pub struct ImportResult {
 
 /// The source has no CRS and none was chosen.
 #[derive(Debug, thiserror::Error)]
-#[error("the coordinate reference system of {0} is unknown; choose one (for example EPSG:28992) and import again")]
+#[error(
+    "the coordinate reference system of {0} is unknown; choose one (for example EPSG:28992) and import again"
+)]
 pub struct NeedsCrs(pub String);
 
 struct Report {
@@ -84,10 +89,19 @@ impl Report {
     }
 }
 
+/// 2D ISO WKB. Stores hold XY geometries (decision 0015), so Z and M values (KML altitudes,
+/// measured lines) are dropped here, on every write path.
 pub fn iso_wkb(g: &Geometry) -> Result<Vec<u8>> {
-    // SAFETY: valid handle; the buffer is sized by OGR_G_WkbSize.
+    // SAFETY: valid handle; the flattened copy is owned; the buffer is sized by OGR_G_WkbSize.
     unsafe {
-        let h = g.c_geometry();
+        let src = g.c_geometry();
+        if gdal_sys::OGR_G_Is3D(src) != 0 || gdal_sys::OGR_G_IsMeasured(src) != 0 {
+            let flat = crate::geom::geometry_from_owned(gdal_sys::OGR_G_Clone(src));
+            gdal_sys::OGR_G_Set3D(flat.c_geometry(), 0);
+            gdal_sys::OGR_G_SetMeasured(flat.c_geometry(), 0);
+            return iso_wkb(&flat);
+        }
+        let h = src;
         let n = gdal_sys::OGR_G_WkbSize(h) as usize;
         let mut buf = vec![0u8; n];
         let err = gdal_sys::OGR_G_ExportToIsoWkb(h, gdal_sys::OGRwkbByteOrder::wkbNDR, buf.as_mut_ptr());
@@ -161,19 +175,34 @@ fn split_key(key: &str) -> Result<(&str, &str)> {
 }
 
 /// Import one probed layer or raster. Local sources should be read with `network_blocked`.
-pub fn import(store: &dyn FeatureStore, blobs: &Blobs, opts: &ImportOptions, network_blocked: bool) -> Result<ImportResult> {
+pub fn import(
+    store: &dyn FeatureStore,
+    blobs: &Blobs,
+    opts: &ImportOptions,
+    network_blocked: bool,
+) -> Result<ImportResult> {
     let _net = network_blocked.then(NetworkBlock::new);
     let (_, layer) = split_key(&opts.key)?;
     if layer == "raster" { import_raster(store, blobs, opts) } else { import_vector(store, opts) }
 }
 
-fn resolve_crs(opts: &ImportOptions, declared: Option<CrsInfo>, what: &str) -> Result<(CrsInfo, &'static str)> {
+fn resolve_crs(
+    opts: &ImportOptions,
+    declared: Option<CrsInfo>,
+    what: &str,
+) -> Result<(CrsInfo, &'static str)> {
     if let Some(c) = &opts.crs {
         return Ok((crs::parse_user_crs(c)?, "chosen"));
     }
     match declared {
         Some(c) if c.epsg.is_some() || !c.wkt.is_empty() => {
-            let m = if c.method == "authority" { "declared" } else if c.method == "match" { "matched" } else { "definition" };
+            let m = if c.method == "authority" {
+                "declared"
+            } else if c.method == "match" {
+                "matched"
+            } else {
+                "definition"
+            };
             Ok((c, m))
         }
         _ => Err(NeedsCrs(what.to_string()).into()),
@@ -189,7 +218,8 @@ fn import_vector(store: &dyn FeatureStore, opts: &ImportOptions) -> Result<Impor
     let mut layer = ds.layer_by_name(lname).map_err(|_| anyhow!("layer {lname} not found"))?;
     let (src_names, types) = probe::layer_fields(&layer);
     let names = sanitize_field_names(&src_names);
-    let fields: Vec<FieldDef> = names.iter().zip(&types).map(|(n, t)| FieldDef { name: n.clone(), ty: *t }).collect();
+    let fields: Vec<FieldDef> =
+        names.iter().zip(&types).map(|(n, t)| FieldDef { name: n.clone(), ty: *t }).collect();
     let tabular = matches!(driver.as_str(), "CSV" | "XLSX");
     let mut mapping = guess_columns(&src_names);
     if opts.x_column.is_some() || opts.y_column.is_some() || opts.wkt_column.is_some() {
@@ -200,7 +230,9 @@ fn import_vector(store: &dyn FeatureStore, opts: &ImportOptions) -> Result<Impor
     let col = |c: &Option<String>| -> Result<Option<usize>> {
         match c {
             None => Ok(None),
-            Some(n) => Ok(Some(src_names.iter().position(|s| s == n).ok_or_else(|| anyhow!("column \"{n}\" not found"))?)),
+            Some(n) => Ok(Some(
+                src_names.iter().position(|s| s == n).ok_or_else(|| anyhow!("column \"{n}\" not found"))?,
+            )),
         }
     };
     let (xi, yi, wi) = (col(&mapping.x_column)?, col(&mapping.y_column)?, col(&mapping.wkt_column)?);
@@ -208,11 +240,19 @@ fn import_vector(store: &dyn FeatureStore, opts: &ImportOptions) -> Result<Impor
     let use_mapping = tabular && (wi.is_some() || (xi.is_some() && yi.is_some()));
     let has_layer_geom = !tabular && layer.defn().geom_fields().count() > 0;
     if tabular && !use_mapping {
-        bail!("choose the columns that hold the coordinates (x/longitude and y/latitude) or a WKT geometry column");
+        bail!(
+            "choose the columns that hold the coordinates (x/longitude and y/latitude) or a WKT geometry column"
+        );
     }
     let display = probe::display_name(path);
     let declared = layer.spatial_ref().map(|s| crs::identify(&s)).or_else(|| {
-        let assumed = |method: &str| CrsInfo { epsg: Some(4326), name: "WGS 84".into(), wkt: String::new(), method: method.into(), confidence: None };
+        let assumed = |method: &str| CrsInfo {
+            epsg: Some(4326),
+            name: "WGS 84".into(),
+            wkt: String::new(),
+            method: method.into(),
+            confidence: None,
+        };
         if tabular && wi.is_none() && looks_geographic(&mapping) {
             Some(assumed("columns"))
         } else if driver == "Parquet" {
@@ -236,7 +276,11 @@ fn import_vector(store: &dyn FeatureStore, opts: &ImportOptions) -> Result<Impor
     }
 
     let name = opts.name.clone().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| {
-        if ds.layer_count() > 1 { lname.to_string() } else { display.split('.').next().unwrap_or("layer").to_string() }
+        if ds.layer_count() > 1 {
+            lname.to_string()
+        } else {
+            display.split('.').next().unwrap_or("layer").to_string()
+        }
     });
     let mut rec = new_record(&name, DatasetKind::Vector, &crs_info, fields.clone());
     store.create_table(&rec)?;
@@ -245,7 +289,8 @@ fn import_vector(store: &dyn FeatureStore, opts: &ImportOptions) -> Result<Impor
         let mut batch: Vec<NewFeature> = Vec::with_capacity(BATCH);
         let (mut read, mut imported, mut skipped) = (0u64, 0u64, 0u64);
         let mut seen_types = BTreeSet::new();
-        let id_fields: Vec<usize> = names.iter().enumerate().filter(|(_, n)| n.eq_ignore_ascii_case("id")).map(|(i, _)| i).collect();
+        let id_fields: Vec<usize> =
+            names.iter().enumerate().filter(|(_, n)| n.eq_ignore_ascii_case("id")).map(|(i, _)| i).collect();
         let mut id_seen: HashMap<String, u64> = HashMap::new();
         let mut dupes = 0u64;
         for f in layer.features() {
@@ -266,7 +311,11 @@ fn import_vector(store: &dyn FeatureStore, opts: &ImportOptions) -> Result<Impor
                     if let Some(first) = id_seen.get(&k) {
                         dupes += 1;
                         if dupes <= 20 {
-                            rep.push(Issue::warning(row, Some(&fd.name), format!("duplicate value {k} (first seen in row {first})")));
+                            rep.push(Issue::warning(
+                                row,
+                                Some(&fd.name),
+                                format!("duplicate value {k} (first seen in row {first})"),
+                            ));
                         }
                     } else {
                         id_seen.insert(k, read);
@@ -278,14 +327,20 @@ fn import_vector(store: &dyn FeatureStore, opts: &ImportOptions) -> Result<Impor
             let wkb = if use_mapping {
                 if let Some(wi) = wi {
                     match Some(probe::feature_field(&f, wi, crate::model::FieldType::Text)) {
-                        Some(Value::String(w)) if !w.trim().is_empty() => match Geometry::from_wkt(w.trim()) {
-                            Ok(g) => Some(linearize(&g)?),
-                            Err(_) => {
-                                rep.push(Issue::error(row, Some(&src_names[wi]), "the geometry text is not valid WKT; row skipped"));
-                                skipped += 1;
-                                continue;
+                        Some(Value::String(w)) if !w.trim().is_empty() => {
+                            match Geometry::from_wkt(w.trim()) {
+                                Ok(g) => Some(linearize(&g)?),
+                                Err(_) => {
+                                    rep.push(Issue::error(
+                                        row,
+                                        Some(&src_names[wi]),
+                                        "the geometry text is not valid WKT; row skipped",
+                                    ));
+                                    skipped += 1;
+                                    continue;
+                                }
                             }
-                        },
+                        }
                         _ => {
                             rep.push(Issue::error(row, Some(&src_names[wi]), "no geometry; row skipped"));
                             skipped += 1;
@@ -299,15 +354,24 @@ fn import_vector(store: &dyn FeatureStore, opts: &ImportOptions) -> Result<Impor
                     match (parse_coord(&xv), parse_coord(&yv)) {
                         (Some(x), Some(y)) => {
                             if crs_info.epsg == Some(4326) && (x.abs() > 180.0 || y.abs() > 90.0) {
-                                rep.push(Issue::error(row, None, format!("({x}, {y}) is outside longitude/latitude range; row skipped")));
+                                rep.push(Issue::error(
+                                    row,
+                                    None,
+                                    format!("({x}, {y}) is outside longitude/latitude range; row skipped"),
+                                ));
                                 skipped += 1;
                                 continue;
                             }
                             Some(iso_wkb(&Geometry::from_wkt(&format!("POINT ({x:?} {y:?})"))?)?)
                         }
                         _ => {
-                            let bad = if parse_coord(&xv).is_none() { &src_names[xi] } else { &src_names[yi] };
-                            rep.push(Issue::error(row, Some(bad), "missing or non-numeric coordinate; row skipped"));
+                            let bad =
+                                if parse_coord(&xv).is_none() { &src_names[xi] } else { &src_names[yi] };
+                            rep.push(Issue::error(
+                                row,
+                                Some(bad),
+                                "missing or non-numeric coordinate; row skipped",
+                            ));
                             skipped += 1;
                             continue;
                         }
@@ -325,7 +389,11 @@ fn import_vector(store: &dyn FeatureStore, opts: &ImportOptions) -> Result<Impor
                     }
                     Some(g) => {
                         if !g.is_valid() {
-                            rep.push(Issue::warning(row, None, "invalid geometry (for example self-intersecting); kept, use Repair"));
+                            rep.push(Issue::warning(
+                                row,
+                                None,
+                                "invalid geometry (for example self-intersecting); kept, use Repair",
+                            ));
                         }
                         Some(linearize(g)?)
                     }
@@ -434,7 +502,16 @@ pub fn band_stats(path: &Path) -> Result<Vec<[f64; 2]>> {
         let (mut min, mut max, mut mean, mut sd) = (0.0, 0.0, 0.0, 0.0);
         // SAFETY: valid band handle; approximate statistics are fine for display stretching.
         let err = unsafe {
-            gdal_sys::GDALComputeRasterStatistics(b.c_rasterband(), 1, &mut min, &mut max, &mut mean, &mut sd, None, ptr::null_mut())
+            gdal_sys::GDALComputeRasterStatistics(
+                b.c_rasterband(),
+                1,
+                &mut min,
+                &mut max,
+                &mut mean,
+                &mut sd,
+                None,
+                ptr::null_mut(),
+            )
         };
         out.push(if err == gdal_sys::CPLErr::CE_None { [min, max] } else { [0.0, 255.0] });
     }
@@ -450,12 +527,27 @@ fn import_raster(store: &dyn FeatureStore, blobs: &Blobs, opts: &ImportOptions) 
     let declared = ds.spatial_ref().ok().map(|s| crs::identify(&s));
     let (crs_info, crs_method) = resolve_crs(opts, declared.clone(), &display)?;
     let tmp = blobs.tmp_path("import.tif")?;
-    let local_cog = probe.as_ref().is_some_and(|p| p.is_cog) && !path.starts_with("/vsi") && opts.crs.is_none() && opts.aoi.is_none();
+    let local_cog = probe.as_ref().is_some_and(|p| p.is_cog)
+        && !path.starts_with("/vsi")
+        && opts.crs.is_none()
+        && opts.aoi.is_none();
     let mut args: Vec<String> = vec![];
     if local_cog {
         std::fs::copy(path, &tmp).context("copy COG")?;
     } else {
-        args.extend(["-of", "COG", "-co", "COMPRESS=DEFLATE", "-co", "BIGTIFF=IF_SAFER", "-co", "OVERVIEWS=IGNORE_EXISTING"].map(String::from));
+        args.extend(
+            [
+                "-of",
+                "COG",
+                "-co",
+                "COMPRESS=DEFLATE",
+                "-co",
+                "BIGTIFF=IF_SAFER",
+                "-co",
+                "OVERVIEWS=IGNORE_EXISTING",
+            ]
+            .map(String::from),
+        );
         if declared.as_ref().is_none_or(|d| d.epsg.is_none() && d.wkt.is_empty()) || opts.crs.is_some() {
             args.push("-a_srs".into());
             args.push(crs_info.epsg.map(|e| format!("EPSG:{e}")).unwrap_or_else(|| crs_info.wkt.clone()));
@@ -463,7 +555,13 @@ fn import_raster(store: &dyn FeatureStore, blobs: &Blobs, opts: &ImportOptions) 
         if let Some(aoi) = opts.aoi {
             let def = crs_info.epsg.map(|e| format!("EPSG:{e}")).unwrap_or_else(|| crs_info.wkt.clone());
             let b = crs::Transformer::new("EPSG:4326", &def, Some(aoi))?.bbox(aoi)?;
-            args.extend(["-projwin".into(), b[0].to_string(), b[3].to_string(), b[2].to_string(), b[1].to_string()]);
+            args.extend([
+                "-projwin".into(),
+                b[0].to_string(),
+                b[3].to_string(),
+                b[2].to_string(),
+                b[1].to_string(),
+            ]);
         }
         let a: Vec<&str> = args.iter().map(String::as_str).collect();
         translate(&ds, &tmp, &a)?;
@@ -491,7 +589,11 @@ fn import_raster(store: &dyn FeatureStore, blobs: &Blobs, opts: &ImportOptions) 
         resolution: [gt[1].abs(), gt[5].abs()],
         stats,
     };
-    let name = opts.name.clone().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| display.split('.').next().unwrap_or("raster").to_string());
+    let name = opts
+        .name
+        .clone()
+        .filter(|n| !n.trim().is_empty())
+        .unwrap_or_else(|| display.split('.').next().unwrap_or("raster").to_string());
     let mut rec = new_record(&name, DatasetKind::Raster, &crs_info, vec![]);
     rec.geometry_type = "None".into();
     rec.bbox = crs::bbox_to_wgs84(&rec, ext).ok();

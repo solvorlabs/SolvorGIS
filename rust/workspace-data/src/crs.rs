@@ -54,7 +54,12 @@ unsafe extern "C" {
     );
     fn proj_operation_factory_context_set_spatial_criterion(ctx: *mut Ctx, f: *mut c_void, criterion: c_int);
     fn proj_operation_factory_context_set_grid_availability_use(ctx: *mut Ctx, f: *mut c_void, use_: c_int);
-    fn proj_create_operations(ctx: *mut Ctx, source: *const Pj, target: *const Pj, f: *const c_void) -> *mut c_void;
+    fn proj_create_operations(
+        ctx: *mut Ctx,
+        source: *const Pj,
+        target: *const Pj,
+        f: *const c_void,
+    ) -> *mut c_void;
     fn proj_list_get_count(list: *const c_void) -> c_int;
     fn proj_list_get(ctx: *mut Ctx, list: *const c_void, index: c_int) -> *mut Pj;
     fn proj_list_destroy(list: *mut c_void);
@@ -158,7 +163,8 @@ impl Transformer {
         // owned by the returned Transformer.
         unsafe {
             let ctx = proj_context_create();
-            let paths: Vec<CString> = gdal_proj_paths().into_iter().filter_map(|p| CString::new(p).ok()).collect();
+            let paths: Vec<CString> =
+                gdal_proj_paths().into_iter().filter_map(|p| CString::new(p).ok()).collect();
             if !paths.is_empty() {
                 let ptrs: Vec<*const c_char> = paths.iter().map(|p| p.as_ptr()).collect();
                 proj_context_set_search_paths(ctx, ptrs.len() as c_int, ptrs.as_ptr());
@@ -238,7 +244,11 @@ impl Transformer {
             proj_errno_reset(self.pj);
             let r = proj_trans(self.pj, PJ_FWD, PjCoord { v: [x, y, 0.0, f64::INFINITY] });
             if proj_errno(self.pj) != 0 || !r.v[0].is_finite() || !r.v[1].is_finite() {
-                bail!("coordinate ({x}, {y}) is outside the valid area of {} → {}", self.info.source, self.info.target);
+                bail!(
+                    "coordinate ({x}, {y}) is outside the valid area of {} → {}",
+                    self.info.source,
+                    self.info.target
+                );
             }
             Ok((r.v[0], r.v[1]))
         }
@@ -281,7 +291,11 @@ impl Transformer {
 }
 
 fn short(def: &str) -> String {
-    if def.len() > 60 { format!("{}…", &def[..def.char_indices().nth(57).map(|c| c.0).unwrap_or(def.len())]) } else { def.to_string() }
+    if def.len() > 60 {
+        format!("{}…", &def[..def.char_indices().nth(57).map(|c| c.0).unwrap_or(def.len())])
+    } else {
+        def.to_string()
+    }
 }
 
 /// Dataset extent ([minx, miny, maxx, maxy] in its CRS) → [w, s, e, n] in EPSG:4326.
@@ -353,9 +367,11 @@ pub fn parse_user_crs(s: &str) -> Result<CrsInfo> {
     let t = s.trim();
     let code = t.strip_prefix("EPSG:").or_else(|| t.strip_prefix("epsg:")).unwrap_or(t);
     let srs = if let Ok(c) = code.parse::<u32>() {
-        SpatialRef::from_epsg(c).map_err(|_| anyhow!("EPSG:{c} is not a known coordinate reference system"))?
+        SpatialRef::from_epsg(c)
+            .map_err(|_| anyhow!("EPSG:{c} is not a known coordinate reference system"))?
     } else {
-        SpatialRef::from_definition(t).map_err(|_| anyhow!("'{}' is not a recognised CRS definition", short(t)))?
+        SpatialRef::from_definition(t)
+            .map_err(|_| anyhow!("'{}' is not a recognised CRS definition", short(t)))?
     };
     Ok(identify(&srs))
 }

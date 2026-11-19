@@ -32,8 +32,8 @@ pub fn encode(wkb: &[u8], srs_id: i32) -> Result<Vec<u8>> {
     out.extend_from_slice(b"GP");
     out.push(0); // version 1.0
     let flags: u8 = match env {
-        Some(_) => 0b0000_0011,    // little-endian header, envelope type 1 (xy)
-        None => 0b0001_0001,       // little-endian header, no envelope, empty geometry
+        Some(_) => 0b0000_0011, // little-endian header, envelope type 1 (xy)
+        None => 0b0001_0001,    // little-endian header, no envelope, empty geometry
     };
     out.push(flags);
     out.extend_from_slice(&srs_id.to_le_bytes());

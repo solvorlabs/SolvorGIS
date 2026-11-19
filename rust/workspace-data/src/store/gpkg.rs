@@ -23,7 +23,10 @@ use crate::{
     crs,
     expr::{Dialect, coerce},
     gpkgblob,
-    model::{DatasetKind, DatasetRecord, Feature, FieldDef, FieldType, LineageStep, NewFeature, now, qi, table_name},
+    model::{
+        DatasetKind, DatasetRecord, Feature, FieldDef, FieldType, LineageStep, NewFeature, now, qi,
+        table_name,
+    },
 };
 
 pub struct GpkgStore {
@@ -47,23 +50,19 @@ CREATE INDEX IF NOT EXISTS solvor_edits_dataset ON solvor_edits (dataset, seq);
 
 fn register_functions(c: &Connection) -> rusqlite::Result<()> {
     let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
-    let env = |ctx: &rusqlite::functions::Context, i: usize| -> rusqlite::Result<Option<gpkgblob::Envelope>> {
+    let env = |ctx: &rusqlite::functions::Context| -> rusqlite::Result<Option<gpkgblob::Envelope>> {
         match ctx.get_raw(0) {
             rusqlite::types::ValueRef::Blob(b) => gpkgblob::blob_envelope(b)
                 .map(|e| e.map(|e| [e[0], e[1], e[2], e[3]]))
-                .map_err(|e| rusqlite::Error::UserFunctionError(e.into()))
-                .map(|e| {
-                    let _ = i;
-                    e
-                }),
+                .map_err(|e| rusqlite::Error::UserFunctionError(e.into())),
             _ => Ok(None),
         }
     };
-    c.create_scalar_function("ST_IsEmpty", 1, flags, move |ctx| Ok(env(ctx, 0)?.is_none() as i64))?;
-    c.create_scalar_function("ST_MinX", 1, flags, move |ctx| Ok(env(ctx, 0)?.map(|e| e[0])))?;
-    c.create_scalar_function("ST_MaxX", 1, flags, move |ctx| Ok(env(ctx, 0)?.map(|e| e[1])))?;
-    c.create_scalar_function("ST_MinY", 1, flags, move |ctx| Ok(env(ctx, 0)?.map(|e| e[2])))?;
-    c.create_scalar_function("ST_MaxY", 1, flags, move |ctx| Ok(env(ctx, 0)?.map(|e| e[3])))?;
+    c.create_scalar_function("ST_IsEmpty", 1, flags, move |ctx| Ok(env(ctx)?.is_none() as i64))?;
+    c.create_scalar_function("ST_MinX", 1, flags, move |ctx| Ok(env(ctx)?.map(|e| e[0])))?;
+    c.create_scalar_function("ST_MaxX", 1, flags, move |ctx| Ok(env(ctx)?.map(|e| e[1])))?;
+    c.create_scalar_function("ST_MinY", 1, flags, move |ctx| Ok(env(ctx)?.map(|e| e[2])))?;
+    c.create_scalar_function("ST_MaxY", 1, flags, move |ctx| Ok(env(ctx)?.map(|e| e[3])))?;
     Ok(())
 }
 
@@ -109,7 +108,9 @@ fn json_value(v: rusqlite::types::ValueRef<'_>, ty: FieldType) -> Value {
         ValueRef::Blob(b) => Value::String(hex::encode(b)),
     };
     let raw = match (ty, raw) {
-        (FieldType::Real, Value::Number(n)) => serde_json::Number::from_f64(n.as_f64().unwrap_or(0.0)).map(Value::Number).unwrap_or(Value::Null),
+        (FieldType::Real, Value::Number(n)) => {
+            serde_json::Number::from_f64(n.as_f64().unwrap_or(0.0)).map(Value::Number).unwrap_or(Value::Null)
+        }
         (_, r) => r,
     };
     typed(raw, ty)
@@ -147,7 +148,10 @@ impl GpkgStore {
     fn gdal_update(&self) -> Result<Dataset> {
         Ok(Dataset::open_ex(
             &self.path,
-            DatasetOptions { open_flags: GdalOpenFlags::GDAL_OF_UPDATE | GdalOpenFlags::GDAL_OF_VECTOR, ..Default::default() },
+            DatasetOptions {
+                open_flags: GdalOpenFlags::GDAL_OF_UPDATE | GdalOpenFlags::GDAL_OF_VECTOR,
+                ..Default::default()
+            },
         )?)
     }
 
@@ -181,13 +185,16 @@ impl GpkgStore {
     }
 
     fn srs_id(c: &Connection, table: &str) -> Result<i32> {
-        Ok(c.query_row("SELECT srs_id FROM gpkg_geometry_columns WHERE table_name = ?1", [table], |r| r.get(0))
-            .optional()?
-            .unwrap_or(0))
+        Ok(c.query_row("SELECT srs_id FROM gpkg_geometry_columns WHERE table_name = ?1", [table], |r| {
+            r.get(0)
+        })
+        .optional()?
+        .unwrap_or(0))
     }
 
     fn read_record(c: &Connection, id: &str) -> Result<DatasetRecord> {
-        let s: Option<String> = c.query_row("SELECT record FROM solvor_datasets WHERE id = ?1", [id], |r| r.get(0)).optional()?;
+        let s: Option<String> =
+            c.query_row("SELECT record FROM solvor_datasets WHERE id = ?1", [id], |r| r.get(0)).optional()?;
         let s = s.ok_or_else(|| StoreError::NotFound(id.into()))?;
         Ok(serde_json::from_str(&s)?)
     }
@@ -219,7 +226,12 @@ impl GpkgStore {
         Ok(Feature { fid, wkb, props })
     }
 
-    fn insert_rows(tx: &Connection, rec: &DatasetRecord, srs_id: i32, feats: &[NewFeature]) -> Result<Vec<i64>> {
+    fn insert_rows(
+        tx: &Connection,
+        rec: &DatasetRecord,
+        srs_id: i32,
+        feats: &[NewFeature],
+    ) -> Result<Vec<i64>> {
         let names: Vec<String> = rec.fields.iter().map(|f| qi(&f.name)).collect();
         let sql_auto = format!(
             "INSERT INTO {} ({}{}) VALUES (?1{})",
@@ -299,7 +311,8 @@ impl GpkgStore {
                     Self::insert_rows(tx, rec, srs_id, std::slice::from_ref(&nf))?;
                 }
                 (Some(_), None) => {
-                    let n = tx.execute(&format!("DELETE FROM {} WHERE fid = ?1", table(&rec.id)), [ch.fid])?;
+                    let n =
+                        tx.execute(&format!("DELETE FROM {} WHERE fid = ?1", table(&rec.id)), [ch.fid])?;
                     if n == 0 {
                         bail!("feature {} no longer exists", ch.fid);
                     }
@@ -321,7 +334,12 @@ impl GpkgStore {
                     }
                     vals.push(SqlValue::Integer(ch.fid));
                     let n = tx.execute(
-                        &format!("UPDATE {} SET {} WHERE fid = ?{}", table(&rec.id), sets.join(", "), vals.len()),
+                        &format!(
+                            "UPDATE {} SET {} WHERE fid = ?{}",
+                            table(&rec.id),
+                            sets.join(", "),
+                            vals.len()
+                        ),
                         rusqlite::params_from_iter(vals),
                     )?;
                     if n == 0 {
@@ -364,7 +382,8 @@ impl FeatureStore for GpkgStore {
             ty: OGRwkbGeometryType::wkbUnknown,
             options: Some(&["GEOMETRY_NAME=geom", "FID=fid", "SPATIAL_INDEX=YES"]),
         })?;
-        let defs: Vec<(&str, OGRFieldType::Type)> = rec.fields.iter().map(|f| (f.name.as_str(), ogr_type(f.ty))).collect();
+        let defs: Vec<(&str, OGRFieldType::Type)> =
+            rec.fields.iter().map(|f| (f.name.as_str(), ogr_type(f.ty))).collect();
         layer.create_defn_fields(&defs)?;
         Ok(())
     }
@@ -435,9 +454,11 @@ impl FeatureStore for GpkgStore {
             wh.push(b.clone());
         }
         let wsql = if wh.is_empty() { String::new() } else { format!("WHERE {}", wh.join(" AND ")) };
-        let sql = format!("SELECT {} FROM {} {wsql} {order} LIMIT {limit}", Self::select_list(rec), table(&rec.id));
+        let sql =
+            format!("SELECT {} FROM {} {wsql} {order} LIMIT {limit}", Self::select_list(rec), table(&rec.id));
         let mut st = c.prepare(&sql).with_context(|| format!("query failed: {sql}"))?;
-        let rows: Vec<Feature> = st.query_map([], |r| Self::row_to_feature(rec, r))?.collect::<rusqlite::Result<_>>()?;
+        let rows: Vec<Feature> =
+            st.query_map([], |r| Self::row_to_feature(rec, r))?.collect::<rusqlite::Result<_>>()?;
         let total = if req.with_total {
             let mut no_cursor = req.clone();
             no_cursor.after = None;
@@ -454,7 +475,14 @@ impl FeatureStore for GpkgStore {
         Ok(Page { rows, next, total })
     }
 
-    fn apply(&self, id: &str, base_revision: i64, patch: &Patch, mode: HistoryMode, lineage: Option<LineageStep>) -> Result<DatasetRecord> {
+    fn apply(
+        &self,
+        id: &str,
+        base_revision: i64,
+        patch: &Patch,
+        mode: HistoryMode,
+        lineage: Option<LineageStep>,
+    ) -> Result<DatasetRecord> {
         let mut c = self.conn()?;
         let tx = c.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let mut rec = Self::read_record(&tx, id)?;
@@ -489,14 +517,27 @@ impl FeatureStore for GpkgStore {
                 tx.execute(
                     "INSERT INTO solvor_edits (dataset, revision, label, state, patch, features, created_at)
                      VALUES (?1, ?2, ?3, 'done', ?4, ?5, ?6)",
-                    params![id, rec.revision, label, serde_json::to_string(patch)?, patch.changes.len() as i64, now()],
+                    params![
+                        id,
+                        rec.revision,
+                        label,
+                        serde_json::to_string(patch)?,
+                        patch.changes.len() as i64,
+                        now()
+                    ],
                 )?;
             }
             HistoryMode::Undo(seq) => {
-                tx.execute("UPDATE solvor_edits SET state = 'undone', revision = ?2 WHERE seq = ?1", params![seq, rec.revision])?;
+                tx.execute(
+                    "UPDATE solvor_edits SET state = 'undone', revision = ?2 WHERE seq = ?1",
+                    params![seq, rec.revision],
+                )?;
             }
             HistoryMode::Redo(seq) => {
-                tx.execute("UPDATE solvor_edits SET state = 'done', revision = ?2 WHERE seq = ?1", params![seq, rec.revision])?;
+                tx.execute(
+                    "UPDATE solvor_edits SET state = 'done', revision = ?2 WHERE seq = ?1",
+                    params![seq, rec.revision],
+                )?;
             }
             HistoryMode::None => {}
         }
@@ -527,7 +568,10 @@ impl FeatureStore for GpkgStore {
     }
 
     fn history_entry(&self, id: &str, seq: i64) -> Result<HistoryEntry> {
-        self.history(id)?.into_iter().find(|h| h.seq == seq).ok_or_else(|| anyhow!("history entry {seq} not found"))
+        self.history(id)?
+            .into_iter()
+            .find(|h| h.seq == seq)
+            .ok_or_else(|| anyhow!("history entry {seq} not found"))
     }
 
     fn replace_all(&self, rec: &DatasetRecord, feats: &[NewFeature]) -> Result<DatasetRecord> {

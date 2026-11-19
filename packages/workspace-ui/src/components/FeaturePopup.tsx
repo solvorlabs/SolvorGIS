@@ -34,9 +34,15 @@ export function FeaturePopup({ ws, x, y }: { ws: Workspace; x: number; y: number
       )}
       <div className="feature-popup-foot">
         <span className="muted">ID {popup.id}</span>
-        <button type="button" className="link-btn" onClick={() => ws.setState({ panel: "inspect" })}>
-          Details
-        </button>
+        {popup.datasetLogicalId.startsWith("user:") ? (
+          <button type="button" className="link-btn" onClick={() => ws.setState({ tableDatasetId: popup.datasetLogicalId.slice(5) })}>
+            Open table
+          </button>
+        ) : (
+          <button type="button" className="link-btn" onClick={() => ws.setState({ panel: "inspect" })}>
+            Details
+          </button>
+        )}
       </div>
     </div>
   );

@@ -150,7 +150,11 @@ fn lex(src: &str) -> Result<Vec<Tok>> {
             let mut s = String::new();
             loop {
                 if i >= c.len() {
-                    bail!("unterminated {} at position {}", if q == '\'' { "string" } else { "field name" }, i);
+                    bail!(
+                        "unterminated {} at position {}",
+                        if q == '\'' { "string" } else { "field name" },
+                        i
+                    );
                 }
                 if c[i] == q {
                     if c.get(i + 1) == Some(&q) {
@@ -172,7 +176,11 @@ fn lex(src: &str) -> Result<Vec<Tok>> {
                 i += 1;
             }
             let w: String = c[s..i].iter().collect();
-            out.push(if let Some(d) = w.strip_prefix('$') { Tok::Dollar(d.to_ascii_lowercase()) } else { Tok::Ident(w) });
+            out.push(if let Some(d) = w.strip_prefix('$') {
+                Tok::Dollar(d.to_ascii_lowercase())
+            } else {
+                Tok::Ident(w)
+            });
         } else {
             let two: String = c[i..(i + 2).min(c.len())].iter().collect();
             let op: &'static str = match two.as_str() {
@@ -365,7 +373,9 @@ impl Parser {
         self.i += 1;
         Ok(match t {
             Tok::Num(n) => {
-                if !n.contains(['.', 'e', 'E']) && let Ok(v) = n.parse::<i64>() {
+                if !n.contains(['.', 'e', 'E'])
+                    && let Ok(v) = n.parse::<i64>()
+                {
                     Expr::Int(v)
                 } else {
                     Expr::Real(n.parse::<f64>().map_err(|_| anyhow!("invalid number {n}"))?)
@@ -394,7 +404,8 @@ impl Parser {
                     "false" => Expr::Bool(false),
                     "null" => Expr::Null,
                     _ if self.peek() == Some(&Tok::LParen) => {
-                        let (f, min, max) = Func::parse(&lw).ok_or_else(|| anyhow!("unknown function {w}()"))?;
+                        let (f, min, max) =
+                            Func::parse(&lw).ok_or_else(|| anyhow!("unknown function {w}()"))?;
                         self.i += 1;
                         let mut args = Vec::new();
                         if !self.eat(&Tok::RParen) {
@@ -487,7 +498,10 @@ pub fn parse_checked(src: &str, schema: &[FieldDef]) -> Result<Expr> {
     fields(&e, &mut fs);
     for f in fs {
         if f != "fid" && !schema.iter().any(|d| d.name == f) {
-            let hint = schema.iter().find(|d| d.name.eq_ignore_ascii_case(&f)).map(|d| format!(" (did you mean \"{}\"?)", d.name));
+            let hint = schema
+                .iter()
+                .find(|d| d.name.eq_ignore_ascii_case(&f))
+                .map(|d| format!(" (did you mean \"{}\"?)", d.name));
             bail!("unknown field \"{f}\"{}", hint.unwrap_or_default());
         }
     }
@@ -509,7 +523,9 @@ fn lit_str(s: &str) -> String {
 /// Compile a filter to an SQL boolean expression. Geometry functions are not allowed.
 pub fn to_sql(e: &Expr, d: Dialect, schema: &[FieldDef]) -> Result<String> {
     if uses_geometry(e) {
-        bail!("geometry values ($area, $length, …) are only available in the field calculator, not in filters");
+        bail!(
+            "geometry values ($area, $length, …) are only available in the field calculator, not in filters"
+        );
     }
     sql(e, d, schema)
 }
@@ -563,7 +579,12 @@ fn sql(e: &Expr, d: Dialect, schema: &[FieldDef]) -> Result<String> {
         }
         Expr::In { expr, list, negated } => {
             let items: Result<Vec<_>> = list.iter().map(|x| sql(x, d, schema)).collect();
-            format!("({} {}IN ({}))", sql(expr, d, schema)?, if *negated { "NOT " } else { "" }, items?.join(", "))
+            format!(
+                "({} {}IN ({}))",
+                sql(expr, d, schema)?,
+                if *negated { "NOT " } else { "" },
+                items?.join(", ")
+            )
         }
         Expr::Like { expr, pattern, ci, negated } => {
             let (x, p) = (text(&sql(expr, d, schema)?, d), sql(pattern, d, schema)?);
@@ -596,15 +617,25 @@ fn sql(e: &Expr, d: Dialect, schema: &[FieldDef]) -> Result<String> {
                 Func::Substr => format!("SUBSTR({}, {})", text(&a[0], d), a[1..].join(", ")),
                 Func::Abs => format!("ABS({})", a[0]),
                 Func::Round => match (d, a.get(1)) {
-                    (Dialect::Postgres, Some(n)) => format!("ROUND(({})::numeric, {n})::double precision", a[0]),
+                    (Dialect::Postgres, Some(n)) => {
+                        format!("ROUND(({})::numeric, {n})::double precision", a[0])
+                    }
                     (Dialect::Postgres, None) => format!("ROUND(({})::numeric)::double precision", a[0]),
                     (Dialect::Sqlite, Some(n)) => format!("ROUND({}, {n})", a[0]),
                     (Dialect::Sqlite, None) => format!("ROUND({})", a[0]),
                 },
                 Func::Coalesce => format!("COALESCE({})", a.join(", ")),
-                Func::Concat => format!("({})", a.iter().map(|x| format!("COALESCE({}, '')", text(x, d))).collect::<Vec<_>>().join(" || ")),
+                Func::Concat => format!(
+                    "({})",
+                    a.iter()
+                        .map(|x| format!("COALESCE({}, '')", text(x, d)))
+                        .collect::<Vec<_>>()
+                        .join(" || ")
+                ),
                 Func::ToNumber => match d {
-                    Dialect::Postgres => format!("CAST(NULLIF(TRIM({}), '') AS double precision)", text(&a[0], d)),
+                    Dialect::Postgres => {
+                        format!("CAST(NULLIF(TRIM({}), '') AS double precision)", text(&a[0], d))
+                    }
                     Dialect::Sqlite => format!("CAST({} AS REAL)", a[0]),
                 },
                 Func::ToText => text(&a[0], d),
@@ -770,17 +801,19 @@ pub fn eval(e: &Expr, row: &Row) -> Result<Value> {
                 _ => {
                     let r = eval(b, row)?;
                     match op {
-                        BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge => match compare(&l, &r) {
-                            None => Value::Null,
-                            Some(o) => Value::Bool(match op {
-                                BinOp::Eq => o.is_eq(),
-                                BinOp::Ne => o.is_ne(),
-                                BinOp::Lt => o.is_lt(),
-                                BinOp::Le => o.is_le(),
-                                BinOp::Gt => o.is_gt(),
-                                _ => o.is_ge(),
-                            }),
-                        },
+                        BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge => {
+                            match compare(&l, &r) {
+                                None => Value::Null,
+                                Some(o) => Value::Bool(match op {
+                                    BinOp::Eq => o.is_eq(),
+                                    BinOp::Ne => o.is_ne(),
+                                    BinOp::Lt => o.is_lt(),
+                                    BinOp::Le => o.is_le(),
+                                    BinOp::Gt => o.is_gt(),
+                                    _ => o.is_ge(),
+                                }),
+                            }
+                        }
                         BinOp::Concat => match (as_text(&l), as_text(&r)) {
                             (Some(x), Some(y)) => Value::String(x + &y),
                             _ => Value::Null,
@@ -827,10 +860,12 @@ pub fn eval(e: &Expr, row: &Row) -> Result<Value> {
             }
             if saw_null { Value::Null } else { Value::Bool(*negated) }
         }
-        Expr::Like { expr, pattern, ci, negated } => match (as_text(&eval(expr, row)?), as_text(&eval(pattern, row)?)) {
-            (Some(t), Some(p)) => Value::Bool(like(&t, &p, *ci) != *negated),
-            _ => Value::Null,
-        },
+        Expr::Like { expr, pattern, ci, negated } => {
+            match (as_text(&eval(expr, row)?), as_text(&eval(pattern, row)?)) {
+                (Some(t), Some(p)) => Value::Bool(like(&t, &p, *ci) != *negated),
+                _ => Value::Null,
+            }
+        }
         Expr::IsNull { expr, negated } => Value::Bool(eval(expr, row)?.is_null() != *negated),
         Expr::Between { expr, lo, hi, negated } => {
             let v = eval(expr, row)?;
@@ -845,8 +880,12 @@ pub fn eval(e: &Expr, row: &Row) -> Result<Value> {
             match f {
                 Func::Lower => as_text(&a[0]).map(|s| Value::String(s.to_lowercase())).unwrap_or(Value::Null),
                 Func::Upper => as_text(&a[0]).map(|s| Value::String(s.to_uppercase())).unwrap_or(Value::Null),
-                Func::Length => as_text(&a[0]).map(|s| Value::Number((s.chars().count() as i64).into())).unwrap_or(Value::Null),
-                Func::Trim => as_text(&a[0]).map(|s| Value::String(s.trim().to_string())).unwrap_or(Value::Null),
+                Func::Length => as_text(&a[0])
+                    .map(|s| Value::Number((s.chars().count() as i64).into()))
+                    .unwrap_or(Value::Null),
+                Func::Trim => {
+                    as_text(&a[0]).map(|s| Value::String(s.trim().to_string())).unwrap_or(Value::Null)
+                }
                 Func::Substr => match (as_text(&a[0]), num(&a[1])) {
                     (Some(s), Some(start)) => {
                         let chars: Vec<char> = s.chars().collect();
@@ -935,15 +974,20 @@ pub fn coerce(v: &Value, ty: FieldType) -> Result<Value> {
         FieldType::Date => {
             let s = as_text(v).unwrap_or_default();
             let d = s.get(..10).unwrap_or("");
-            chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d").map_err(|_| anyhow!("'{s}' is not a date (YYYY-MM-DD)"))?;
+            chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d")
+                .map_err(|_| anyhow!("'{s}' is not a date (YYYY-MM-DD)"))?;
             Value::String(d.to_string())
         }
         FieldType::DateTime => {
             let s = as_text(v).unwrap_or_default();
             let t = chrono::DateTime::parse_from_rfc3339(&s)
                 .map(|d| d.with_timezone(&chrono::Utc))
-                .or_else(|_| chrono::NaiveDateTime::parse_from_str(&s, "%Y-%m-%dT%H:%M:%S").map(|n| n.and_utc()))
-                .or_else(|_| chrono::NaiveDateTime::parse_from_str(&s, "%Y-%m-%d %H:%M:%S").map(|n| n.and_utc()))
+                .or_else(|_| {
+                    chrono::NaiveDateTime::parse_from_str(&s, "%Y-%m-%dT%H:%M:%S").map(|n| n.and_utc())
+                })
+                .or_else(|_| {
+                    chrono::NaiveDateTime::parse_from_str(&s, "%Y-%m-%d %H:%M:%S").map(|n| n.and_utc())
+                })
                 .map_err(|_| anyhow!("'{s}' is not a date-time (ISO 8601)"))?;
             Value::String(t.format("%Y-%m-%dT%H:%M:%SZ").to_string())
         }
@@ -989,7 +1033,9 @@ mod tests {
 
     #[test]
     fn rejects_unknown_fields_and_sql() {
-        assert!(parse_checked("Name = 'x'", &schema()).unwrap_err().to_string().contains("did you mean \"name\""));
+        assert!(
+            parse_checked("Name = 'x'", &schema()).unwrap_err().to_string().contains("did you mean \"name\"")
+        );
         assert!(parse("pop = 1; DROP TABLE x").is_err());
         assert!(parse_checked("pop = 1 -- comment", &schema()).is_err());
         assert!(parse("load_extension('x')").is_err());
@@ -997,9 +1043,16 @@ mod tests {
 
     #[test]
     fn compiles_to_both_dialects() {
-        let e = parse_checked("name ILIKE 'd%' AND round(\"area km\", 1) >= 2.5 AND name != 'O''Neil'", &schema()).unwrap();
+        let e = parse_checked(
+            "name ILIKE 'd%' AND round(\"area km\", 1) >= 2.5 AND name != 'O''Neil'",
+            &schema(),
+        )
+        .unwrap();
         let s = to_sql(&e, Dialect::Sqlite, &schema()).unwrap();
-        assert!(s.contains("LOWER(CAST(\"name\" AS TEXT)) LIKE LOWER('d%')") && s.contains("'O''Neil'"), "{s}");
+        assert!(
+            s.contains("LOWER(CAST(\"name\" AS TEXT)) LIKE LOWER('d%')") && s.contains("'O''Neil'"),
+            "{s}"
+        );
         let p = to_sql(&e, Dialect::Postgres, &schema()).unwrap();
         assert!(p.contains("ILIKE") && p.contains("::numeric"), "{p}");
         assert!(to_sql(&parse("$area > 1").unwrap(), Dialect::Sqlite, &schema()).is_err());

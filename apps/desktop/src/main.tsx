@@ -14,6 +14,7 @@ import {
 import "@solvor/workspace-ui/styles.css";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { localData } from "./data";
 
 interface LaunchInfo {
   launch: { proof: ProofScenario | null; offline: boolean };
@@ -52,6 +53,7 @@ function localTransport(info: LaunchInfo): Transport {
     getFeatures: (datasetLogicalId, ids) => call("get_features", { datasetLogicalId, ids }),
     sampleElevation: async (points) => (await call<Array<{ elevationM: number | null }>>("sample_elevation", { points })).map((s) => s.elevationM),
     saveSnapshot: (id) => call("save_snapshot", { id }),
+    data: localData(base),
     sampleMemory: () => invoke("sample_memory"),
     hostStats: () => invoke("rust_stats"),
     report: (report) => invoke("proof_report", { report }),
@@ -85,8 +87,12 @@ function DesktopApp({ transport }: { transport: Transport }) {
     <Workspace
       key={project.id}
       transport={transport}
-      catalog={catalog}
+      catalog={project.catalog ?? catalog}
       project={project}
+      onOpenProject={async (id) => {
+        if (flush) await flush();
+        setProject(await transport.openProject(id));
+      }}
       onExit={async () => {
         if (flush) await flush();
         setProject(null);

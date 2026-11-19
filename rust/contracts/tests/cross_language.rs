@@ -6,8 +6,8 @@ use std::{fs, path::PathBuf};
 
 use serde_json::Value;
 use solvor_contracts::{
-    catalog, dataset_revision, error, feature_query, fixture_manifest, project, project_v1, publication,
-    validate,
+    catalog, dataset_revision, error, feature_query, fixture_manifest, project, project_v1, project_v2,
+    publication, validate,
 };
 
 fn examples() -> Vec<(String, Value)> {
@@ -57,6 +57,7 @@ fn examples_decode_and_validate() {
         let (schema, decoded) = match prefix {
             "project" => ("project.schema.json", roundtrip::<project::ProjectDocument>(&value)),
             "project-v1" => ("project-v1.schema.json", roundtrip::<project_v1::ProjectDocumentV1>(&value)),
+            "project-v2" => ("project-v2.schema.json", roundtrip::<project_v2::ProjectDocumentV2>(&value)),
             "catalog" => ("catalog.schema.json", roundtrip::<catalog::DataSetCatalog>(&value)),
             "feature-query" => {
                 ("feature-query.schema.json", roundtrip::<feature_query::FeatureQuery>(&value))

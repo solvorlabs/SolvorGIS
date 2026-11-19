@@ -124,7 +124,59 @@ verifies against that key.
 Results go to `docs/evidence/phase1/exit-gate.json`. Playwright reports go to
 `tests/proof-output/`.
 
-## 5. Root targets
+## 5. Phase 2: own data, services, editing and offline packages
+
+**Working data** lives in `projects/<id>/data.gpkg` on the desktop and in the `userdata` schema of
+the hosted database ([0015](decisions/0015-working-data-and-ingestion.md)). Uploaded and
+downloaded rasters and package files are content-addressed under `blobs/sha256/`: the workspace
+folder on the desktop, and the `[storage] object_store` directory (or `SOLVOR_FILES_DIR`) on the hosted API.
+
+**Services fixture server.** The service tests use a local server that imitates WMS, WFS (GeoJSON
+and GML-only), OGC API Features, a REST feed with ETags, STAC search, XYZ tiles and ranged files.
+It needs no network:
+
+```powershell
+pixi run python tests/services/fixture_server.py --port 8790
+```
+
+The hosted API refuses private and loopback service addresses, as an SSRF guard. `config/development.toml`
+sets `[services] allow_private_hosts = true`, so the fixture server works in development; staging
+and production leave it off.
+
+**Tests.** `pixi run test` includes the `solvor-workspace-data` suites: ingest, editing,
+packages, and services. The services suite starts the fixture server itself. It finds Python
+through `SOLVOR_PYTHON` (set by `pixi run test`) and skips when Python is unavailable. The hosted
+parity test (`rust/web-api/tests/userdata.rs`) needs `SOLVOR_TEST_DATABASE_URL`, like the Phase 1
+API tests.
+
+**Import samples.** `pixi run python tests/phase2/samples.py` writes one real file per allowed
+driver, plus the failure cases, to `tests/proof-output/phase2/samples/`. These are: GeoJSON,
+GeoJSONSeq, GeoPackage, Shapefile, CSV, XLSX, KML, KMZ, GeoParquet, FlatGeobuf, GeoTIFF, COG and
+JPEG2000; then a Shapefile without `.prj`, one without `.dbf`, and a non-spatial file.
+
+**Exit gate.**
+
+```powershell
+pixi run exit-gate-phase2 --db native     # add --skip-build to reuse the last build; --web-only skips the desktop
+```
+
+The gate builds the release binaries and starts PostGIS, the fixture server (port 8791), the
+hosted API (8787), and a throttling proxy (8788, 3 MiB/s) that slows package downloads enough to
+interrupt them. It runs:
+
+1. an API sweep: every sample, every service type, and the readable failures;
+2. the `web-phase2` Playwright project;
+3. four desktop launches on a fresh workspace: download a package by link, close the app
+   mid-download, resume after relaunch, then edit and reload the project with networking
+   blocked.
+
+Results go to `docs/evidence/phase2/exit-gate.json`.
+
+**Desktop overrides.** `SOLVOR_EXPORT_DIR` changes where exports and package files are saved. The
+default is `Downloads\Solvor exports`. `SOLVOR_FORCE_OFFLINE=1` makes the app behave as if it has
+no network.
+
+## 6. Root targets
 
 `pixi task list` prints them. `pixi run python scripts/solvor.py help` gives the same list
 with details.
@@ -141,9 +193,10 @@ with details.
 | `pixi run dataset` | Build the signed Phase 1 public data set |
 | `pixi run dev-api` | PostGIS (Docker) plus the hosted API on port 8787 |
 | `pixi run exit-gate` | Phase 1 end-to-end exit gate (hosted web, offline desktop, parity) |
+| `pixi run exit-gate-phase2` | Phase 2 exit gate (imports per driver, services, editing, package download/resume/offline edit) |
 | `pixi run python scripts/solvor.py cargo …` | cargo with the native GDAL/Cairo environment |
 
-## 6. Environments and configuration
+## 7. Environments and configuration
 
 - `config/{development,staging,production}.toml` hold hosted API settings. `SOLVOR_ENV`
   selects one. Secrets are never committed; each file names the variable that supplies them.
@@ -153,7 +206,7 @@ with details.
   Boost/Protobuf build dependencies for Valhalla), `hydrology` (GRASS 8.5 tool pack), `pack`
   (pixi-pack), and the `size-*` environments used for dependency-size measurements.
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |

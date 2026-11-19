@@ -1,5 +1,6 @@
 /** Project document helpers: templates, layer tree operations and bookmarks (pure functions). */
 import type { Bookmark, CatalogDataset, DataSetCatalog, LayerGroup, LayerNode, MapLayer, ProjectDocument } from "@solvor/contracts";
+import { PROJECT_SCHEMA_VERSION } from "@solvor/contracts/constants";
 
 export const PLACEHOLDER_ID = "project_00000000000000000000000000";
 
@@ -24,7 +25,7 @@ function layerFor(d: CatalogDataset, overrides: Partial<MapLayer> = {}): MapLaye
 function baseDoc(catalog: DataSetCatalog, name: string): ProjectDocument {
   return {
     id: PLACEHOLDER_ID,
-    schemaVersion: 2,
+    schemaVersion: PROJECT_SCHEMA_VERSION as 3,
     name,
     createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
     dataSet: { id: catalog.id, version: catalog.version },

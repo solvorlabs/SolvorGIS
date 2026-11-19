@@ -10,6 +10,7 @@
 mod memory;
 mod packs;
 mod tiles;
+mod userdata;
 mod workspace;
 
 use std::{
@@ -188,6 +189,44 @@ pub fn run() {
             workspace::get_features,
             workspace::sample_elevation,
             workspace::save_snapshot,
+            userdata::ud_upload,
+            userdata::ud_probe_upload,
+            userdata::ud_probe_paths,
+            userdata::ud_import,
+            userdata::ud_import_url,
+            userdata::ud_copy_public,
+            userdata::ud_list,
+            userdata::ud_get,
+            userdata::ud_rename,
+            userdata::ud_delete,
+            userdata::ud_table,
+            userdata::ud_select,
+            userdata::ud_edit,
+            userdata::ud_undo,
+            userdata::ud_redo,
+            userdata::ud_history,
+            userdata::ud_validate,
+            userdata::ud_reproject,
+            userdata::ud_export,
+            userdata::ud_refresh,
+            userdata::ud_refresh_due,
+            userdata::ud_schedule,
+            userdata::svc_capabilities,
+            userdata::svc_add,
+            userdata::svc_stac_search,
+            userdata::pkg_estimate,
+            userdata::pkg_build_file,
+            userdata::pkg_fetch,
+            userdata::pkg_download,
+            userdata::pkg_pause,
+            userdata::pkg_list,
+            userdata::pkg_delete,
+            userdata::pkg_verify,
+            userdata::pkg_repair,
+            userdata::pkg_export,
+            userdata::pkg_import_file,
+            userdata::storage_info,
+            userdata::storage_cleanup,
         ])
         .setup(move |app| {
             // Per-user workspace (projects, blobs, packs, cache, scratch) and the public data set.
@@ -201,6 +240,7 @@ pub fn run() {
             if let Some(v) = &ws.verify {
                 eprintln!("data set verified: {} files, {:.0} ms", v.files_checked, v.millis);
             }
+            app.manage(ws.ud.clone());
             app.manage(Arc::new(ws));
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.set_title(if is_proof { "Solvor GIS — shell proof" } else { "Solvor GIS" });
@@ -238,6 +278,12 @@ fn handle(
         return cors(http::Response::builder().status(204)).body(Vec::new()).unwrap();
     }
     let path = req.uri().path().trim_start_matches('/').to_string();
+    if let Some(rest) = path.strip_prefix("userdata/") {
+        return match ws {
+            Some(ws) => userdata::serve(&ws.ud, rest, req.uri().query()),
+            None => error(503, "workspace not ready"),
+        };
+    }
     if let Some(rel) = path.strip_prefix("data/") {
         let range = req.headers().get("range").and_then(|v| v.to_str().ok());
         return match ws {

@@ -2,12 +2,18 @@ import type { DataSetCatalog } from "@solvor/contracts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { FirstUseTask, LiveRegion, MapTools, ModeChip, StatusBar, TopBar } from "./components/Chrome";
+import { AddDataPanel } from "./components/AddData";
+import { AttributeTable } from "./components/AttributeTable";
+import { DetailsPanel } from "./components/DetailsPanel";
+import { EditToolbar } from "./components/EditTools";
 import { InspectPanel } from "./components/InspectPanel";
+import { OfflinePanel } from "./components/OfflinePanel";
 import { LayersPanel } from "./components/LayersPanel";
 import { MapView } from "./components/MapView";
 import { AnalyzePanel, BookmarksPanel, BrowsePanel, SharePanel } from "./components/Panels";
 import { type Panel, type Workspace as WorkspaceStore, createWorkspace, startAutosave, useWs } from "./store";
 import type { StoredProject, Transport } from "./transport";
+import { loadDatasets, upsertDataset } from "./userdata";
 
 export interface WorkspaceProps {
   transport: Transport;
@@ -18,9 +24,11 @@ export interface WorkspaceProps {
   registerFlush?: (flush: () => Promise<void>) => void;
   topBarExtra?: React.ReactNode;
   publicBaseUrl?: string;
+  /** Desktop: open another local project (e.g. one created from an offline package). */
+  onOpenProject?: (id: string) => void;
 }
 
-const PANEL_KEYS: Record<string, Panel | "layers"> = { "1": "browse", "2": "layers", "3": "inspect", "4": "analyze", "5": "share" };
+const PANEL_KEYS: Record<string, Panel | "layers"> = { "1": "browse", "2": "layers", "3": "inspect", "4": "analyze", "5": "share", "6": "add-data", "7": "offline" };
 
 function useKeyboard(ws: WorkspaceStore) {
   useEffect(() => {
@@ -44,11 +52,12 @@ function useKeyboard(ws: WorkspaceStore) {
   }, [ws]);
 }
 
-export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl }: { ws: WorkspaceStore; onExit?: () => void; topBarExtra?: React.ReactNode; publicBaseUrl?: string }) {
+export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl, onOpenProject }: { ws: WorkspaceStore; onExit?: () => void; topBarExtra?: React.ReactNode; publicBaseUrl?: string; onOpenProject?: (id: string) => void }) {
   const panel = useWs(ws, (s) => s.panel);
   const layersOpen = useWs(ws, (s) => s.layersOpen);
   const saveState = useWs(ws, (s) => s.saveState);
   const saveMessage = useWs(ws, (s) => s.saveMessage);
+  const table = useWs(ws, (s) => s.tableDatasetId);
   useKeyboard(ws);
   return (
     <div className={`workspace ${layersOpen ? "layers-open" : ""} ${panel ? "panel-open" : ""}`}>
@@ -71,6 +80,7 @@ export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl }: { ws: 
         )}
         <div className="map-area">
           <MapView ws={ws} />
+          <EditToolbar ws={ws} />
           <MapTools ws={ws} />
           <ModeChip ws={ws} />
           <FirstUseTask ws={ws} />
@@ -80,6 +90,7 @@ export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl }: { ws: 
             </button>
           )}
           <StatusBar ws={ws} />
+          {table && <AttributeTable ws={ws} />}
         </div>
         {panel && (
           <div className="side right">
@@ -89,6 +100,9 @@ export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl }: { ws: 
             {panel === "share" && <SharePanel ws={ws} baseUrl={publicBaseUrl} />}
             {panel === "bookmarks" && <BookmarksPanel ws={ws} />}
             {panel === "layers" && <LayersPanel ws={ws} />}
+            {panel === "add-data" && <AddDataPanel ws={ws} />}
+            {panel === "offline" && <OfflinePanel ws={ws} onOpenProject={onOpenProject} />}
+            {panel === "details" && <DetailsPanel ws={ws} />}
           </div>
         )}
       </main>
@@ -97,7 +111,7 @@ export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl }: { ws: 
   );
 }
 
-export function Workspace({ transport, catalog, project, onExit, registerFlush, topBarExtra, publicBaseUrl }: WorkspaceProps) {
+export function Workspace({ transport, catalog, project, onExit, registerFlush, topBarExtra, publicBaseUrl, onOpenProject }: WorkspaceProps) {
   const ws = useMemo(
     () => createWorkspace({ transport, catalog, projectId: project.id, revision: project.revision, doc: project.document }),
     // A new store per opened project.
@@ -121,12 +135,33 @@ export function Workspace({ transport, catalog, project, onExit, registerFlush, 
     document.addEventListener("visibilitychange", onHide);
     if (project.recoveredFromRevision) ws.getState().announce(`Recovered from revision ${project.recoveredFromRevision}: the latest save was incomplete.`);
     if (project.migratedFrom?.length) ws.getState().announce("This project was upgraded to the current format. A backup copy was kept.");
+    void loadDatasets(ws);
+    // Scheduled service refresh (rate-limited by the host): check once a minute.
+    const t = ws.getState().transport;
+    const timer = setInterval(() => {
+      const s = ws.getState();
+      if (!t.data || t.offline || s.readOnly) return;
+      if (!Object.values(s.datasets).some((d) => d.source && d.source.refresh?.mode !== "manual")) return;
+      void t.data.refreshDue(s.projectId).then((outs) => {
+        for (const o of outs) {
+          upsertDataset(ws, o.dataset);
+          if (o.status !== "not_modified") ws.getState().announce(`${o.dataset.name}: ${o.message}`);
+        }
+      }).catch(() => undefined);
+    }, 60_000);
+    const off = t.data?.packages?.onProgress((p) => {
+      ws.setState({ packageProgress: { ...ws.getState().packageProgress, [p.id]: { ...ws.getState().packageProgress[p.id], ...p } } });
+      if (p.state === "done") ws.getState().announce(`${p.name ?? "Package"} installed.`);
+      if (p.state === "error") ws.getState().announce(`Package download failed: ${p.message}`);
+    });
     return () => {
+      clearInterval(timer);
+      off?.();
       document.removeEventListener("visibilitychange", onHide);
       void autosave.flush().finally(() => autosave.stop());
     };
   }, [ws]);
-  return <WorkspaceView ws={ws} onExit={onExit} topBarExtra={topBarExtra} publicBaseUrl={publicBaseUrl} />;
+  return <WorkspaceView ws={ws} onExit={onExit} topBarExtra={topBarExtra} publicBaseUrl={publicBaseUrl} onOpenProject={onOpenProject} />;
 }
 
 export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): { data: T | null; error: string | null; reload: () => void } {

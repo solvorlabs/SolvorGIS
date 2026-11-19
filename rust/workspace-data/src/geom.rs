@@ -21,12 +21,14 @@ impl Rd<'_> {
         Ok(v)
     }
     fn u32(&mut self) -> Result<u32> {
-        let s: [u8; 4] = self.b.get(self.i..self.i + 4).ok_or_else(|| anyhow!("truncated WKB"))?.try_into()?;
+        let s: [u8; 4] =
+            self.b.get(self.i..self.i + 4).ok_or_else(|| anyhow!("truncated WKB"))?.try_into()?;
         self.i += 4;
         Ok(if self.le { u32::from_le_bytes(s) } else { u32::from_be_bytes(s) })
     }
     fn f64(&mut self) -> Result<f64> {
-        let s: [u8; 8] = self.b.get(self.i..self.i + 8).ok_or_else(|| anyhow!("truncated WKB"))?.try_into()?;
+        let s: [u8; 8] =
+            self.b.get(self.i..self.i + 8).ok_or_else(|| anyhow!("truncated WKB"))?.try_into()?;
         self.i += 8;
         Ok(if self.le { f64::from_le_bytes(s) } else { f64::from_be_bytes(s) })
     }
@@ -41,7 +43,12 @@ pub fn map_coords(wkb: &[u8], f: &mut dyn FnMut(&mut [f64; 3]) -> Result<()>) ->
     Ok(out)
 }
 
-fn geom(r: &mut Rd, out: &mut Vec<u8>, f: &mut dyn FnMut(&mut [f64; 3]) -> Result<()>, depth: usize) -> Result<()> {
+fn geom(
+    r: &mut Rd,
+    out: &mut Vec<u8>,
+    f: &mut dyn FnMut(&mut [f64; 3]) -> Result<()>,
+    depth: usize,
+) -> Result<()> {
     if depth > 32 {
         bail!("WKB nests too deeply");
     }
@@ -61,7 +68,16 @@ fn geom(r: &mut Rd, out: &mut Vec<u8>, f: &mut dyn FnMut(&mut [f64; 3]) -> Resul
         (b, z || ewkb_z, m || ewkb_m)
     };
     out.push(1);
-    let iso = base + if has_z && has_m { 3000 } else if has_z { 1000 } else if has_m { 2000 } else { 0 };
+    let iso = base
+        + if has_z && has_m {
+            3000
+        } else if has_z {
+            1000
+        } else if has_m {
+            2000
+        } else {
+            0
+        };
     out.extend_from_slice(&iso.to_le_bytes());
     let mut point = |r: &mut Rd, out: &mut Vec<u8>| -> Result<()> {
         let mut c = [r.f64()?, r.f64()?, if has_z { r.f64()? } else { f64::NAN }];
@@ -138,7 +154,11 @@ pub fn invalid_reason(g: &Geometry) -> Option<String> {
     if g.is_valid() {
         return None;
     }
-    let kind = if dim(g) == 2 { "the outline crosses itself or a ring is malformed" } else { "the geometry is malformed" };
+    let kind = if dim(g) == 2 {
+        "the outline crosses itself or a ring is malformed"
+    } else {
+        "the geometry is malformed"
+    };
     Some(format!("invalid geometry: {kind}; use Repair to fix it"))
 }
 
@@ -148,7 +168,10 @@ pub fn repair(g: &Geometry) -> Result<Geometry> {
     }
     let mut opts = CslStringList::new();
     opts.set_name_value("METHOD", "STRUCTURE")?;
-    let fixed = g.make_valid(&opts).or_else(|_| g.make_valid(&CslStringList::new())).context("geometry could not be repaired")?;
+    let fixed = g
+        .make_valid(&opts)
+        .or_else(|_| g.make_valid(&CslStringList::new()))
+        .context("geometry could not be repaired")?;
     if !fixed.is_valid() {
         bail!("geometry could not be repaired");
     }
@@ -165,7 +188,12 @@ pub fn simplify(g: &Geometry, tolerance: f64) -> Result<Geometry> {
 
 fn collection_parts(g: &Geometry) -> Vec<Geometry> {
     let n = g.geometry_count();
-    if n == 0 || matches!(base_type(g), OGRwkbGeometryType::wkbPoint | OGRwkbGeometryType::wkbLineString | OGRwkbGeometryType::wkbPolygon) {
+    if n == 0
+        || matches!(
+            base_type(g),
+            OGRwkbGeometryType::wkbPoint | OGRwkbGeometryType::wkbLineString | OGRwkbGeometryType::wkbPolygon
+        )
+    {
         return vec![g.clone()];
     }
     (0..n).map(|i| g.get_geometry(i).clone()).collect()
@@ -218,7 +246,7 @@ pub fn merge(geoms: &[Geometry]) -> Result<Geometry> {
     if geoms.len() < 2 {
         bail!("select at least two features to merge");
     }
-    let dims: Vec<u32> = geoms.iter().map(|g| dim(g)).collect();
+    let dims: Vec<u32> = geoms.iter().map(dim).collect();
     if dims.iter().any(|d| *d != dims[0]) {
         bail!("cannot merge points, lines and polygons together");
     }
@@ -243,10 +271,7 @@ pub fn split(g: &Geometry, cutter: &Geometry) -> Result<Vec<Geometry>> {
             let boundary = boundary(g)?;
             let noded = boundary.union(cutter).ok_or_else(|| anyhow!("noding failed"))?;
             let faces = polygonize(&noded)?;
-            faces
-                .into_iter()
-                .filter(|f| point_on_surface(f).is_ok_and(|p| g.contains(&p)))
-                .collect()
+            faces.into_iter().filter(|f| point_on_surface(f).is_ok_and(|p| g.contains(&p))).collect()
         }
         1 => {
             let diff = g.difference(cutter).ok_or_else(|| anyhow!("line split failed"))?;
@@ -287,7 +312,8 @@ pub unsafe fn geometry_from_owned(h: gdal_sys::OGRGeometryH) -> Geometry {
         let mut buf = vec![0u8; wkb_len];
         gdal_sys::OGR_G_ExportToIsoWkb(h, gdal_sys::OGRwkbByteOrder::wkbNDR, buf.as_mut_ptr());
         gdal_sys::OGR_G_DestroyGeometry(h);
-        Geometry::from_wkb(&buf).unwrap_or_else(|_| Geometry::empty(OGRwkbGeometryType::wkbGeometryCollection).expect("empty"))
+        Geometry::from_wkb(&buf)
+            .unwrap_or_else(|_| Geometry::empty(OGRwkbGeometryType::wkbGeometryCollection).expect("empty"))
     }
 }
 
@@ -326,9 +352,14 @@ mod tests {
 
     #[test]
     fn maps_coordinates_and_keeps_structure() {
-        let g = Geometry::from_wkt("MULTIPOLYGON (((0 0, 4 0, 4 4, 0 4, 0 0)), ((10 10, 11 10, 11 11, 10 10)))").unwrap();
+        let g =
+            Geometry::from_wkt("MULTIPOLYGON (((0 0, 4 0, 4 4, 0 4, 0 0)), ((10 10, 11 10, 11 11, 10 10)))")
+                .unwrap();
         let moved = translate(&g.wkb().unwrap(), 1.0, -2.0).unwrap();
-        assert_eq!(from_wkb(&moved).unwrap().wkt().unwrap(), "MULTIPOLYGON (((1 -2,5 -2,5 2,1 2,1 -2)),((11 8,12 8,12 9,11 8)))");
+        assert_eq!(
+            from_wkb(&moved).unwrap().wkt().unwrap(),
+            "MULTIPOLYGON (((1 -2,5 -2,5 2,1 2,1 -2)),((11 8,12 8,12 9,11 8)))"
+        );
     }
 
     #[test]

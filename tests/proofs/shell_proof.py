@@ -112,12 +112,19 @@ def summarize(runs: list[dict]) -> dict:
     ok = [r for r in runs if "webview" in r]
     out: dict = {"runs": len(runs), "completed": len(ok),
                  "passed": sum(1 for r in ok if r["webview"].get("passed")),
-                 "errors": [r.get("error") for r in runs if "error" in r]}
+                 "errors": [r.get("error") for r in runs if "error" in r]
+                 + [f"run {r.get('run')}: {r['webview']['fatal']}" for r in ok if r["webview"].get("fatal")]}
     if not ok:
         return out
 
     def series(fn):
-        vals = [fn(r) for r in ok]
+        def safe(r):
+            try:
+                return fn(r)
+            except (KeyError, TypeError):  # a run that stopped early has no timings for later stages
+                return None
+
+        vals = [safe(r) for r in ok]
         vals = [v for v in vals if isinstance(v, (int, float))]
         return {"median": round(statistics.median(vals), 1), "max": round(max(vals), 1), "n": len(vals)} if vals else None
 

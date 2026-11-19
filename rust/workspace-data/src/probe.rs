@@ -26,16 +26,28 @@ use crate::{
     model::{FieldDef, FieldType, Issue, sanitize_field_names},
 };
 
-pub const VECTOR_DRIVERS: &[&str] =
-    &["GeoJSON", "GeoJSONSeq", "GPKG", "ESRI Shapefile", "CSV", "XLSX", "LIBKML", "KML", "Parquet", "FlatGeobuf"];
+pub const VECTOR_DRIVERS: &[&str] = &[
+    "GeoJSON",
+    "GeoJSONSeq",
+    "GPKG",
+    "ESRI Shapefile",
+    "CSV",
+    "XLSX",
+    "LIBKML",
+    "KML",
+    "Parquet",
+    "FlatGeobuf",
+];
 pub const RASTER_DRIVERS: &[&str] = &["GTiff", "JP2OpenJPEG"];
 pub const SCAN_LIMIT: u64 = 10_000;
 pub const SAMPLE_ROWS: usize = 10;
 pub const MAX_ARCHIVE_ENTRIES: usize = 2_000;
 pub const MAX_ARCHIVE_BYTES: u64 = 8 << 30;
 
-const DATA_EXTS: &[&str] =
-    &["shp", "gpkg", "geojson", "json", "geojsonl", "kml", "kmz", "csv", "tsv", "xlsx", "tif", "tiff", "jp2", "parquet", "fgb"];
+const DATA_EXTS: &[&str] = &[
+    "shp", "gpkg", "geojson", "json", "geojsonl", "kml", "kmz", "csv", "tsv", "xlsx", "tif", "tiff", "jp2",
+    "parquet", "fgb",
+];
 
 /// Blocks network access from GDAL on this thread while alive.
 pub struct NetworkBlock;
@@ -213,13 +225,22 @@ pub fn archive_members(archive: &Path, issues: &mut Vec<Issue>) -> Result<Vec<St
         }
         let rel = full[base.len() + 1..].to_ascii_lowercase();
         let stem = &rel[..rel.len() - 4];
-        let missing: Vec<&str> = ["shx", "dbf"].into_iter().filter(|x| !names.contains(&format!("{stem}.{x}"))).collect();
+        let missing: Vec<&str> =
+            ["shx", "dbf"].into_iter().filter(|x| !names.contains(&format!("{stem}.{x}"))).collect();
         if !missing.is_empty() {
-            issues.push(Issue::error(None, None, format!("{rel}: the Shapefile is missing .{} and cannot be read", missing.join(" and ."))));
+            issues.push(Issue::error(
+                None,
+                None,
+                format!("{rel}: the Shapefile is missing .{} and cannot be read", missing.join(" and .")),
+            ));
             return false;
         }
         if !names.contains(&format!("{stem}.prj")) {
-            issues.push(Issue::warning(None, None, format!("{rel}: no .prj file, so the coordinate reference system is unknown")));
+            issues.push(Issue::warning(
+                None,
+                None,
+                format!("{rel}: no .prj file, so the coordinate reference system is unknown"),
+            ));
         }
         true
     });
@@ -236,13 +257,22 @@ fn shapefile_components(shp: &Path, issues: &mut Vec<Issue>) -> bool {
         .flatten()
         .filter_map(|e| e.file_name().to_str().map(|s| s.to_ascii_lowercase()))
         .collect();
-    let missing: Vec<&str> = ["shx", "dbf"].into_iter().filter(|x| !present.contains(&format!("{stem}.{x}"))).collect();
+    let missing: Vec<&str> =
+        ["shx", "dbf"].into_iter().filter(|x| !present.contains(&format!("{stem}.{x}"))).collect();
     if !missing.is_empty() {
-        issues.push(Issue::error(None, None, format!("{stem}.shp: missing .{} (add the companion files)", missing.join(" and ."))));
+        issues.push(Issue::error(
+            None,
+            None,
+            format!("{stem}.shp: missing .{} (add the companion files)", missing.join(" and .")),
+        ));
         return false;
     }
     if !present.contains(&format!("{stem}.prj")) {
-        issues.push(Issue::warning(None, None, format!("{stem}.shp: no .prj file, so the coordinate reference system is unknown")));
+        issues.push(Issue::warning(
+            None,
+            None,
+            format!("{stem}.shp: no .prj file, so the coordinate reference system is unknown"),
+        ));
     }
     true
 }
@@ -302,7 +332,9 @@ pub fn field_value_json(v: Option<FieldValue>, ty: FieldType) -> Value {
         FieldValue::RealValue(r) => serde_json::Number::from_f64(r).map(Value::Number).unwrap_or(Value::Null),
         FieldValue::StringValue(s) => Value::String(s),
         FieldValue::DateValue(d) => Value::String(d.format("%Y-%m-%d").to_string()),
-        FieldValue::DateTimeValue(d) => Value::String(d.with_timezone(&chrono::Utc).format("%Y-%m-%dT%H:%M:%SZ").to_string()),
+        FieldValue::DateTimeValue(d) => {
+            Value::String(d.with_timezone(&chrono::Utc).format("%Y-%m-%dT%H:%M:%SZ").to_string())
+        }
         FieldValue::IntegerListValue(l) => Value::String(serde_json::to_string(&l).unwrap_or_default()),
         FieldValue::Integer64ListValue(l) => Value::String(serde_json::to_string(&l).unwrap_or_default()),
         FieldValue::RealListValue(l) => Value::String(serde_json::to_string(&l).unwrap_or_default()),
@@ -317,7 +349,9 @@ pub fn field_value_json(v: Option<FieldValue>, ty: FieldType) -> Value {
 pub fn open_vector(path: &str, driver_hint: Option<&str>) -> Result<Dataset> {
     let x = ext_of(path);
     let opts: Vec<&str> = match x.as_str() {
-        "csv" | "tsv" => vec!["AUTODETECT_TYPE=YES", "EMPTY_STRING_AS_NULL=YES", "KEEP_GEOM_COLUMNS=YES", "HEADERS=YES"],
+        "csv" | "tsv" => {
+            vec!["AUTODETECT_TYPE=YES", "EMPTY_STRING_AS_NULL=YES", "KEEP_GEOM_COLUMNS=YES", "HEADERS=YES"]
+        }
         "xlsx" => vec!["FIELD_TYPES=AUTO", "HEADERS=FORCE"],
         _ => vec![],
     };
@@ -354,18 +388,49 @@ pub fn display_name(path: &str) -> String {
     path.rsplit(['/', '\\']).next().unwrap_or(path).to_string()
 }
 
-const X_NAMES: &[&str] = &["lon", "lng", "long", "longitude", "x", "easting", "east", "xcoord", "x_coord", "lon_dd", "longitude_dd", "decimallongitude"];
-const Y_NAMES: &[&str] = &["lat", "latitude", "y", "northing", "north", "ycoord", "y_coord", "lat_dd", "latitude_dd", "decimallatitude"];
+const X_NAMES: &[&str] = &[
+    "lon",
+    "lng",
+    "long",
+    "longitude",
+    "x",
+    "easting",
+    "east",
+    "xcoord",
+    "x_coord",
+    "lon_dd",
+    "longitude_dd",
+    "decimallongitude",
+];
+const Y_NAMES: &[&str] = &[
+    "lat",
+    "latitude",
+    "y",
+    "northing",
+    "north",
+    "ycoord",
+    "y_coord",
+    "lat_dd",
+    "latitude_dd",
+    "decimallatitude",
+];
 const WKT_NAMES: &[&str] = &["wkt", "geometry", "geom", "the_geom", "shape"];
 
 pub fn guess_columns(cols: &[String]) -> TabularMapping {
     let find = |names: &[&str]| cols.iter().find(|c| names.contains(&c.to_ascii_lowercase().trim())).cloned();
-    TabularMapping { columns: cols.to_vec(), x_column: find(X_NAMES), y_column: find(Y_NAMES), wkt_column: find(WKT_NAMES) }
+    TabularMapping {
+        columns: cols.to_vec(),
+        x_column: find(X_NAMES),
+        y_column: find(Y_NAMES),
+        wkt_column: find(WKT_NAMES),
+    }
 }
 
 /// True when the mapped columns are named like geographic longitude/latitude.
 pub fn looks_geographic(m: &TabularMapping) -> bool {
-    let geo = |c: &Option<String>, names: &[&str]| c.as_ref().is_some_and(|c| names.contains(&c.to_ascii_lowercase().trim()));
+    let geo = |c: &Option<String>, names: &[&str]| {
+        c.as_ref().is_some_and(|c| names.contains(&c.to_ascii_lowercase().trim()))
+    };
     geo(&m.x_column, &["lon", "lng", "long", "longitude", "lon_dd", "longitude_dd", "decimallongitude"])
         && geo(&m.y_column, &["lat", "latitude", "lat_dd", "latitude_dd", "decimallatitude"])
 }
@@ -377,7 +442,11 @@ pub fn parse_coord(v: &Value) -> Option<f64> {
         Value::String(s) => {
             let t = s.trim();
             t.parse::<f64>().ok().or_else(|| {
-                if t.matches(',').count() == 1 && !t.contains('.') { t.replace(',', ".").parse().ok() } else { None }
+                if t.matches(',').count() == 1 && !t.contains('.') {
+                    t.replace(',', ".").parse().ok()
+                } else {
+                    None
+                }
             })
         }
         _ => None,
@@ -392,8 +461,8 @@ pub fn transcode_if_needed(path: &Path, scratch: &Path, issues: &mut Vec<Issue>)
         return Ok(path.to_path_buf());
     }
     const CP1252: [char; 32] = [
-        '€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž', '\u{8f}', '\u{90}', '‘', '’', '“',
-        '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', '\u{9d}', 'ž', 'Ÿ',
+        '€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž', '\u{8f}',
+        '\u{90}', '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', '\u{9d}', 'ž', 'Ÿ',
     ];
     let s: String = bytes
         .iter()
@@ -402,7 +471,11 @@ pub fn transcode_if_needed(path: &Path, scratch: &Path, issues: &mut Vec<Issue>)
     std::fs::create_dir_all(scratch)?;
     let out = scratch.join(path.file_name().unwrap_or_default());
     std::fs::write(&out, s)?;
-    issues.push(Issue::warning(None, None, "the file is not UTF-8; it was read as Windows-1252 (Western European)"));
+    issues.push(Issue::warning(
+        None,
+        None,
+        "the file is not UTF-8; it was read as Windows-1252 (Western European)",
+    ));
     Ok(out)
 }
 
@@ -411,11 +484,24 @@ fn probe_layer(ds: &Dataset, path: &str, idx: usize, driver: &str) -> Result<Lay
     let lname = layer.name();
     let (src_names, types) = layer_fields(&layer);
     let names = sanitize_field_names(&src_names);
-    let fields: Vec<FieldDef> = names.iter().zip(&types).map(|(n, t)| FieldDef { name: n.clone(), ty: *t }).collect();
+    let fields: Vec<FieldDef> =
+        names.iter().zip(&types).map(|(n, t)| FieldDef { name: n.clone(), ty: *t }).collect();
     let srs = layer.spatial_ref();
-    let crs_info = srs.as_ref().map(crs::identify);
     let is_tab = matches!(driver, "CSV" | "XLSX");
     let tabular = is_tab.then(|| guess_columns(&src_names));
+    let assumed = |method: &str| CrsInfo {
+        epsg: Some(4326),
+        name: "WGS 84".into(),
+        wkt: String::new(),
+        method: method.into(),
+        confidence: None,
+    };
+    // Mirrors the import's rules: lon/lat columns, and GeoParquet without "crs" (OGC:CRS84).
+    let crs_info = srs.as_ref().map(crs::identify).or_else(|| match &tabular {
+        Some(t) if t.wkt_column.is_none() && looks_geographic(t) => Some(assumed("columns")),
+        _ if driver == "Parquet" => Some(assumed("geoparquet")),
+        _ => None,
+    });
     // GeometryType of the layer (wkbNone for plain tables).
     // SAFETY: valid layer handle.
     let gt = unsafe { gdal_sys::OGR_L_GetGeomType(layer.c_layer()) };
@@ -432,7 +518,9 @@ fn probe_layer(ds: &Dataset, path: &str, idx: usize, driver: &str) -> Result<Lay
                 Some(code) => format!("EPSG:{code}"),
                 None => crs_info.as_ref().map(|c| c.wkt.clone()).unwrap_or_default(),
             };
-            crs::Transformer::new(&def, "EPSG:4326", None).and_then(|t| t.bbox([e.MinX, e.MinY, e.MaxX, e.MaxY])).ok()
+            crs::Transformer::new(&def, "EPSG:4326", None)
+                .and_then(|t| t.bbox([e.MinX, e.MinY, e.MaxX, e.MaxY]))
+                .ok()
         }
         _ => None,
     };
@@ -536,7 +624,8 @@ pub fn probe(source: &Path, scratch: &Path) -> Result<ProbeReport> {
 
 /// Probe without the network block (remote COG/GeoJSON via /vsicurl/ after a verified range check).
 pub fn probe_remote(vsi: &str) -> Result<ProbeReport> {
-    let mut report = ProbeReport { source: vsi.into(), bytes: 0, layers: vec![], rasters: vec![], issues: vec![] };
+    let mut report =
+        ProbeReport { source: vsi.into(), bytes: 0, layers: vec![], rasters: vec![], issues: vec![] };
     probe_path(vsi, &mut report)?;
     Ok(report)
 }
@@ -585,7 +674,10 @@ fn probe_inner(source: &Path, scratch: &Path) -> Result<ProbeReport> {
                 paths.push(p.to_string_lossy().into_owned());
             }
             "dbf" | "shx" | "prj" | "cpg" => {
-                bail!("{} is part of a Shapefile; add the .shp together with its .shx, .dbf and .prj files", report.source)
+                bail!(
+                    "{} is part of a Shapefile; add the .shp together with its .shx, .dbf and .prj files",
+                    report.source
+                )
             }
             _ => paths.push(source.to_string_lossy().into_owned()),
         }
@@ -595,7 +687,8 @@ fn probe_inner(source: &Path, scratch: &Path) -> Result<ProbeReport> {
     }
     for p in paths {
         if let Err(e) = probe_path(&p, &mut report) {
-            report.issues.push(Issue::error(None, None, format!("{}: {e}", display_name(&p))));
+            let (name, m) = (display_name(&p), e.to_string());
+            report.issues.push(Issue::error(None, None, if m.starts_with(&name) { m } else { format!("{name}: {m}") }));
         }
     }
     if report.layers.is_empty() && report.rasters.is_empty() {

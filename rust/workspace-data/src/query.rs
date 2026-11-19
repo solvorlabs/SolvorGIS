@@ -11,8 +11,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     crs::{Transformer, crs_definition},
-    expr,
-    geom,
+    expr, geom,
     model::{DatasetKind, DatasetRecord, Feature},
     store::{Cursor, FeatureStore, PageRequest},
 };
@@ -74,6 +73,9 @@ pub struct TableRequest {
     pub limit: Option<usize>,
     #[serde(default)]
     pub fids: Option<Vec<i64>>,
+    /// Include each row's geometry (GeoJSON, EPSG:4326) — used by the editor.
+    #[serde(default)]
+    pub geometry: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -84,6 +86,8 @@ pub struct TableRow {
     pub geometry_type: Option<String>,
     /// [w, s, e, n] in EPSG:4326.
     pub bbox: Option<[f64; 4]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub geometry: Option<Value>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -95,7 +99,11 @@ pub struct TablePage {
     pub revision: i64,
 }
 
-pub fn filter_sql(store: &dyn FeatureStore, rec: &DatasetRecord, filter: Option<&str>) -> Result<Option<String>> {
+pub fn filter_sql(
+    store: &dyn FeatureStore,
+    rec: &DatasetRecord,
+    filter: Option<&str>,
+) -> Result<Option<String>> {
     match filter.map(str::trim).filter(|f| !f.is_empty()) {
         None => Ok(None),
         Some(f) => {
@@ -137,24 +145,30 @@ pub fn table(store: &dyn FeatureStore, rec: &DatasetRecord, req: &TableRequest) 
             with_total: true,
         },
     )?;
-    let rows = page
-        .rows
-        .into_iter()
-        .map(|f| {
-            let (gt, bbox) = match f.wkb.as_deref().map(Geometry::from_wkb) {
-                Some(Ok(g)) => {
-                    let e = g.envelope();
-                    let b = match &t {
-                        Some(t) => t.bbox([e.MinX, e.MinY, e.MaxX, e.MaxY]).ok(),
-                        None => Some([e.MinX, e.MinY, e.MaxX, e.MaxY]),
+    let mut rows = Vec::with_capacity(page.rows.len());
+    for f in page.rows {
+        let (gt, bbox, geometry) = match f.wkb.as_deref().map(Geometry::from_wkb) {
+            Some(Ok(g)) => {
+                let e = g.envelope();
+                let b = match &t {
+                    Some(t) => t.bbox([e.MinX, e.MinY, e.MaxX, e.MaxY]).ok(),
+                    None => Some([e.MinX, e.MinY, e.MaxX, e.MaxY]),
+                };
+                let geom = if req.geometry {
+                    let w = match &t {
+                        Some(t) => t.wkb(f.wkb.as_deref().unwrap_or_default())?,
+                        None => f.wkb.clone().unwrap_or_default(),
                     };
-                    (Some(g.geometry_name()), b)
-                }
-                _ => (None, None),
-            };
-            TableRow { fid: f.fid, properties: f.props, geometry_type: gt, bbox }
-        })
-        .collect();
+                    Some(serde_json::from_str::<Value>(&Geometry::from_wkb(&w)?.json()?)?)
+                } else {
+                    None
+                };
+                (Some(g.geometry_name()), b, geom)
+            }
+            _ => (None, None, None),
+        };
+        rows.push(TableRow { fid: f.fid, properties: f.props, geometry_type: gt, bbox, geometry });
+    }
     Ok(TablePage { rows, next: page.next, total: page.total, revision: rec.revision })
 }
 
@@ -170,7 +184,13 @@ pub fn scan(
     loop {
         let page = store.page(
             rec,
-            &PageRequest { filter_sql: filter.clone(), after: after.clone(), limit: 2000, bbox, ..Default::default() },
+            &PageRequest {
+                filter_sql: filter.clone(),
+                after: after.clone(),
+                limit: 2000,
+                bbox,
+                ..Default::default()
+            },
         )?;
         let n = page.rows.len();
         for row in page.rows {
@@ -231,7 +251,11 @@ pub fn select(store: &dyn FeatureStore, rec: &DatasetRecord, req: &SelectRequest
                         candidates += 1;
                         let Some(w) = &f.wkb else { return Ok(true) };
                         let g = Geometry::from_wkb(w)?;
-                        let hit = if sp.predicate == SpatialPredicate::Intersects { g.intersects(&q) } else { g.within(&q) };
+                        let hit = if sp.predicate == SpatialPredicate::Intersects {
+                            g.intersects(&q)
+                        } else {
+                            g.within(&q)
+                        };
                         if hit {
                             if ids.len() >= limit {
                                 truncated = true;
@@ -243,7 +267,10 @@ pub fn select(store: &dyn FeatureStore, rec: &DatasetRecord, req: &SelectRequest
                     })?;
                 }
                 SpatialPredicate::Dwithin => {
-                    let d = sp.distance_m.filter(|d| d.is_finite() && *d >= 0.0).ok_or_else(|| anyhow!("distance must be a non-negative number of metres"))?;
+                    let d = sp
+                        .distance_m
+                        .filter(|d| d.is_finite() && *d >= 0.0)
+                        .ok_or_else(|| anyhow!("distance must be a non-negative number of metres"))?;
                     if d > 100_000.0 {
                         bail!("distance is limited to 100 km");
                     }
@@ -253,7 +280,12 @@ pub fn select(store: &dyn FeatureStore, rec: &DatasetRecord, req: &SelectRequest
                     let to_utm_f = Transformer::new(&crs_definition(rec), &utm, None)?;
                     // Envelope prefilter in the dataset CRS: the query box grown by d (in degrees as an upper bound).
                     let grow = d / 111_000.0 * 1.5;
-                    let aoi = [e.MinX - grow / cy.to_radians().cos().max(0.1), e.MinY - grow, e.MaxX + grow / cy.to_radians().cos().max(0.1), e.MaxY + grow];
+                    let aoi = [
+                        e.MinX - grow / cy.to_radians().cos().max(0.1),
+                        e.MinY - grow,
+                        e.MaxX + grow / cy.to_radians().cos().max(0.1),
+                        e.MaxY + grow,
+                    ];
                     let bbox = match from_wgs84(rec, Some(aoi))? {
                         Some(t) => t.bbox(aoi)?,
                         None => aoi,
@@ -280,7 +312,12 @@ pub fn select(store: &dyn FeatureStore, rec: &DatasetRecord, req: &SelectRequest
 }
 
 /// GeoJSON FeatureCollection (EPSG:4326) for display, optionally within a bbox ([w,s,e,n]).
-pub fn geojson(store: &dyn FeatureStore, rec: &DatasetRecord, bbox: Option<[f64; 4]>, filter: Option<&str>) -> Result<Value> {
+pub fn geojson(
+    store: &dyn FeatureStore,
+    rec: &DatasetRecord,
+    bbox: Option<[f64; 4]>,
+    filter: Option<&str>,
+) -> Result<Value> {
     if rec.kind != DatasetKind::Vector {
         bail!("rasters are served as tiles");
     }
@@ -311,7 +348,9 @@ pub fn geojson(store: &dyn FeatureStore, rec: &DatasetRecord, bbox: Option<[f64;
         feats.push(json!({"type": "Feature", "id": f.fid, "properties": f.props, "geometry": geometry}));
         Ok(true)
     })?;
-    Ok(json!({"type": "FeatureCollection", "features": feats, "revision": rec.revision, "truncated": truncated}))
+    Ok(
+        json!({"type": "FeatureCollection", "features": feats, "revision": rec.revision, "truncated": truncated}),
+    )
 }
 
 /// Full features by fid (dataset CRS WKB), in the requested order.
@@ -324,10 +363,14 @@ pub fn features(store: &dyn FeatureStore, rec: &DatasetRecord, fids: &[i64]) -> 
     }
     let mut out = Vec::with_capacity(fids.len());
     for chunk in fids.chunks(1000) {
-        let page = store.page(rec, &PageRequest { fids: Some(chunk.to_vec()), limit: chunk.len(), ..Default::default() })?;
+        let page = store.page(
+            rec,
+            &PageRequest { fids: Some(chunk.to_vec()), limit: chunk.len(), ..Default::default() },
+        )?;
         out.extend(page.rows);
     }
-    let order: std::collections::HashMap<i64, usize> = fids.iter().enumerate().map(|(i, f)| (*f, i)).collect();
+    let order: std::collections::HashMap<i64, usize> =
+        fids.iter().enumerate().map(|(i, f)| (*f, i)).collect();
     out.sort_by_key(|f| order.get(&f.fid).copied().unwrap_or(usize::MAX));
     Ok(out)
 }

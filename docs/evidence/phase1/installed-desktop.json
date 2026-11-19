@@ -1,19 +1,19 @@
 {
-  "generated": "2026-11-19T20:23:19+0530",
+  "generated": "2026-11-19T20:42:42+0530",
   "installer": "Solvor GIS_0.1.0_x64-setup.exe",
   "dataset": "solvor-delft/2026.11.19-5c051529",
   "dataset_bundled": true,
   "env": "installed app; PATH = Windows system directories only; network blocked; fresh workspace",
   "session1": {
     "exit": 0,
-    "seconds": 8.0,
+    "seconds": 8.2,
     "expected": 1,
     "unexpected": 0,
     "tests": [
       {
         "title": "@session1 offline first launch, inspect, exact selection, edit, measure, then close",
         "status": "passed",
-        "ms": 7054
+        "ms": 7174
       }
     ],
     "cdp_ready_seconds": 0.54,
@@ -21,14 +21,14 @@
   },
   "session2": {
     "exit": 0,
-    "seconds": 3.5,
+    "seconds": 3.3,
     "expected": 1,
     "unexpected": 0,
     "tests": [
       {
         "title": "@session2 relaunch and reopen: the saved project is intact",
         "status": "passed",
-        "ms": 2480
+        "ms": 2406
       }
     ],
     "cdp_ready_seconds": 0.51,

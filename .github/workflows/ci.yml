@@ -85,6 +85,46 @@ jobs:
             tests/proof-output
           if-no-files-found: warn
 
+  phase2:
+    name: phase 2 exit gate (windows)
+    needs: test
+    runs-on: windows-2025
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/dataset
+        with:
+          signing-key: ${{ secrets.DATASET_SIGNING_KEY }}
+      - uses: ./.github/actions/webview2
+      - name: Cache PostgreSQL/PostGIS downloads (pinned)
+        uses: actions/cache@v6
+        with:
+          path: ~/.solvor-build/downloads/postgis
+          key: postgis-${{ hashFiles('infra/postgis-native.pin.json') }}
+      - name: PostGIS (native)
+        run: pixi run python scripts/postgis_native.py start
+      - name: Working-data suites (ingest, editing, packages, services) and hosted parity
+        env:
+          SOLVOR_TEST_DATABASE_URL: postgres://solvor:solvor-dev@127.0.0.1:54329/solvor
+        run: |
+          $env:SOLVOR_PYTHON = (pixi run python -c "import sys; print(sys.executable)").Trim()
+          pixi run python scripts/solvor.py cargo test --locked -p solvor-workspace-data
+          pixi run python scripts/solvor.py cargo test --locked -p solvor-web-api --test userdata
+      - name: Exit gate (driver sweep, services, hosted UI, package download/resume, offline editing)
+        env:
+          SOLVOR_EXIT_GATE_DB: native
+        run: pixi run exit-gate-phase2
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: phase2-evidence
+          path: |
+            docs/evidence/phase2
+            tests/proof-output/phase2
+            tests/proof-output/e2e
+          if-no-files-found: warn
+
   graphs:
     name: routing graphs (linux container)
     runs-on: ubuntu-24.04

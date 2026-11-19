@@ -13,8 +13,14 @@ pub mod geom;
 pub mod gpkgblob;
 pub mod import;
 pub mod model;
+pub mod net;
+pub mod package;
+pub mod pmtiles;
 pub mod probe;
 pub mod query;
+pub mod raster;
+pub mod services;
 pub mod store;
+pub mod xml;
 
 pub use solvor_gis_engine::selftest::proj_version;

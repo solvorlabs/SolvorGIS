@@ -1,0 +1,107 @@
+/** Desktop implementation of the Phase 2 user-data API (Tauri commands + local protocol). */
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { HostError, type PackageProgress, type UserDataApi } from "@solvor/workspace-ui";
+
+async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  try {
+    return await invoke<T>(cmd, args);
+  } catch (e) {
+    const err = e as { code?: string; message?: string };
+    throw new HostError(err?.code ?? "internal", err?.message ?? String(e));
+  }
+}
+
+async function uploadFiles(files: File[]): Promise<string> {
+  let uploadId = "";
+  for (const f of files) {
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    const r = await invoke<{ uploadId: string }>("ud_upload", bytes, { headers: { "x-name": encodeURIComponent(f.name), "x-upload": uploadId } }).catch((e: { code?: string; message?: string }) => {
+      throw new HostError(e?.code ?? "internal", e?.message ?? String(e));
+    });
+    uploadId = r.uploadId;
+  }
+  return uploadId;
+}
+
+export function localData(base: string): UserDataApi {
+  return {
+    list: (projectId) => call("ud_list", { projectId }),
+    get: (projectId, id) => call("ud_get", { projectId, id }),
+    async upload(files) {
+      const uploadId = await uploadFiles(files);
+      return call("ud_probe_upload", { uploadId });
+    },
+    probePaths: (paths) => call("ud_probe_paths", { paths }),
+    import: (projectId, _uploadId, options) => call("ud_import", { projectId, options }),
+    probeUrl: (projectId, url) => call("ud_import_url", { projectId, url, options: { key: "" } }),
+    importUrl: (projectId, url, options) => call("ud_import_url", { projectId, url, options }),
+    copyPublic: (projectId, logicalId, name) => call("ud_copy_public", { projectId, logicalId, name: name ?? null }),
+    rename: (projectId, id, name) => call("ud_rename", { projectId, id, name }),
+    remove: (projectId, id) => call("ud_delete", { projectId, id }),
+    geojsonUrl: (projectId, id, rev, filter) => `${base}/userdata/${projectId}/${id}.geojson?rev=${rev}${filter ? `&filter=${encodeURIComponent(filter)}` : ""}`,
+    tileUrl: (projectId, id, rev) => `${base}/userdata/${projectId}/${id}/tiles/{z}/{x}/{y}.png?rev=${rev}`,
+    table: (projectId, id, request) => call("ud_table", { projectId, id, request }),
+    select: (projectId, id, request) => call("ud_select", { projectId, id, request }),
+    edit: (projectId, id, request) => call("ud_edit", { projectId, id, request }),
+    undo: (projectId, id, baseRevision) => call("ud_undo", { projectId, id, baseRevision }),
+    redo: (projectId, id, baseRevision) => call("ud_redo", { projectId, id, baseRevision }),
+    history: (projectId, id) => call("ud_history", { projectId, id }),
+    validate: (projectId, id) => call("ud_validate", { projectId, id }),
+    reproject: (projectId, id, target, name) => call("ud_reproject", { projectId, id, target, name: name ?? null }),
+    async exportLayer(projectId, id, format, crs) {
+      const r = await call<{ path: string; fileName: string; warnings: string[] }>("ud_export", { projectId, id, format, crs: crs ?? null, dir: null });
+      return { message: `Saved ${r.path}${r.warnings.length ? ` (${r.warnings.join("; ")})` : ""}`, path: r.path };
+    },
+    refresh: (projectId, id) => call("ud_refresh", { projectId, id }),
+    refreshDue: (projectId) => call("ud_refresh_due", { projectId }),
+    schedule: (projectId, id, schedule) => call("ud_schedule", { projectId, id, schedule }),
+    capabilities: (kind, url) => call("svc_capabilities", { body: { kind, url } }),
+    addService: (projectId, body) => call("svc_add", { projectId, body }),
+    stacSearch: (url, query) => call("svc_stac_search", { body: { url, query } }),
+    estimate: (projectId, request) => call("pkg_estimate", { projectId, request }),
+    packages: {
+      fetch: (url) => call("pkg_fetch", { url }),
+      download: (url) => call("pkg_download", { url }),
+      pause: (id) => call("pkg_pause", { id }),
+      list: () => call("pkg_list"),
+      remove: (id) => call("pkg_delete", { id }),
+      verify: (id) => call("pkg_verify", { id }),
+      repair: (id) => call("pkg_repair", { id }),
+      exportFile: (id) => call("pkg_export", { id, dir: null }),
+      async importFile(file) {
+        const uploadId = await uploadFiles([file]);
+        return call("pkg_import_file", { path: null, uploadId });
+      },
+      buildFile: (projectId, request) => call("pkg_build_file", { projectId, request, dir: null }),
+      storage: () => call("storage_info"),
+      cleanup: () => call("storage_cleanup"),
+      onProgress(cb) {
+        const offs: Array<Promise<() => void>> = [];
+        offs.push(
+          listen<{ id: string; name: string; progress: { doneBytes: number; totalBytes: number; filesDone: number; filesTotal: number } }>("pkg-progress", (e) =>
+            cb({ id: e.payload.id, name: e.payload.name, ...e.payload.progress, state: "downloading" } as PackageProgress),
+          ),
+        );
+        offs.push(
+          listen<{ id: string; projectId: string; outcome: { resumedFromBytes: number; reusedBytes: number; downloadedBytes: number; totalBytes: number } }>("pkg-done", (e) =>
+            cb({
+              id: e.payload.id,
+              projectId: e.payload.projectId,
+              state: "done",
+              doneBytes: e.payload.outcome.totalBytes,
+              totalBytes: e.payload.outcome.totalBytes,
+              resumedFromBytes: e.payload.outcome.resumedFromBytes,
+              reusedBytes: e.payload.outcome.reusedBytes,
+            } as PackageProgress),
+          ),
+        );
+        offs.push(listen<{ id: string }>("pkg-paused", (e) => cb({ id: e.payload.id, state: "paused" } as PackageProgress)));
+        offs.push(listen<{ id: string; message: string }>("pkg-error", (e) => cb({ id: e.payload.id, state: "error", message: e.payload.message } as PackageProgress)));
+        return () => {
+          for (const o of offs) void o.then((u) => u());
+        };
+      },
+    },
+  };
+}
