@@ -133,6 +133,8 @@ jobs:
           name: routing-evidence-${{ matrix.os }}
           path: docs/evidence/phase0/routing-proof.json
 
+  # The size and hydrology-pack proofs measure Windows packaging (self-extracting tool pack,
+  # native bundle); Linux packaging is not implemented yet, so this job is Windows-only.
   proofs:
     name: phase 0 proofs (${{ matrix.os }})
     needs: test
@@ -142,8 +144,6 @@ jobs:
         include:
           - os: windows-2025
             experimental: false
-          - os: ubuntu-24.04
-            experimental: true
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.experimental }}
     timeout-minutes: 90
