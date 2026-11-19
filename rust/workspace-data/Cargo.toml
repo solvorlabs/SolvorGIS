@@ -1,0 +1,43 @@
+[package]
+name = "solvor-workspace-data"
+description = "User data for Solvor: probing, import, stores (GeoPackage/PostGIS), editing, expressions, CRS, export, services, packages"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+postgres = ["dep:sqlx", "dep:tokio"]
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+sha2.workspace = true
+hex.workspace = true
+gdal.workspace = true
+gdal-sys.workspace = true
+rusqlite = { version = "0.32", features = ["bundled", "functions"] }
+ulid = "3"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls", "json"] }
+quick-xml = "0.42"
+flate2 = "1"
+url = "2"
+ipnet = "2"
+solvor-gis-engine = { path = "../gis-engine" }
+solvor-project-store = { path = "../project-store" }
+sqlx = { version = "0.8", optional = true, default-features = false, features = ["runtime-tokio", "postgres", "json", "chrono"] }
+tokio = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+gdal-sys = { workspace = true, features = ["bindgen"] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+ulid = "3"
