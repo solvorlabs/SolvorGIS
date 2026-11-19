@@ -20,3 +20,6 @@ tests/proof-output/
 apps/desktop/src-tauri/native/
 workers/routing/dist/
 apps/desktop/src-tauri/gen/
+# python bytecode
+__pycache__/
+*.pyc
