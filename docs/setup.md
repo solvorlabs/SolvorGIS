@@ -63,7 +63,56 @@ pixi run -e routing python workers/routing/build.py          # Valhalla 3.9.3, a
 pixi run python pipelines/public-data/build_graphs.py        # Linux container (Docker)
 ```
 
-## 4. Root targets
+## 4. Phase 1: data set, hosted stack and end-to-end tests
+
+**Public data set.** The map workspace reads one signed, immutable data set
+(decision [0011](decisions/0011-public-data-pipeline.md)). Build it once; this needs the
+network (about 260 MB of cached downloads, mostly the OSM extract; the Sentinel-2 window
+is read with HTTP range requests):
+
+```powershell
+pixi run dataset
+```
+
+The data set lands in `.build/datasets/solvor-delft/<version>/`, and `current` names the
+version. Signing uses `%USERPROFILE%\.solvor-build\keys\dataset-signing.ed25519`. The
+first build creates that key if it is missing; the matching public key is committed as
+`pipelines/public-data/dataset-signing-key.pub`. Commit the new `.pub` if you create a key.
+
+**Hosted stack (PostGIS + API).** Docker Desktop must be running.
+
+```powershell
+pixi run dev-api      # PostGIS 17 / PostGIS 3.5 on port 54329, API on http://127.0.0.1:8787
+pixi run dev-web      # second terminal: Vite on http://localhost:5173, proxies /api and /data to 8787
+```
+
+The API applies its migrations at startup. Sign up in the browser; local accounts live only in
+the Docker volume (`docker compose -f infra/docker-compose.dev.yml down -v` resets them).
+
+**Desktop.** `pixi run dev-desktop` finds the data set in the repository build. An installed
+app uses the copy bundled by `pixi run package-desktop`. `SOLVOR_DATASET_DIR` and
+`SOLVOR_WORKSPACE_DIR` override both locations.
+
+**Database tests.** The hosted API tests run only when a database is available, and each run
+creates and drops its own database:
+
+```powershell
+$env:SOLVOR_TEST_DATABASE_URL = "postgres://solvor:solvor-dev@127.0.0.1:54329/solvor"; pixi run test
+```
+
+**End-to-end exit gate.** One command builds the web app, the desktop release binary and the
+API. It starts PostGIS and runs the Playwright suite against the hosted app (Microsoft Edge
+channel). Then it runs the desktop app twice with the network blocked, attached through
+WebView2 remote debugging, and compares desktop and hosted query results:
+
+```powershell
+pixi run exit-gate                        # add --skip-build to reuse the last build
+```
+
+Results go to `docs/evidence/phase1/exit-gate.json`. Playwright reports go to
+`tests/proof-output/`.
+
+## 5. Root targets
 
 `pixi task list` prints them. `pixi run python scripts/solvor.py help` gives the same list
 with details.
@@ -76,10 +125,13 @@ with details.
 | `pixi run test` | All static checks and offline tests (see above) |
 | `pixi run fixture-sync` | Verify small fixtures; download and verify large ones from the signed manifest |
 | `pixi run bench` | All Phase 0 proofs; writes `docs/evidence/phase0/*.json` |
-| `pixi run package-desktop` | Build, test-sign, install, smoke-test and uninstall the desktop installer (Windows in Phase 0) |
+| `pixi run package-desktop` | Build, test-sign, install, smoke-test and uninstall the desktop installer, including the bundled data set and the Phase 1 offline workflow from the installed app |
+| `pixi run dataset` | Build the signed Phase 1 public data set |
+| `pixi run dev-api` | PostGIS (Docker) plus the hosted API on port 8787 |
+| `pixi run exit-gate` | Phase 1 end-to-end exit gate (hosted web, offline desktop, parity) |
 | `pixi run python scripts/solvor.py cargo …` | cargo with the native GDAL/Cairo environment |
 
-## 5. Environments and configuration
+## 6. Environments and configuration
 
 - `config/{development,staging,production}.toml` hold hosted API settings. `SOLVOR_ENV`
   selects one. Secrets are never committed; each file names the variable that supplies them.
@@ -89,12 +141,14 @@ with details.
   Boost/Protobuf build dependencies for Valhalla), `hydrology` (GRASS 8.5 tool pack), `pack`
   (pixi-pack), and the `size-*` environments used for dependency-size measurements.
 
-## 6. Troubleshooting
+## 7. Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |
 | `windows-msvc requires gdal_i.lib` or bindgen enum `u32`/`i32` errors | Build through `scripts/solvor.py cargo …`, which sets `GDAL_LIB_DIR`/`GDAL_VERSION` and uses the prebuilt bindings (decision 0002) |
 | `LNK1181: cannot open input file 'intl.lib'` | Stale build-script cache: `pixi run python scripts/solvor.py cargo clean -p cairo-sys-rs -p freetype-sys` |
 | Valhalla logs break the routing protocol | The worker sends all logs to stderr. Rebuild with `workers/routing/build.py` |
-| Map stays blank in the shell | MapLibre 6 needs `setWorkerUrl()`. It is set in `packages/workspace-ui/src/proof/runner.ts` |
+| Map stays blank in the shell | MapLibre 6 needs `setWorkerUrl()`. `ensureMapLibre()` in `packages/workspace-ui/src/maplibre.ts` sets it |
+| Desktop window is blank (CSP `unsafe-eval` error) | The desktop CSP forbids `eval`. UI code must import `@solvor/contracts/constants`, not `@solvor/contracts` (Ajv compiles validators with `new Function`) |
+| `LNK2019` unresolved GDAL symbols in `tauri build` | Run it with the native environment (`pixi run dev-desktop` / `package-desktop` / `exit-gate` do this) |
 | Running an installer from Git Bash opens the GUI | MSYS rewrites `/S` into a path. Run installers from PowerShell or Python |

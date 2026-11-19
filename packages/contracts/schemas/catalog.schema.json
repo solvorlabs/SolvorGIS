@@ -1,0 +1,130 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://schemas.solvor.dev/v1/catalog.schema.json",
+  "title": "DataSetCatalog",
+  "description": "Manifest of one immutable published public data set: tile sources, glyphs, sprites, queryable feature stores and browseable datasets. Paths are relative to the data set root.",
+  "type": "object",
+  "required": ["schemaVersion", "id", "version", "createdAt", "region", "sources", "glyphs", "sprite", "basemaps", "datasets", "files"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1, "maximum": 1 },
+    "id": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "minLength": 1 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "region": {
+      "type": "object",
+      "required": ["name", "bbox", "center", "zoom"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "bbox": { "$ref": "common.schema.json#/definitions/Bbox" },
+        "center": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "zoom": { "type": "number" }
+      }
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/definitions/TileSource" }
+    },
+    "glyphs": { "type": "string", "description": "Template, e.g. glyphs/{fontstack}/{range}.pbf" },
+    "sprite": { "type": "string", "description": "Sprite base path without extension, e.g. sprites/solvor" },
+    "basemaps": { "type": "array", "items": { "$ref": "#/definitions/Basemap" } },
+    "datasets": { "type": "array", "items": { "$ref": "#/definitions/CatalogDataset" } },
+    "files": { "type": "array", "items": { "$ref": "#/definitions/FileEntry" } },
+    "signature": { "$ref": "fixture-manifest.schema.json#/definitions/Signature" }
+  },
+  "definitions": {
+    "TileSource": {
+      "type": "object",
+      "required": ["path", "type", "minzoom", "maxzoom", "attribution"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string" },
+        "type": { "type": "string", "enum": ["vector", "raster", "raster-dem"] },
+        "minzoom": { "type": "integer", "minimum": 0, "maximum": 24 },
+        "maxzoom": { "type": "integer", "minimum": 0, "maximum": 24 },
+        "tileSize": { "type": "integer", "enum": [256, 512] },
+        "attribution": { "type": "string" }
+      }
+    },
+    "Basemap": {
+      "type": "object",
+      "required": ["id", "title", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "enum": ["street", "satellite", "terrain"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    },
+    "AttributeInfo": {
+      "type": "object",
+      "required": ["name", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["string", "integer", "real"] },
+        "label": { "type": "string" }
+      }
+    },
+    "CatalogDataset": {
+      "type": "object",
+      "required": ["logicalId", "revisionId", "title", "provider", "kind", "description", "licence", "attribution", "bounds", "timestamp", "bytes", "crs"],
+      "additionalProperties": false,
+      "properties": {
+        "logicalId": { "type": "string", "minLength": 1 },
+        "revisionId": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "provider": { "type": "string" },
+        "kind": { "type": "string", "enum": ["vector", "raster", "elevation"] },
+        "geometryType": { "type": "string", "enum": ["point", "line", "polygon"] },
+        "description": { "type": "string" },
+        "licence": { "type": "string" },
+        "attribution": { "type": "string" },
+        "bounds": { "$ref": "common.schema.json#/definitions/Bbox" },
+        "timestamp": { "type": "string" },
+        "resolution": { "type": "string" },
+        "crs": { "type": "string" },
+        "bytes": { "type": "integer", "minimum": 0 },
+        "featureCount": { "type": "integer", "minimum": 0 },
+        "tiles": {
+          "type": "object",
+          "required": ["source"],
+          "additionalProperties": false,
+          "properties": {
+            "source": { "type": "string" },
+            "sourceLayer": { "type": "string" },
+            "minzoom": { "type": "integer" },
+            "maxzoom": { "type": "integer" }
+          }
+        },
+        "features": {
+          "type": "object",
+          "description": "Indexed feature store for exact queries; feature IDs equal the vector tile feature IDs.",
+          "required": ["path", "layer"],
+          "additionalProperties": false,
+          "properties": { "path": { "type": "string" }, "layer": { "type": "string" } }
+        },
+        "raster": {
+          "type": "object",
+          "required": ["path"],
+          "additionalProperties": false,
+          "properties": { "path": { "type": "string" }, "units": { "type": "string" }, "verticalDatum": { "type": "string" } }
+        },
+        "attributes": { "type": "array", "items": { "$ref": "#/definitions/AttributeInfo" } },
+        "titleAttribute": { "type": "string" },
+        "defaultStyle": { "$ref": "project.schema.json#/definitions/LayerStyle" }
+      }
+    },
+    "FileEntry": {
+      "type": "object",
+      "required": ["path", "bytes", "sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string" },
+        "bytes": { "type": "integer", "minimum": 0 },
+        "sha256": { "$ref": "common.schema.json#/definitions/Sha256" }
+      }
+    }
+  }
+}

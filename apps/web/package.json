@@ -13,7 +13,8 @@
   "dependencies": {
     "@solvor/workspace-ui": "workspace:*",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "@solvor/contracts": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "19.3.0",

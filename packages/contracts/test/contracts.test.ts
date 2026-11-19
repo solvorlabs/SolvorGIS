@@ -5,7 +5,11 @@ import { type SchemaName, validate } from "../src/index";
 
 const examplesDir = join(import.meta.dirname, "..", "examples");
 const schemaFor: Record<string, SchemaName> = {
+  "project-v1": "projectV1",
   project: "project",
+  catalog: "catalog",
+  "feature-query": "featureQuery",
+  publication: "publication",
   "dataset-revision": "datasetRevision",
   error: "error",
   "fixture-manifest": "fixtureManifest",

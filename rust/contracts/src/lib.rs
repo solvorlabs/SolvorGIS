@@ -16,22 +16,35 @@ macro_rules! generated {
 }
 
 generated!(project, "project.rs");
+generated!(project_v1, "project_v1.rs");
 generated!(dataset_revision, "dataset_revision.rs");
 generated!(error, "error.rs");
 generated!(fixture_manifest, "fixture_manifest.rs");
+generated!(catalog, "catalog.rs");
+generated!(feature_query, "feature_query.rs");
+generated!(publication, "publication.rs");
 
-pub const SCHEMA_SOURCES: &[(&str, &str)] = &[
-    ("common.schema.json", include_str!("../../../packages/contracts/schemas/common.schema.json")),
-    ("project.schema.json", include_str!("../../../packages/contracts/schemas/project.schema.json")),
-    (
-        "dataset-revision.schema.json",
-        include_str!("../../../packages/contracts/schemas/dataset-revision.schema.json"),
-    ),
-    ("error.schema.json", include_str!("../../../packages/contracts/schemas/error.schema.json")),
-    (
-        "fixture-manifest.schema.json",
-        include_str!("../../../packages/contracts/schemas/fixture-manifest.schema.json"),
-    ),
+/// Current project document schema version; older documents are migrated by the store.
+pub const PROJECT_SCHEMA_VERSION: i64 = 2;
+/// Highest public map viewer contract this build serves.
+pub const VIEWER_VERSION: i64 = 1;
+
+macro_rules! schema_sources {
+    ($($name:literal),* $(,)?) => {
+        &[$(($name, include_str!(concat!("../../../packages/contracts/schemas/", $name)))),*]
+    };
+}
+
+pub const SCHEMA_SOURCES: &[(&str, &str)] = schema_sources![
+    "common.schema.json",
+    "project.schema.json",
+    "project-v1.schema.json",
+    "dataset-revision.schema.json",
+    "error.schema.json",
+    "fixture-manifest.schema.json",
+    "catalog.schema.json",
+    "feature-query.schema.json",
+    "publication.schema.json",
 ];
 
 fn schema_json(name: &str) -> serde_json::Value {
@@ -41,15 +54,29 @@ fn schema_json(name: &str) -> serde_json::Value {
 }
 
 /// Validate `value` against the named schema (for example `project.schema.json`).
-/// Returns human-readable errors; empty when valid.
+/// Returns human-readable errors; empty when valid. Compiled validators are cached.
 pub fn validate(schema: &str, value: &serde_json::Value) -> Vec<String> {
-    let common = schema_json("common.schema.json");
-    let mut retriever = std::collections::HashMap::new();
-    retriever.insert("https://schemas.solvor.dev/v1/common.schema.json".to_string(), common);
-    let validator = jsonschema::options()
-        .with_retriever(MapRetriever(retriever))
-        .build(&schema_json(schema))
-        .expect("schema compiles");
+    use std::sync::{Mutex, OnceLock};
+    static CACHE: OnceLock<Mutex<std::collections::HashMap<String, std::sync::Arc<jsonschema::Validator>>>> =
+        OnceLock::new();
+    let cache = CACHE.get_or_init(Default::default);
+    let validator = {
+        let mut map = cache.lock().unwrap();
+        map.entry(schema.to_string())
+            .or_insert_with(|| {
+                let mut retriever = std::collections::HashMap::new();
+                for (name, _) in SCHEMA_SOURCES {
+                    retriever.insert(format!("https://schemas.solvor.dev/v1/{name}"), schema_json(name));
+                }
+                std::sync::Arc::new(
+                    jsonschema::options()
+                        .with_retriever(MapRetriever(retriever))
+                        .build(&schema_json(schema))
+                        .expect("schema compiles"),
+                )
+            })
+            .clone()
+    };
     validator.iter_errors(value).map(|e| format!("{} {}", e.instance_path(), e)).collect()
 }
 

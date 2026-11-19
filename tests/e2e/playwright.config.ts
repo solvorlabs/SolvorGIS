@@ -1,0 +1,29 @@
+import { defineConfig } from "@playwright/test";
+
+/**
+ * Phase 1 workflow tests.
+ *  - web:     hosted app served by solvor-web-api (SOLVOR_WEB_URL, default http://127.0.0.1:8787)
+ *  - desktop: the real Tauri/WebView2 app over CDP (SOLVOR_DESKTOP_CDP), started by
+ *             tests/phase1/exit_gate.py with networking blocked and a fresh workspace.
+ * Uses the system Microsoft Edge (no browser download).
+ */
+export default defineConfig({
+  testDir: ".",
+  timeout: 120_000,
+  expect: { timeout: 20_000 },
+  fullyParallel: false,
+  workers: 1,
+  reporter: [["list"], ["json", { outputFile: "../proof-output/e2e/results.json" }]],
+  outputDir: "../proof-output/e2e/artifacts",
+  use: {
+    channel: "msedge",
+    baseURL: process.env.SOLVOR_WEB_URL ?? "http://127.0.0.1:8787",
+    viewport: { width: 1440, height: 900 },
+    screenshot: "only-on-failure",
+    trace: "retain-on-failure",
+  },
+  projects: [
+    { name: "web", testMatch: /web\.spec\.ts/ },
+    { name: "desktop", testMatch: /desktop\.spec\.ts/ },
+  ],
+});

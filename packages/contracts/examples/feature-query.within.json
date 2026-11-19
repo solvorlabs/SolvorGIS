@@ -1,0 +1,32 @@
+{
+  "datasetLogicalId": "osm.buildings",
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          4.35,
+          52.0
+        ],
+        [
+          4.36,
+          52.0
+        ],
+        [
+          4.36,
+          52.01
+        ],
+        [
+          4.35,
+          52.01
+        ],
+        [
+          4.35,
+          52.0
+        ]
+      ]
+    ]
+  },
+  "predicate": "within",
+  "limit": 500
+}

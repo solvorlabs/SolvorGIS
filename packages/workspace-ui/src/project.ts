@@ -1,0 +1,179 @@
+/** Project document helpers: templates, layer tree operations and bookmarks (pure functions). */
+import type { Bookmark, CatalogDataset, DataSetCatalog, LayerGroup, LayerNode, MapLayer, ProjectDocument } from "@solvor/contracts";
+
+export const PLACEHOLDER_ID = "project_00000000000000000000000000";
+
+let counter = 0;
+export function localId(prefix: string): string {
+  counter = (counter + 1) % 1_000_000;
+  return `${prefix}-${Date.now().toString(36)}${counter.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function layerFor(d: CatalogDataset, overrides: Partial<MapLayer> = {}): MapLayer {
+  return {
+    kind: "layer",
+    id: localId("layer"),
+    name: d.title,
+    source: { datasetLogicalId: d.logicalId, revisionId: d.revisionId },
+    visible: true,
+    opacity: 1,
+    ...overrides,
+  };
+}
+
+function baseDoc(catalog: DataSetCatalog, name: string): ProjectDocument {
+  return {
+    id: PLACEHOLDER_ID,
+    schemaVersion: 2,
+    name,
+    createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    dataSet: { id: catalog.id, version: catalog.version },
+    basemap: "street",
+    coordinatePreferences: { display: "decimal_degrees", distanceUnits: "metric" },
+    views: [{ id: "main", center: [catalog.region.center[0] ?? 0, catalog.region.center[1] ?? 0], zoom: catalog.region.zoom, bearing: 0, pitch: 0 }],
+    layerTree: [],
+    bookmarks: [],
+  };
+}
+
+/** First-use example: a small Delft map and one task to try. */
+export function exampleProject(catalog: DataSetCatalog): ProjectDocument {
+  const doc = baseDoc(catalog, `${catalog.region.name.split(",")[0]} example`);
+  const ds = (id: string) => catalog.datasets.find((d) => d.logicalId === id);
+  const group = (name: string, children: LayerNode[], visible = true): LayerGroup => ({
+    kind: "group", id: localId("group"), name, visible, expanded: true, children,
+  });
+  const pick = (ids: string[], o: Partial<MapLayer> = {}) =>
+    ids.map((i) => ds(i)).filter((d): d is CatalogDataset => Boolean(d)).map((d) => layerFor(d, o));
+  doc.layerTree = [
+    group("Points of interest", pick(["osm.pois"])),
+    group("Base data", [...pick(["osm.buildings"], { opacity: 0.85 }), ...pick(["osm.water"])]),
+    group("Imagery", pick(["sentinel2.truecolour"], { visible: false }), true),
+  ];
+  doc.views = [{ id: "main", center: [4.3577, 52.0118], zoom: 16, bearing: 0, pitch: 0 }];
+  doc.firstUseTask = "inspect-building";
+  return doc;
+}
+
+export function blankProject(catalog: DataSetCatalog, name = "Untitled map"): ProjectDocument {
+  return baseDoc(catalog, name);
+}
+
+export function newLayer(d: CatalogDataset): MapLayer {
+  return layerFor(d);
+}
+
+// ---------------------------------------------------------------------------
+// Layer tree (order: index 0 is drawn on top)
+// ---------------------------------------------------------------------------
+
+export function walk(nodes: LayerNode[], fn: (n: LayerNode, parents: LayerGroup[]) => void, parents: LayerGroup[] = []): void {
+  for (const n of nodes) {
+    fn(n, parents);
+    if (n.kind === "group") walk(n.children, fn, [...parents, n]);
+  }
+}
+
+export function findNode(nodes: LayerNode[], id: string): LayerNode | undefined {
+  let found: LayerNode | undefined;
+  walk(nodes, (n) => {
+    if (n.id === id) found = n;
+  });
+  return found;
+}
+
+export function parentOf(nodes: LayerNode[], id: string): LayerGroup | null {
+  let parent: LayerGroup | null = null;
+  walk(nodes, (n, parents) => {
+    if (n.id === id) parent = parents.at(-1) ?? null;
+  });
+  return parent;
+}
+
+/** Layers in drawing order from bottom to top with their effective (ancestor-aware) visibility. */
+export function drawOrder(nodes: LayerNode[]): Array<{ layer: MapLayer; visible: boolean }> {
+  const out: Array<{ layer: MapLayer; visible: boolean }> = [];
+  walk(nodes, (n, parents) => {
+    if (n.kind === "layer") out.push({ layer: n, visible: n.visible && parents.every((p) => p.visible) });
+  });
+  return out.reverse();
+}
+
+function mapTree(nodes: LayerNode[], fn: (n: LayerNode) => LayerNode | null): LayerNode[] {
+  const out: LayerNode[] = [];
+  for (const n of nodes) {
+    const m = fn(n);
+    if (!m) continue;
+    out.push(m.kind === "group" ? { ...m, children: mapTree(m.children, fn) } : m);
+  }
+  return out;
+}
+
+export function updateNode(nodes: LayerNode[], id: string, patch: Partial<MapLayer> | Partial<LayerGroup>): LayerNode[] {
+  return mapTree(nodes, (n) => (n.id === id ? ({ ...n, ...patch } as LayerNode) : n));
+}
+
+export function removeNode(nodes: LayerNode[], id: string): LayerNode[] {
+  return mapTree(nodes, (n) => (n.id === id ? null : n));
+}
+
+function siblingsOf(nodes: LayerNode[], id: string): LayerNode[] | null {
+  if (nodes.some((n) => n.id === id)) return nodes;
+  for (const n of nodes) {
+    if (n.kind === "group") {
+      const s = siblingsOf(n.children, id);
+      if (s) return s;
+    }
+  }
+  return null;
+}
+
+/** Move a node up (towards the top of the drawing order) or down within its group. */
+export function moveNode(nodes: LayerNode[], id: string, delta: -1 | 1): LayerNode[] {
+  const copy = structuredClone(nodes) as LayerNode[];
+  const sib = siblingsOf(copy, id);
+  if (!sib) return nodes;
+  const i = sib.findIndex((n) => n.id === id);
+  const j = i + delta;
+  if (j < 0 || j >= sib.length) return nodes;
+  [sib[i], sib[j]] = [sib[j] as LayerNode, sib[i] as LayerNode];
+  return copy;
+}
+
+/** Move `id` to a new parent (`null` = top level) at `index` (default: top of that group). */
+export function reparentNode(nodes: LayerNode[], id: string, parentId: string | null, index = 0): LayerNode[] {
+  const node = findNode(nodes, id);
+  if (!node || id === parentId) return nodes;
+  if (node.kind === "group" && parentId && findNode(node.children, parentId)) return nodes; // no cycles
+  const without = removeNode(nodes, id);
+  if (parentId === null) {
+    const copy = [...without];
+    copy.splice(Math.min(index, copy.length), 0, node);
+    return copy;
+  }
+  return mapTree(without, (n) => {
+    if (n.id !== parentId || n.kind !== "group") return n;
+    const children = [...n.children];
+    children.splice(Math.min(index, children.length), 0, node);
+    return { ...n, children };
+  });
+}
+
+export function addGroup(nodes: LayerNode[], name: string): LayerNode[] {
+  return [{ kind: "group", id: localId("group"), name, visible: true, expanded: true, children: [] }, ...nodes];
+}
+
+export function countLayers(nodes: LayerNode[]): number {
+  let n = 0;
+  walk(nodes, (x) => {
+    if (x.kind === "layer") n++;
+  });
+  return n;
+}
+
+export function addBookmark(doc: ProjectDocument, name: string): ProjectDocument {
+  const v = doc.views[0];
+  if (!v) return doc;
+  const bm: Bookmark = { id: localId("bm"), name, center: [v.center[0] ?? 0, v.center[1] ?? 0], zoom: v.zoom, bearing: v.bearing ?? 0, pitch: v.pitch ?? 0 };
+  return { ...doc, bookmarks: [...doc.bookmarks, bm] };
+}

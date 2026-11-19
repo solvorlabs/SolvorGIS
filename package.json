@@ -12,7 +12,8 @@
     "format:check": "prettier --check \"**/*.{ts,tsx,json,md,yml,css}\"",
     "typecheck": "pnpm -r --parallel run typecheck",
     "test": "pnpm -r run test",
-    "contracts:generate": "pnpm --filter @solvor/contracts run generate"
+    "contracts:generate": "pnpm --filter @solvor/contracts run generate",
+    "e2e": "playwright test -c tests/e2e/playwright.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -21,6 +22,8 @@
     "globals": "17.14.0",
     "prettier": "3.10.1",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.73.0"
+    "typescript-eslint": "8.73.0",
+    "@playwright/test": "1.65.1",
+    "geographiclib-geodesic": "2.2.0"
   }
 }

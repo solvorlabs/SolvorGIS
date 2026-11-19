@@ -5,7 +5,10 @@
 use std::{fs, path::PathBuf};
 
 use serde_json::Value;
-use solvor_contracts::{dataset_revision, error, fixture_manifest, project, validate};
+use solvor_contracts::{
+    catalog, dataset_revision, error, feature_query, fixture_manifest, project, project_v1, publication,
+    validate,
+};
 
 fn examples() -> Vec<(String, Value)> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../packages/contracts/examples");
@@ -28,7 +31,13 @@ fn normalize(v: &Value) -> Value {
     match v {
         Value::Number(n) => serde_json::json!(n.as_f64().unwrap_or(f64::NAN)),
         Value::Array(a) => Value::Array(a.iter().map(normalize).collect()),
-        Value::Object(o) => Value::Object(o.iter().map(|(k, v)| (k.clone(), normalize(v))).collect()),
+        // Optional empty arrays are omitted by the generated types: treat absent == [].
+        Value::Object(o) => Value::Object(
+            o.iter()
+                .filter(|(_, v)| !matches!(v, Value::Array(a) if a.is_empty()))
+                .map(|(k, v)| (k.clone(), normalize(v)))
+                .collect(),
+        ),
         other => other.clone(),
     }
 }
@@ -43,9 +52,16 @@ fn examples_decode_and_validate() {
     let mut checked = 0;
     for (name, value) in examples() {
         let prefix = name.split('.').next().unwrap();
+        let prefix = if name.starts_with("project-v1.") { "project-v1" } else { prefix };
         let invalid = name.contains(".invalid.");
         let (schema, decoded) = match prefix {
             "project" => ("project.schema.json", roundtrip::<project::ProjectDocument>(&value)),
+            "project-v1" => ("project-v1.schema.json", roundtrip::<project_v1::ProjectDocumentV1>(&value)),
+            "catalog" => ("catalog.schema.json", roundtrip::<catalog::DataSetCatalog>(&value)),
+            "feature-query" => {
+                ("feature-query.schema.json", roundtrip::<feature_query::FeatureQuery>(&value))
+            }
+            "publication" => ("publication.schema.json", roundtrip::<publication::PublicMap>(&value)),
             "dataset-revision" => {
                 ("dataset-revision.schema.json", roundtrip::<dataset_revision::DatasetRevision>(&value))
             }
@@ -68,7 +84,7 @@ fn examples_decode_and_validate() {
         }
         checked += 1;
     }
-    assert!(checked >= 7);
+    assert!(checked >= 15);
 }
 
 #[test]

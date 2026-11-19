@@ -2,27 +2,40 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://schemas.solvor.dev/v1/project.schema.json",
   "title": "ProjectDocument",
-  "description": "Versioned Solvor project document. Holds durable user intent only.",
+  "description": "Versioned Solvor project document (schema version 2). Holds durable user intent only: no selection, hover or transient UI state. layerTree order is top-most first.",
   "type": "object",
-  "required": ["id", "schemaVersion", "name", "createdAt", "views", "layers"],
+  "required": ["id", "schemaVersion", "name", "createdAt", "basemap", "views", "layerTree", "bookmarks"],
   "additionalProperties": false,
   "properties": {
     "id": { "$ref": "common.schema.json#/definitions/Id" },
-    "schemaVersion": { "type": "integer", "minimum": 1, "maximum": 1 },
+    "schemaVersion": { "type": "integer", "minimum": 2, "maximum": 2 },
     "name": { "type": "string", "minLength": 1, "maxLength": 200 },
     "createdAt": { "type": "string", "format": "date-time" },
+    "dataSet": { "$ref": "#/definitions/DataSetRef" },
+    "basemap": { "type": "string", "enum": ["street", "satellite", "terrain", "none"] },
     "coordinatePreferences": { "$ref": "#/definitions/CoordinatePreferences" },
-    "views": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/MapView" } },
-    "layers": { "type": "array", "items": { "$ref": "#/definitions/Layer" } }
+    "views": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/definitions/MapView" } },
+    "layerTree": { "type": "array", "maxItems": 500, "items": { "$ref": "#/definitions/LayerNode" } },
+    "bookmarks": { "type": "array", "maxItems": 500, "items": { "$ref": "#/definitions/Bookmark" } },
+    "firstUseTask": { "type": "string", "enum": ["inspect-building", "done"] }
   },
   "definitions": {
+    "DataSetRef": {
+      "type": "object",
+      "description": "The immutable public data set revision this project's layers resolve against.",
+      "required": ["id", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    },
     "CoordinatePreferences": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "display": { "type": "string", "enum": ["decimal_degrees", "dms", "utm", "projected"] },
-        "projectedCrs": { "type": "string" },
-        "distanceUnits": { "type": "string", "enum": ["metric", "imperial", "nautical"] }
+        "display": { "type": "string", "enum": ["decimal_degrees", "dms"] },
+        "distanceUnits": { "type": "string", "enum": ["metric", "imperial"] }
       }
     },
     "MapView": {
@@ -34,9 +47,32 @@
         "center": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
         "zoom": { "type": "number", "minimum": 0, "maximum": 24 },
         "bearing": { "type": "number", "minimum": -180, "maximum": 360 },
-        "pitch": { "type": "number", "minimum": 0, "maximum": 85 },
-        "terrain": { "type": "boolean" },
-        "linkedTo": { "type": "string" }
+        "pitch": { "type": "number", "minimum": 0, "maximum": 85 }
+      }
+    },
+    "Bookmark": {
+      "type": "object",
+      "required": ["id", "name", "center", "zoom"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "center": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "zoom": { "type": "number", "minimum": 0, "maximum": 24 },
+        "bearing": { "type": "number", "minimum": -180, "maximum": 360 },
+        "pitch": { "type": "number", "minimum": 0, "maximum": 85 }
+      }
+    },
+    "LayerStyle": {
+      "type": "object",
+      "description": "Per-layer display settings. Independent of source metadata; omitted keys use the dataset's default style.",
+      "additionalProperties": false,
+      "properties": {
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "outlineColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "width": { "type": "number", "minimum": 0, "maximum": 50 },
+        "radius": { "type": "number", "minimum": 0, "maximum": 50 },
+        "labels": { "type": "boolean" }
       }
     },
     "LayerSource": {
@@ -44,21 +80,38 @@
       "required": ["datasetLogicalId"],
       "additionalProperties": false,
       "properties": {
-        "datasetLogicalId": { "type": "string" },
-        "revisionId": { "$ref": "common.schema.json#/definitions/Id" }
+        "datasetLogicalId": { "type": "string", "minLength": 1 },
+        "revisionId": { "type": "string" }
       }
     },
-    "Layer": {
+    "LayerNode": {
+      "oneOf": [{ "$ref": "#/definitions/MapLayer" }, { "$ref": "#/definitions/LayerGroup" }]
+    },
+    "MapLayer": {
       "type": "object",
-      "required": ["id", "name", "source", "visible", "opacity"],
+      "required": ["kind", "id", "name", "source", "visible", "opacity"],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "group": { "type": "string" },
+        "kind": { "type": "string", "enum": ["layer"] },
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
         "source": { "$ref": "#/definitions/LayerSource" },
         "visible": { "type": "boolean" },
-        "opacity": { "type": "number", "minimum": 0, "maximum": 1 }
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "style": { "$ref": "#/definitions/LayerStyle" }
+      }
+    },
+    "LayerGroup": {
+      "type": "object",
+      "required": ["kind", "id", "name", "visible", "children"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "type": "string", "enum": ["group"] },
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "visible": { "type": "boolean" },
+        "expanded": { "type": "boolean" },
+        "children": { "type": "array", "items": { "$ref": "#/definitions/LayerNode" } }
       }
     }
   }

@@ -1,0 +1,60 @@
+{
+  "id": "solvor-delft",
+  "title": "Delft, Netherlands",
+  "bbox": [
+    4.3,
+    51.96,
+    4.42,
+    52.05
+  ],
+  "center": [
+    4.3571,
+    52.0116
+  ],
+  "zoom": 13.5,
+  "osm": {
+    "url": "https://download.geofabrik.de/europe/netherlands/zuid-holland-261118.osm.pbf",
+    "file": "zuid-holland-261118.osm.pbf",
+    "sha256": "43d8e5f636244823ef9254566469fbb3380144ae65134c5ba5c95d21658c84e1",
+    "revisionId": "osm-zh-261118",
+    "timestamp": "2026-11-18"
+  },
+  "sentinel2": {
+    "stacItem": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2C_T31UET_20250404T104824_L2A",
+    "asset": "visual",
+    "revisionId": "s2-T31UET-20250404",
+    "timestamp": "2025-04-04"
+  },
+  "dem": {
+    "tiles": [
+      "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N51_00_E004_00_DEM/Copernicus_DSM_COG_10_N51_00_E004_00_DEM.tif",
+      "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N52_00_E004_00_DEM/Copernicus_DSM_COG_10_N52_00_E004_00_DEM.tif"
+    ],
+    "revisionId": "cop-dem-glo30"
+  },
+  "naturalEarth": {
+    "base": "https://naciscdn.org/naturalearth/50m",
+    "layers": {
+      "land": "physical/ne_50m_land.zip",
+      "lakes": "physical/ne_50m_lakes.zip",
+      "boundaries": "cultural/ne_50m_admin_0_boundary_lines_land.zip",
+      "places": "cultural/ne_50m_populated_places_simple.zip"
+    }
+  },
+  "glyphs": {
+    "repository": "https://raw.githubusercontent.com/protomaps/basemaps-assets",
+    "commit": "028c18f713baecad011301ff7a69acc39bcc2ae7",
+    "fonts": [
+      "Noto Sans Regular",
+      "Noto Sans Medium"
+    ],
+    "ranges": [
+      "0-255",
+      "256-511",
+      "512-767",
+      "768-1023",
+      "1024-1279",
+      "8192-8447"
+    ]
+  }
+}

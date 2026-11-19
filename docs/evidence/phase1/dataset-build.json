@@ -1,0 +1,28 @@
+{
+  "version": "2026.11.19-5c051529",
+  "counts": {
+    "buildings": 94538,
+    "roads": 26359,
+    "railways": 260,
+    "waterways": 2220,
+    "water": 2975,
+    "landuse": 11944,
+    "pois": 2991,
+    "places": 101
+  },
+  "imagery": {
+    "href": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/31/U/ET/2025/4/S2C_T31UET_20250404T104824_L2A/TCI.tif",
+    "datetime": "2025-04-04T10:57:04.541000Z",
+    "cloud_cover": 0.038407
+  },
+  "dem": {
+    "min_m": -12.506489753723145,
+    "max_m": 29.403507232666016,
+    "size": [
+      337,
+      397
+    ]
+  },
+  "total_bytes": 54325302,
+  "files": 23
+}

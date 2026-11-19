@@ -5,6 +5,8 @@ environment = "production"
 bind = "0.0.0.0:8080"
 public_base_url = "https://app.solvor.example"
 
+secure_cookies = true
+
 [storage]
 object_store = "s3://solvor-production-assets"
 database_url_env = "SOLVOR_DATABASE_URL"
@@ -12,3 +14,9 @@ database_url_env = "SOLVOR_DATABASE_URL"
 [desktop]
 update_checks = true
 telemetry = false
+
+[data]
+dataset_dir = "/srv/solvor/datasets/current"
+
+[web]
+static_dir = "/srv/solvor/web"

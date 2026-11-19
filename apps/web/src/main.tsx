@@ -1,23 +1,232 @@
-import { type Transport, Workspace } from "@solvor/workspace-ui";
+import type { DataSetCatalog, PublicMap } from "@solvor/contracts";
+import {
+  ConflictError,
+  ProjectPicker,
+  PublicViewer,
+  type StoredProject,
+  type Transport,
+  ViewerMessage,
+  Workspace,
+  useAsync,
+} from "@solvor/workspace-ui";
 import "@solvor/workspace-ui/styles.css";
-import { StrictMode } from "react";
+import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 
-/** Hosted transport (Phase 0 placeholder): resources come from the API origin. */
-const apiBase = import.meta.env.VITE_SOLVOR_API_BASE as string;
-const transport: Transport = {
-  kind: "hosted",
-  offline: false,
-  resourceUrl: (path) => `${apiBase}/v1/resources/${path}`,
-  sampleMemory: async () => null,
-  hostStats: async () => null,
-  report: async () => undefined,
-};
+class HttpError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(`/api/v1${path}`, {
+    method,
+    credentials: "same-origin",
+    headers: { ...(body !== undefined ? { "Content-Type": "application/json" } : {}), ...(method !== "GET" ? { "X-Solvor-Request": "1" } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (res.status === 204) return undefined as T;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 409 && path.startsWith("/projects/") && method === "PUT") throw new ConflictError(data.message);
+    throw new HttpError(res.status, data.message ?? res.statusText);
+  }
+  return data as T;
+}
+
+/** Hosted transport: same-origin API with session cookie; data from the versioned /data path. */
+function hostedTransport(catalog: DataSetCatalog): Transport {
+  const dataBase = `${window.location.origin}/data/${catalog.id}/${catalog.version}`;
+  return {
+    kind: "hosted",
+    offline: false,
+    capabilities: { publish: true, snapshot: false, accounts: true },
+    resourceUrl: (p) => `${dataBase}/${p}`,
+    catalog: async () => catalog,
+    listProjects: () => api("GET", "/projects"),
+    createProject: (document) => api("POST", "/projects", { document }),
+    openProject: (id) => api("GET", `/projects/${id}`),
+    saveProject: async (id, document, baseRevision) => (await api<{ revision: number }>("PUT", `/projects/${id}`, { baseRevision, document })).revision,
+    deleteProject: (id) => api("DELETE", `/projects/${id}`),
+    queryFeatures: (q) => api("POST", "/query", q),
+    getFeatures: async (datasetLogicalId, ids) => (await api<{ features: never[] }>("POST", "/features", { datasetLogicalId, ids })).features,
+    sampleElevation: async (points) => (await api<{ samples: Array<{ elevationM: number | null }> }>("POST", "/elevation", { points })).samples.map((s) => s.elevationM),
+    publish: (projectId, revision, title) => api("POST", `/projects/${projectId}/publications`, { revision, consent: true, title }),
+    listPublications: (projectId) => api("GET", `/projects/${projectId}/publications`),
+    unpublish: (token) => api("DELETE", `/publications/${token}`),
+    sampleMemory: async () => null,
+    hostStats: async () => null,
+    report: async () => undefined,
+  };
+}
+
+function navigate(path: string) {
+  window.history.pushState(null, "", path);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+function usePath(): string {
+  const [path, setPath] = useState(window.location.pathname);
+  useEffect(() => {
+    const on = () => setPath(window.location.pathname);
+    window.addEventListener("popstate", on);
+    return () => window.removeEventListener("popstate", on);
+  }, []);
+  return path;
+}
+
+function SignIn({ onDone }: { onDone: (email: string) => void }) {
+  const [mode, setMode] = useState<"signin" | "register">("signin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <main className="picker">
+      <form
+        className="picker-card auth-form"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setError(null);
+          try {
+            const u = await api<{ email: string }>("POST", mode === "signin" ? "/auth/login" : "/auth/register", { email, password });
+            onDone(u.email);
+          } catch (err) {
+            setError(err instanceof Error ? err.message : String(err));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <h1>{mode === "signin" ? "Sign in to Solvor GIS" : "Create your Solvor account"}</h1>
+        <label className="field">
+          Email
+          <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        <label className="field">
+          Password {mode === "register" && <span className="muted">(at least 10 characters)</span>}
+          <input type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} required minLength={mode === "register" ? 10 : 1} value={password} onChange={(e) => setPassword(e.target.value)} />
+        </label>
+        {error && <p className="warning" role="alert">{error}</p>}
+        <button type="submit" className="btn primary" disabled={busy}>
+          {mode === "signin" ? "Sign in" : "Create account"}
+        </button>
+        <button type="button" className="link-btn" onClick={() => setMode(mode === "signin" ? "register" : "signin")}>
+          {mode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}
+        </button>
+      </form>
+    </main>
+  );
+}
+
+function AccountBar({ email, onSignOut }: { email: string; onSignOut: () => void }) {
+  return (
+    <span className="account">
+      <span className="muted">{email}</span>{" "}
+      <button type="button" className="link-btn" onClick={onSignOut}>
+        Sign out
+      </button>
+    </span>
+  );
+}
+
+function PublicMapRoute({ token, catalog }: { token: string; catalog: DataSetCatalog }) {
+  const [state, setState] = useState<{ map?: PublicMap; gone?: boolean; missing?: boolean }>({});
+  useEffect(() => {
+    // Revalidate every load so an unpublished map stops rendering immediately for direct
+    // visitors; shared caches still honour the bounded 60 s lifetime.
+    fetch(`/api/v1/public/${token}`, { credentials: "omit", cache: "no-cache" })
+      .then(async (r) => (r.status === 410 ? setState({ gone: true }) : r.ok ? setState({ map: await r.json() }) : setState({ missing: true })))
+      .catch(() => setState({ missing: true }));
+  }, [token]);
+  const transport = useMemo(() => {
+    if (!state.map) return null;
+    const base = `${window.location.origin}/data/${state.map.dataSet.id}/${state.map.dataSet.version}`;
+    return { ...hostedTransport(catalog), resourceUrl: (p: string) => `${base}/${p}`, capabilities: { publish: false, snapshot: false, accounts: false } };
+  }, [state.map, catalog]);
+  if (state.gone) return <ViewerMessage title="Map no longer published" text="The owner has unpublished this map." />;
+  if (state.missing) return <ViewerMessage title="Map not found" text="Check the link and try again." />;
+  if (!state.map || !transport) return <ViewerMessage title="Loading map…" text="" />;
+  return <PublicViewer map={state.map} catalog={catalog} transport={transport} />;
+}
+
+function App() {
+  const path = usePath();
+  const catalog = useAsync<DataSetCatalog>(() => fetch("/api/v1/catalog").then((r) => r.json()), []);
+  const [me, setMe] = useState<{ email: string } | null | undefined>(undefined);
+  const [project, setProject] = useState<StoredProject | null>(null);
+  const [flush, setFlush] = useState<(() => Promise<void>) | null>(null);
+
+  useEffect(() => {
+    if (path.startsWith("/m/")) return;
+    api<{ email: string }>("GET", "/auth/me").then(setMe).catch(() => setMe(null));
+  }, [path]);
+
+  const transport = useMemo(() => (catalog.data ? hostedTransport(catalog.data) : null), [catalog.data]);
+  const projectId = path.startsWith("/p/") ? path.slice(3) : null;
+
+  useEffect(() => {
+    if (!transport || !me || !projectId) return;
+    if (project?.id === projectId) return;
+    transport.openProject(projectId).then(setProject).catch(() => navigate("/"));
+  }, [transport, me, projectId, project?.id]);
+
+  useEffect(() => {
+    const before = () => void flush?.();
+    window.addEventListener("pagehide", before);
+    return () => window.removeEventListener("pagehide", before);
+  }, [flush]);
+
+  if (catalog.error) return <ViewerMessage title="Service unavailable" text={catalog.error} />;
+  if (!catalog.data || !transport) return <ViewerMessage title="Loading…" text="" />;
+  if (path.startsWith("/m/")) return <PublicMapRoute token={path.slice(3)} catalog={catalog.data} />;
+  if (me === undefined) return <ViewerMessage title="Loading…" text="" />;
+  if (me === null) return <SignIn onDone={(email) => setMe({ email })} />;
+  const signOut = async () => {
+    await flush?.();
+    await api("POST", "/auth/logout");
+    setProject(null);
+    setMe(null);
+    navigate("/");
+  };
+  const bar = <AccountBar email={me.email} onSignOut={signOut} />;
+  if (projectId && project?.id === projectId) {
+    return (
+      <Workspace
+        key={project.id}
+        transport={transport}
+        catalog={catalog.data}
+        project={project}
+        topBarExtra={bar}
+        onExit={async () => {
+          await flush?.();
+          setProject(null);
+          navigate("/");
+        }}
+        registerFlush={(f) => setFlush(() => f)}
+      />
+    );
+  }
+  if (projectId) return <ViewerMessage title="Opening project…" text="" />;
+  return (
+    <ProjectPicker
+      transport={transport}
+      catalog={catalog.data}
+      header={bar}
+      onOpen={(p) => {
+        setProject(p);
+        navigate(`/p/${p.id}`);
+      }}
+    />
+  );
+}
 
 const rootEl = document.getElementById("root");
 if (!rootEl) throw new Error("missing #root element");
 createRoot(rootEl).render(
   <StrictMode>
-    <Workspace transport={transport} />
+    <App />
   </StrictMode>,
 );

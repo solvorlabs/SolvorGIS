@@ -8,14 +8,11 @@
  * 5. Binary transfer overhead over the solvor:// protocol.
  * Memory is sampled by the host over the whole process tree at each checkpoint.
  */
-import { Map as MlMap, addProtocol, getVersion, setWorkerUrl } from "maplibre-gl";
-import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import { Protocol } from "pmtiles";
+import { Map as MlMap, getVersion } from "maplibre-gl";
+import { ensureMapLibre } from "../maplibre";
 import type { ProofScenario, Transport } from "../transport";
 import { type FrameStats, installFetchRecorder, measureFrames, round, summarizeFetches } from "./metrics";
 import { buildingExtrusionLayer, proofStyle } from "./style";
-
-let protocolInstalled = false;
 
 function once<T>(map: MlMap, ev: "load" | "moveend"): Promise<T> {
   return new Promise((resolve) => map.once(ev, (e: unknown) => resolve(e as T)));
@@ -224,12 +221,7 @@ export async function runProof(t: Transport, s: ProofScenario, root: HTMLElement
   const memory: Record<string, unknown> = { atStart: await t.sampleMemory() };
   const traceSeconds = s.traceSeconds ?? 6;
 
-  if (!protocolInstalled) {
-    // MapLibre 6 loads its worker as a separate ES module; bundlers must emit it and pass its URL.
-    setWorkerUrl(maplibreWorkerUrl);
-    addProtocol("pmtiles", new Protocol().tile);
-    protocolInstalled = true;
-  }
+  ensureMapLibre();
   const env = environment();
   const worker = await workerRoundTrip();
 

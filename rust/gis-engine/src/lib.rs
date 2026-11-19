@@ -5,6 +5,9 @@
 //! format, verifies georeferenced raster round-trips and checks offline CRS grids.
 //! Native handles stay inside this crate; callers receive serializable reports.
 
+pub mod dataset;
+pub mod elevation;
+pub mod query;
 pub mod selftest;
 
 /// Versions of the linked native libraries.

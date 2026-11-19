@@ -1,13 +1,80 @@
 /**
  * Transport boundary between the shared workspace UI and its host.
- * Desktop uses typed Tauri commands and the `solvor://` protocol; hosted web uses the API.
- * Forced offline is enforced here: a network-capable adapter is never constructed.
+ * Desktop: typed Tauri commands + the `solvor://` protocol. Hosted: the web API.
+ * Forced offline is enforced here: an offline transport never constructs network URLs.
  */
+import type { DataSetCatalog, FeatureQuery, ProjectDocument } from "@solvor/contracts";
+
+export interface StoredProject {
+  id: string;
+  revision: number;
+  document: ProjectDocument;
+  recoveredFromRevision?: number | null;
+  migratedFrom?: number[];
+}
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  revision: number;
+  updatedAt: string;
+}
+
+export interface QueryResult {
+  datasetLogicalId: string;
+  ids: number[];
+  truncated: boolean;
+  candidates: number;
+  millis: number;
+}
+
+export interface FeatureRecord {
+  id: number;
+  properties: Record<string, string | number | boolean | null>;
+  bbox: [number, number, number, number] | null;
+}
+
+export interface Publication {
+  token: string;
+  path: string;
+  url: string;
+  revision: number;
+  title?: string;
+  createdAt?: string;
+  revokedAt?: string | null;
+  excludedLayers?: string[];
+}
+
+/** Raised by `saveProject` when the base revision is stale. */
+export class ConflictError extends Error {
+  constructor(message = "This project was changed elsewhere.") {
+    super(message);
+    this.name = "ConflictError";
+  }
+}
+
 export interface Transport {
   readonly kind: "local" | "hosted";
   readonly offline: boolean;
-  /** URL of a host resource such as `pack/<id>`, `tiles/<layer>/{z}/{x}/{y}.png` or `bench/<n>`. */
+  readonly capabilities: { publish: boolean; snapshot: boolean; accounts: boolean };
+  /** URL of a data set file (`osm-delft.pmtiles`, `glyphs/{fontstack}/{range}.pbf`, …) or host resource. */
   resourceUrl(path: string): string;
+  catalog(): Promise<DataSetCatalog>;
+  listProjects(): Promise<ProjectSummary[]>;
+  createProject(document: ProjectDocument): Promise<StoredProject>;
+  openProject(id: string): Promise<StoredProject>;
+  /** Transactional save; resolves to the new revision or rejects with ConflictError. */
+  saveProject(id: string, document: ProjectDocument, baseRevision: number): Promise<number>;
+  deleteProject(id: string): Promise<void>;
+  queryFeatures(q: FeatureQuery): Promise<QueryResult>;
+  getFeatures(datasetLogicalId: string, ids: number[]): Promise<FeatureRecord[]>;
+  sampleElevation(points: [number, number][]): Promise<Array<number | null>>;
+  publish?(projectId: string, revision: number, title: string): Promise<Publication>;
+  listPublications?(projectId: string): Promise<Publication[]>;
+  unpublish?(token: string): Promise<void>;
+  /** Desktop: save a ready-to-publish snapshot for publishing when back online. */
+  saveSnapshot?(projectId: string): Promise<string>;
+  // Phase 0 proof hooks (desktop only)
   sampleMemory(): Promise<unknown>;
   hostStats(): Promise<unknown>;
   report(report: unknown): Promise<void>;

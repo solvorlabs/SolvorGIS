@@ -13,6 +13,11 @@ serde.workspace = true
 serde_json.workspace = true
 gdal.workspace = true
 gdal-sys.workspace = true
+sha2.workspace = true
+hex.workspace = true
+base64 = "0.22"
+ed25519-dalek = "2"
+solvor-contracts = { path = "../contracts" }
 
 [[bin]]
 name = "solvor-gis-selftest"

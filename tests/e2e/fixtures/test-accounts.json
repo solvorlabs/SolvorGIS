@@ -1,0 +1,9 @@
+{
+  "note": "Local development test accounts only (localhost dev server, throwaway).",
+  "accounts": [
+    {
+      "email": "smoke@solvor.test",
+      "password": "smoke-l3xXYGvplChYneCn"
+    }
+  ]
+}

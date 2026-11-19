@@ -1,7 +1,8 @@
 # Decision records
 
 Each record states the decision, the evidence behind it (benchmark or delivery reason) and
-what would make us revisit it. Measurements are in [`docs/evidence/phase0`](../evidence/phase0/README.md).
+what would make us revisit it. Measurements are in [`docs/evidence/phase0`](../evidence/phase0/README.md)
+and [`docs/evidence/phase1`](../evidence/phase1/README.md).
 
 | # | Decision | Status |
 | --- | --- | --- |
@@ -15,3 +16,7 @@ what would make us revisit it. Measurements are in [`docs/evidence/phase0`](../e
 | [0008](0008-desktop-shell.md) | Tauri 2 + system webview; native raster tile path; offline enforcement; signing | Accepted for Windows; Linux/macOS pending |
 | [0009](0009-platform-matrix-and-budgets.md) | Target OS matrix, floors and budget ratification | Partially ratified |
 | [0010](0010-offline-packs.md) | Download pack model and source delivery paths | Accepted (design + measured sources) |
+| [0011](0011-public-data-pipeline.md) | Minimal public data pipeline; one immutable, signed data set per region; stable feature IDs | Accepted (Windows measured) |
+| [0012](0012-hosted-projects-and-publishing.md) | Hosted API on PostGIS; cookie sessions; consent-based publishing of committed revisions; unpublish | Accepted |
+| [0013](0013-workspace-state-and-selection.md) | Shared workspace and transports; project file v2 and migrations; render hit-test vs exact selection | Accepted |
+| [0014](0014-responsive-and-keyboard.md) | Responsive layouts and keyboard access | Accepted; navigation test pending |

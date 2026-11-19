@@ -5,6 +5,9 @@
 //! copies, digest-addressed assets, job scratch). Scratch disposal rules are
 //! documented in docs/decisions/0007-scratch-and-recovery.md.
 
+pub mod local;
+pub mod migrate;
+
 use std::path::{Path, PathBuf};
 
 use sha2::{Digest, Sha256};

@@ -42,6 +42,7 @@ pypdf = "*"
 
 [pypi-dependencies]
 overturemaps = "==2.1.1"
+pmtiles = "==3.8.1"
 
 [feature.hydrology.dependencies]
 grass = "8.5.*"
@@ -114,3 +115,15 @@ description = "Run the Phase 0 proof benchmarks and write results to docs/eviden
 [tasks.package-desktop]
 cmd = "python scripts/solvor.py package-desktop"
 description = "Build and test-sign the desktop installer for the current OS"
+
+[tasks.dataset]
+cmd = "python scripts/solvor.py dataset"
+description = "Build the signed Phase 1 public data set from pinned upstream inputs"
+
+[tasks.dev-api]
+cmd = "python scripts/solvor.py dev-api"
+description = "Start PostGIS (docker compose) and the hosted API on 127.0.0.1:8787"
+
+[tasks.exit-gate]
+cmd = "python scripts/solvor.py exit-gate"
+description = "Phase 1 exit gate: hosted web and offline desktop end-to-end tests plus parity"

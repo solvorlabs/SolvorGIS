@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "solvor-delft",
+  "version": "2026.11.19-abcdef12",
+  "createdAt": "2026-11-19T12:00:00Z",
+  "region": {
+    "name": "Delft",
+    "bbox": [
+      4.3,
+      51.96,
+      4.42,
+      52.05
+    ],
+    "center": [
+      4.3571,
+      52.0116
+    ],
+    "zoom": 13
+  },
+  "sources": {
+    "osm": {
+      "path": "osm-delft.pmtiles",
+      "type": "vector",
+      "minzoom": 8,
+      "maxzoom": 14,
+      "attribution": "\u00a9 OpenStreetMap contributors"
+    }
+  },
+  "glyphs": "glyphs/{fontstack}/{range}.pbf",
+  "sprite": "sprites/solvor",
+  "basemaps": [
+    {
+      "id": "street",
+      "title": "Street",
+      "description": "OpenStreetMap streets"
+    }
+  ],
+  "datasets": [
+    {
+      "logicalId": "osm.buildings",
+      "revisionId": "osm-zh-261118",
+      "title": "Buildings",
+      "provider": "OpenStreetMap",
+      "kind": "vector",
+      "geometryType": "polygon",
+      "description": "Building footprints",
+      "licence": "ODbL-1.0",
+      "attribution": "\u00a9 OpenStreetMap contributors",
+      "bounds": [
+        4.3,
+        51.96,
+        4.42,
+        52.05
+      ],
+      "timestamp": "2026-11-18",
+      "crs": "EPSG:4326",
+      "bytes": 1000,
+      "featureCount": 10,
+      "tiles": {
+        "source": "osm",
+        "sourceLayer": "buildings"
+      },
+      "features": {
+        "path": "features/osm-delft.gpkg",
+        "layer": "buildings"
+      },
+      "attributes": [
+        {
+          "name": "name",
+          "type": "string"
+        }
+      ],
+      "titleAttribute": "name",
+      "defaultStyle": {
+        "color": "#d9cdbd"
+      }
+    }
+  ],
+  "files": [
+    {
+      "path": "osm-delft.pmtiles",
+      "bytes": 1000,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}

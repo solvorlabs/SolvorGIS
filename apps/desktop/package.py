@@ -6,7 +6,9 @@ Windows (Phase 0): NSIS per-user installer with the native GDAL/PROJ core bundle
 to the executable, Authenticode test signature on the app binary and the installer, then a
 silent install into a temporary directory and the online + offline shell proofs run from the
 *installed* binary with a PATH that contains only Windows system directories.
-Writes docs/evidence/phase0/installer.json.
+Phase 1: the signed public data set is bundled as a resource, and the Phase 1 offline workflow
+(tests/e2e/desktop.spec.ts, two sessions) runs against the installed app.
+Writes docs/evidence/phase0/installer.json and docs/evidence/phase1/installed-desktop.json.
 """
 
 from __future__ import annotations
@@ -31,6 +33,12 @@ TAURI = ROOT / "apps" / "desktop" / "src-tauri"
 NATIVE = TAURI / "native"
 KEYS = BUILD_ROOT / "keys"
 EVIDENCE = ROOT / "docs" / "evidence" / "phase0" / "installer.json"
+PHASE1_EVIDENCE = ROOT / "docs" / "evidence" / "phase1" / "installed-desktop.json"
+
+
+def dataset_root() -> Path:
+    p = ROOT / ".build" / "datasets" / "solvor-delft"
+    return p / (p / "current").read_text().strip()
 
 
 def ensure_test_certificate(env: dict) -> Path:
@@ -62,6 +70,12 @@ def config_override() -> Path:
             rel = p.relative_to(NATIVE).as_posix()
             resources[p.as_posix()] = rel if p.suffix.lower() == ".dll" else f"native/{rel}"
     resources[(NATIVE / "bundle-manifest.json").as_posix()] = "native/bundle-manifest.json"
+    # Phase 1: the signed public data set ships in the installer (data/<id>/<version>/…), so the
+    # first launch works offline. `workspace::find_dataset` looks for it under the resource dir.
+    ds = dataset_root()
+    for p in sorted(ds.rglob("*")):
+        if p.is_file():
+            resources[p.as_posix()] = f"data/{ds.parent.name}/{ds.name}/{p.relative_to(ds).as_posix()}"
     cfg = {"bundle": {"resources": resources, "windows": {"signCommand": {
         "cmd": sys.executable, "args": [str(ROOT / "apps" / "desktop" / "sign_windows.py"), "%1"]}}}}
     out = BUILD_ROOT / "tauri-package-override.json"
@@ -136,6 +150,7 @@ def main() -> int:
             "files": len([f for f in install_dir.rglob('*') if f.is_file()]),
             "gdal_dll_next_to_exe": (install_dir / "gdal.dll").exists(),
             "proj_db_bundled": (install_dir / "native" / "share" / "proj" / "proj.db").exists(),
+            "dataset_bundled": (install_dir / "data" / dataset_root().parent.name / dataset_root().name / "catalog.json").exists(),
             "exe_signature": signature(exe),
         }
         inputs = shell_proof.write_inputs()
@@ -150,6 +165,18 @@ def main() -> int:
                                                    "startup_ms_process_to_first_idle", "networkBlockCanary",
                                                    "memory_private_mib_after2dLoad", "memory_private_mib_after3d")}
                         for m, r in results.items()}}
+        # Phase 1 offline workflow from the installed app: bundled data set only (cwd = install dir,
+        # so the development fallback cannot find the repository build), network blocked.
+        sys.path.insert(0, str(ROOT / "tests" / "phase1"))
+        import exit_gate  # noqa: E402
+
+        wf = exit_gate.run_offline_workflow(exe, clean, env, dataset_root(), cwd=install_dir)
+        phase1 = {"generated": evidence["generated"], "installer": evidence["installer"]["file"],
+                  "dataset": f"{dataset_root().parent.name}/{dataset_root().name}",
+                  "dataset_bundled": evidence["install"]["dataset_bundled"],
+                  "env": "installed app; PATH = Windows system directories only; network blocked; fresh workspace", **wf}
+        write_json(PHASE1_EVIDENCE, phase1)
+        evidence["phase1_offline_workflow_passed"] = wf["passed"]
         uninstaller = install_dir / "uninstall.exe"
         present = uninstaller.exists()
         code = None
@@ -168,6 +195,7 @@ def main() -> int:
     if "installed_app_proofs" in evidence:
         ok = ok and all(r["passed"] == r["runs"] for r in evidence["installed_app_proofs"]["results"].values())
         ok = ok and evidence["uninstall"]["residual_files"] == 0
+        ok = ok and evidence["install"]["dataset_bundled"] and evidence["phase1_offline_workflow_passed"]
     evidence["passed"] = ok
     write_json(EVIDENCE, evidence)
     print(json.dumps(evidence, indent=1)[:5000])

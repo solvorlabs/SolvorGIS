@@ -1,0 +1,181 @@
+//! Published public data sets: signature + digest verification and logical-ID resolution.
+//! Desktop and hosted adapters resolve datasets through this one type.
+
+use std::{
+    collections::HashMap,
+    io::Read,
+    path::{Component, Path, PathBuf},
+};
+
+use anyhow::{Context, Result, anyhow, bail};
+use base64::Engine;
+use serde::Serialize;
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+
+/// Trusted data set signing key (pipelines/public-data/dataset-signing-key.pub).
+pub const TRUSTED_KEY: &str = include_str!("../../../pipelines/public-data/dataset-signing-key.pub");
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VerifyReport {
+    pub signature_ok: bool,
+    pub files_checked: usize,
+    pub bytes_checked: u64,
+    pub millis: f64,
+}
+
+#[derive(Debug, Clone)]
+pub struct DataSet {
+    pub root: PathBuf,
+    pub catalog: Value,
+    files: HashMap<String, (u64, String)>,
+}
+
+pub enum Resolved {
+    Features { gpkg: PathBuf, layer: String },
+    Elevation { raster: PathBuf },
+}
+
+fn canonical(catalog: &Value) -> Vec<u8> {
+    let mut body = catalog.clone();
+    body.as_object_mut().map(|o| o.remove("signature"));
+    // serde_json maps are sorted (no preserve_order), matching json.dumps(sort_keys=True).
+    let s = serde_json::to_string(&body).expect("serializable");
+    s.into_bytes()
+}
+
+impl DataSet {
+    /// Open a data set directory (containing catalog.json). Verifies the Ed25519 signature
+    /// against `TRUSTED_KEY`; with `verify_files` also checks every file's size and SHA-256.
+    pub fn open(root: impl Into<PathBuf>, verify_files: bool) -> Result<(Self, VerifyReport)> {
+        let t0 = std::time::Instant::now();
+        let root = root.into();
+        let text = std::fs::read_to_string(root.join("catalog.json")).context("read catalog.json")?;
+        let catalog: Value = serde_json::from_str(&text)?;
+        let errors = solvor_contracts::validate("catalog.schema.json", &catalog);
+        if !errors.is_empty() {
+            bail!("catalog.json is invalid: {}", errors.join("; "));
+        }
+        verify_signature(&catalog)?;
+        let mut files = HashMap::new();
+        for f in catalog["files"].as_array().into_iter().flatten() {
+            let path = f["path"].as_str().unwrap_or_default().to_string();
+            files.insert(
+                path,
+                (f["bytes"].as_u64().unwrap_or(0), f["sha256"].as_str().unwrap_or("").to_string()),
+            );
+        }
+        let mut bytes = 0;
+        if verify_files {
+            for (path, (len, sha)) in &files {
+                let full = root.join(path);
+                let meta = std::fs::metadata(&full).with_context(|| format!("missing data file {path}"))?;
+                if meta.len() != *len || &sha256(&full)? != sha {
+                    bail!("data file {path} failed verification");
+                }
+                bytes += len;
+            }
+        }
+        let report = VerifyReport {
+            signature_ok: true,
+            files_checked: if verify_files { files.len() } else { 0 },
+            bytes_checked: bytes,
+            millis: t0.elapsed().as_secs_f64() * 1000.0,
+        };
+        Ok((Self { root, catalog, files }, report))
+    }
+
+    pub fn id(&self) -> &str {
+        self.catalog["id"].as_str().unwrap_or_default()
+    }
+
+    pub fn version(&self) -> &str {
+        self.catalog["version"].as_str().unwrap_or_default()
+    }
+
+    /// Resolve a relative path *listed in the catalog* to a file under the root.
+    /// Anything not listed (or attempting traversal) is refused.
+    pub fn file(&self, rel: &str) -> Option<(PathBuf, u64, &str)> {
+        let rel = rel.trim_start_matches('/');
+        if Path::new(rel).components().any(|c| !matches!(c, Component::Normal(_))) {
+            return None;
+        }
+        let (len, sha) = self.files.get(rel)?;
+        Some((self.root.join(rel), *len, sha))
+    }
+
+    pub fn dataset(&self, logical_id: &str) -> Option<&Value> {
+        self.catalog["datasets"].as_array()?.iter().find(|d| d["logicalId"] == logical_id)
+    }
+
+    pub fn resolve(&self, logical_id: &str) -> Result<Resolved> {
+        let d = self.dataset(logical_id).ok_or_else(|| anyhow!("unknown dataset {logical_id}"))?;
+        if let Some(f) = d.get("features") {
+            let rel = f["path"].as_str().unwrap_or_default();
+            let (path, ..) = self.file(rel).ok_or_else(|| anyhow!("feature store {rel} not in catalog"))?;
+            return Ok(Resolved::Features {
+                gpkg: path,
+                layer: f["layer"].as_str().unwrap_or_default().into(),
+            });
+        }
+        if let Some(r) = d.get("raster") {
+            let rel = r["path"].as_str().unwrap_or_default();
+            let (path, ..) = self.file(rel).ok_or_else(|| anyhow!("raster {rel} not in catalog"))?;
+            return Ok(Resolved::Elevation { raster: path });
+        }
+        bail!("dataset {logical_id} is not queryable")
+    }
+
+    /// First elevation dataset in the catalog.
+    pub fn elevation_raster(&self) -> Option<PathBuf> {
+        let d = self.catalog["datasets"].as_array()?.iter().find(|d| d["kind"] == "elevation")?;
+        match self.resolve(d["logicalId"].as_str()?).ok()? {
+            Resolved::Elevation { raster } => Some(raster),
+            _ => None,
+        }
+    }
+
+    pub fn is_public_dataset(&self, logical_id: &str) -> bool {
+        self.dataset(logical_id).is_some()
+    }
+}
+
+pub fn verify_signature(catalog: &Value) -> Result<()> {
+    let sig = catalog.get("signature").ok_or_else(|| anyhow!("catalog is not signed"))?;
+    let trusted = TRUSTED_KEY.trim();
+    if sig["publicKey"].as_str() != Some(trusted) {
+        bail!("catalog is not signed by the trusted data set key");
+    }
+    let b64 = base64::engine::general_purpose::STANDARD;
+    let key_bytes: [u8; 32] = b64.decode(trusted)?.try_into().map_err(|_| anyhow!("bad public key"))?;
+    let sig_bytes: [u8; 64] = b64
+        .decode(sig["value"].as_str().unwrap_or_default())?
+        .try_into()
+        .map_err(|_| anyhow!("bad signature length"))?;
+    let key = ed25519_dalek::VerifyingKey::from_bytes(&key_bytes)?;
+    key.verify_strict(&canonical(catalog), &ed25519_dalek::Signature::from_bytes(&sig_bytes))
+        .map_err(|_| anyhow!("catalog signature is INVALID"))
+}
+
+fn sha256(path: &Path) -> Result<String> {
+    let mut f = std::fs::File::open(path)?;
+    let mut h = Sha256::new();
+    let mut buf = vec![0u8; 1 << 20];
+    loop {
+        let n = f.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        h.update(&buf[..n]);
+    }
+    Ok(hex::encode(h.finalize()))
+}
+
+/// Locate the current data set build (`.build/datasets/<id>/<current>`), used by dev runs and tests.
+pub fn dev_dataset_root(repo_root: &Path, id: &str) -> Option<PathBuf> {
+    let base = repo_root.join(".build").join("datasets").join(id);
+    let v = std::fs::read_to_string(base.join("current")).ok()?;
+    let p = base.join(v.trim());
+    p.join("catalog.json").exists().then_some(p)
+}

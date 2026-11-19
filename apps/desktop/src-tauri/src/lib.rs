@@ -10,6 +10,7 @@
 mod memory;
 mod packs;
 mod tiles;
+mod workspace;
 
 use std::{
     path::PathBuf,
@@ -89,6 +90,7 @@ fn launch_config(state: tauri::State<'_, Arc<AppState>>) -> Value {
         "platform": std::env::consts::OS,
         "arch": std::env::consts::ARCH,
         "tileLayers": state.tiles.layer_ids(),
+        "forcedOffline": std::env::var_os("SOLVOR_FORCE_OFFLINE").is_some(),
         "packs": state.packs.ids(),
     })
 }
@@ -160,18 +162,48 @@ pub fn run() {
         Arc::new(AppState { started, started_unix_ms, launch, packs, tiles, counters: Counters::default() });
     let proto_state = state.clone();
 
+    let is_proof = state.launch.proof.is_some();
     tauri::Builder::default()
         .manage(state)
-        .register_asynchronous_uri_scheme_protocol("solvor", move |_ctx, request, responder| {
+        .register_asynchronous_uri_scheme_protocol("solvor", move |ctx, request, responder| {
             let st = proto_state.clone();
+            let ws =
+                ctx.app_handle().try_state::<Arc<workspace::LocalWorkspace>>().map(|s| s.inner().clone());
             tauri::async_runtime::spawn_blocking(move || {
-                responder.respond(handle(&st, &request));
+                responder.respond(handle(&st, ws.as_deref(), &request));
             });
         })
-        .invoke_handler(tauri::generate_handler![launch_config, sample_memory, rust_stats, proof_report])
-        .setup(|app| {
+        .invoke_handler(tauri::generate_handler![
+            launch_config,
+            sample_memory,
+            rust_stats,
+            proof_report,
+            workspace::catalog,
+            workspace::list_projects,
+            workspace::create_project,
+            workspace::open_project,
+            workspace::save_project,
+            workspace::delete_project,
+            workspace::query_features,
+            workspace::get_features,
+            workspace::sample_elevation,
+            workspace::save_snapshot,
+        ])
+        .setup(move |app| {
+            // Per-user workspace (projects, blobs, packs, cache, scratch) and the public data set.
+            let dir = match std::env::var_os("SOLVOR_WORKSPACE_DIR") {
+                Some(d) => PathBuf::from(d),
+                None => app.path().app_data_dir()?.join("workspace"),
+            };
+            let resource_dir = app.path().resource_dir().ok();
+            let ws = workspace::open(dir, workspace::find_dataset(resource_dir))
+                .map_err(|e| anyhow::anyhow!("{}", e.message))?;
+            if let Some(v) = &ws.verify {
+                eprintln!("data set verified: {} files, {:.0} ms", v.files_checked, v.millis);
+            }
+            app.manage(Arc::new(ws));
             if let Some(w) = app.get_webview_window("main") {
-                let _ = w.set_title("Solvor GIS — Phase 0 shell proof");
+                let _ = w.set_title(if is_proof { "Solvor GIS — shell proof" } else { "Solvor GIS" });
             }
             Ok(())
         })
@@ -179,7 +211,11 @@ pub fn run() {
         .expect("error while running Solvor desktop");
 }
 
-fn cors(builder: http::response::Builder) -> http::response::Builder {
+pub(crate) fn text(status: u16, msg: &str) -> http::Response<Vec<u8>> {
+    error(status, msg)
+}
+
+pub(crate) fn cors(builder: http::response::Builder) -> http::response::Builder {
     builder
         .header("Access-Control-Allow-Origin", "*")
         .header("Access-Control-Allow-Headers", "Range, If-Match, If-None-Match")
@@ -193,11 +229,22 @@ fn error(status: u16, msg: &str) -> http::Response<Vec<u8>> {
         .unwrap()
 }
 
-fn handle(st: &AppState, req: &http::Request<Vec<u8>>) -> http::Response<Vec<u8>> {
+fn handle(
+    st: &AppState,
+    ws: Option<&workspace::LocalWorkspace>,
+    req: &http::Request<Vec<u8>>,
+) -> http::Response<Vec<u8>> {
     if req.method() == http::Method::OPTIONS {
         return cors(http::Response::builder().status(204)).body(Vec::new()).unwrap();
     }
     let path = req.uri().path().trim_start_matches('/').to_string();
+    if let Some(rel) = path.strip_prefix("data/") {
+        let range = req.headers().get("range").and_then(|v| v.to_str().ok());
+        return match ws {
+            Some(ws) => workspace::serve_data(ws, rel, range),
+            None => error(503, "workspace not ready"),
+        };
+    }
     let mut parts = path.split('/');
     match parts.next() {
         Some("pack") => {

@@ -1,3 +1,11 @@
-export type { Transport, ProofScenario } from "./transport";
+export type { Transport, ProofScenario, StoredProject, ProjectSummary, QueryResult, FeatureRecord, Publication } from "./transport";
+export { ConflictError } from "./transport";
 export { runProof, type ProofReport } from "./proof/runner";
-export { Workspace } from "./Workspace";
+export { ProofWorkspace } from "./ProofWorkspace";
+export { Workspace, WorkspaceView, useAsync } from "./Workspace";
+export { ProjectPicker } from "./ProjectPicker";
+export { PublicViewer, ViewerMessage } from "./PublicViewer";
+export { createWorkspace, startAutosave } from "./store";
+export { compileStyle } from "./style";
+export * as geo from "./geo";
+export * as projectOps from "./project";

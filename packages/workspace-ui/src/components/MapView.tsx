@@ -1,0 +1,405 @@
+import { AttributionControl, Map as MlMap, type MapGeoJSONFeature, type MapMouseEvent, NavigationControl, ScaleControl } from "maplibre-gl";
+import { useEffect, useRef, useState } from "react";
+import { bearing, formatArea as formatAr, formatDistance as formatLen, type LngLat, lineLength, polygonArea } from "../geo";
+import { ensureMapLibre } from "../maplibre";
+import { circlePolygon, runSelection } from "../selection";
+import { type Workspace, useWs } from "../store";
+import { compileStyle, datasetOf } from "../style";
+import { FeaturePopup } from "./FeaturePopup";
+
+type DrawGeom = { type: "Point" | "LineString" | "Polygon"; coordinates: unknown };
+
+function fc(geoms: DrawGeom[]) {
+  return { type: "FeatureCollection" as const, features: geoms.map((g) => ({ type: "Feature" as const, properties: {}, geometry: g })) };
+}
+
+const round = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
+
+export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }) {
+  const container = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MlMap | null>(null);
+  const draw = useRef<{ pts: LngLat[]; boxStart: LngLat | null; free: boolean }>({ pts: [], boxStart: null, free: false });
+  const [, tick] = useState(0);
+  const doc = useWs(ws, (s) => s.doc);
+  const catalog = useWs(ws, (s) => s.catalog);
+  const selection = useWs(ws, (s) => s.selection);
+  const measure = useWs(ws, (s) => s.measure);
+  const mode = useWs(ws, (s) => s.mode);
+  const popup = useWs(ws, (s) => s.popup);
+  const units = doc.coordinatePreferences?.distanceUnits ?? "metric";
+
+  // --- create the map once -------------------------------------------------
+  useEffect(() => {
+    ensureMapLibre();
+    const s = ws.getState();
+    const compiled = compileStyle(s.catalog, s.doc, s.transport);
+    const v = s.doc.views[0];
+    const map = new MlMap({
+      container: container.current as HTMLDivElement,
+      style: compiled.style,
+      center: [v?.center[0] ?? 0, v?.center[1] ?? 0],
+      zoom: v?.zoom ?? 12,
+      bearing: v?.bearing ?? 0,
+      pitch: v?.pitch ?? 0,
+      attributionControl: false,
+      boxZoom: false,
+      maxPitch: 0,
+      dragRotate: true,
+      keyboard: true,
+    });
+    ws.setState({ styleLayers: compiled.layers, missingDatasets: compiled.missingDatasets });
+    mapRef.current = map;
+    map.addControl(new NavigationControl({ showCompass: true, visualizePitch: false }), "top-right");
+    map.addControl(new ScaleControl({ unit: units, maxWidth: 140 }), "bottom-left");
+    map.addControl(new AttributionControl({ compact: true }), "bottom-right");
+    map.getCanvas().setAttribute("aria-label", `${label}. Use arrow keys to pan, plus and minus to zoom.`);
+    map.getCanvas().setAttribute("role", "application");
+
+    const queryableIds = () => ws.getState().styleLayers.flatMap((l) => l.queryableIds).filter((id) => map.getLayer(id));
+    const infoForStyleLayer = (id: string) => ws.getState().styleLayers.find((l) => l.styleLayerIds.includes(id));
+
+    const renderedFeatures = (features: MapGeoJSONFeature[]) => {
+      const out: Array<{ datasetLogicalId: string; layerName: string; id: number; properties: Record<string, unknown> }> = [];
+      const seen = new Set<string>();
+      for (const f of features) {
+        const info = infoForStyleLayer(f.layer.id);
+        if (!info || f.id === undefined) continue;
+        const key = `${info.datasetLogicalId}:${f.id}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const name = datasetOf(ws.getState().catalog, info.datasetLogicalId)?.title ?? info.datasetLogicalId;
+        out.push({ datasetLogicalId: info.datasetLogicalId, layerName: name, id: Number(f.id), properties: f.properties ?? {} });
+      }
+      return out;
+    };
+
+    ws.setState({
+      mapApi: {
+        flyTo: (center, zoom, b) => map.easeTo({ center, zoom: zoom ?? map.getZoom(), bearing: b ?? map.getBearing(), duration: 600 }),
+        fitBounds: (b) => map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40, duration: 600, maxZoom: 18 }),
+        renderedFeatures: () => renderedFeatures(map.queryRenderedFeatures({ layers: queryableIds() })),
+        resetNorth: () => map.resetNorth(),
+      },
+    });
+
+    const setDraw = (geoms: DrawGeom[]) => {
+      const src = map.getSource("draw") as { setData?: (d: unknown) => void } | undefined;
+      src?.setData?.(fc(geoms));
+    };
+
+    map.on("load", () => ws.setState({ mapReady: true }));
+    // Test/automation hooks: readiness flag and the map handle on the container element.
+    (container.current as HTMLDivElement & { __map?: MlMap }).__map = map;
+    map.on("idle", () => container.current?.setAttribute("data-idle", "1"));
+    map.on("movestart", () => container.current?.setAttribute("data-idle", "0"));
+    map.on("dataloading", () => container.current?.setAttribute("data-idle", "0"));
+    map.on("move", () => {
+      ws.setState({ zoom: map.getZoom(), bearing: map.getBearing() });
+      tick((t) => t + 1);
+    });
+    map.on("moveend", () => {
+      const c = map.getCenter();
+      const next = { id: "main", center: [round(c.lng, 6), round(c.lat, 6)], zoom: round(map.getZoom(), 2), bearing: round(map.getBearing(), 1), pitch: 0 };
+      const cur = ws.getState().doc.views[0];
+      if (cur && cur.center[0] === next.center[0] && cur.center[1] === next.center[1] && cur.zoom === next.zoom && (cur.bearing ?? 0) === next.bearing) return;
+      if (ws.getState().readOnly) return;
+      ws.getState().update((d) => ({ ...d, views: [next, ...d.views.slice(1)] as unknown as typeof d.views }));
+    });
+    let raf = 0;
+    map.on("mousemove", (e) => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        ws.setState({ cursor: [e.lngLat.lng, e.lngLat.lat] });
+        const st = ws.getState();
+        if (st.mode === "inspect") {
+          const hit = map.queryRenderedFeatures([[e.point.x - 3, e.point.y - 3], [e.point.x + 3, e.point.y + 3]], { layers: queryableIds() });
+          map.getCanvas().style.cursor = hit.length ? "pointer" : "";
+        } else {
+          map.getCanvas().style.cursor = "crosshair";
+        }
+      });
+      const st = ws.getState();
+      const d = draw.current;
+      const p: LngLat = [e.lngLat.lng, e.lngLat.lat];
+      if (st.mode === "select-box" && d.boxStart) {
+        const [x0, y0] = d.boxStart;
+        setDraw([{ type: "Polygon", coordinates: [[[x0, y0], [p[0], y0], p, [x0, p[1]], [x0, y0]]] }]);
+      } else if (st.mode === "select-freehand" && d.free) {
+        const last = d.pts.at(-1);
+        const lp = last ? map.project(last) : null;
+        if (!lp || Math.hypot(lp.x - e.point.x, lp.y - e.point.y) > 4) d.pts.push(p);
+        setDraw([{ type: "LineString", coordinates: d.pts }]);
+      } else if ((st.mode === "select-polygon" || st.mode.startsWith("measure-")) && d.pts.length && !st.measure.done) {
+        const pts = [...d.pts, p];
+        setDraw([{ type: st.mode === "measure-area" || st.mode === "select-polygon" ? "Polygon" : "LineString", coordinates: st.mode === "measure-area" || st.mode === "select-polygon" ? [[...pts, pts[0] as LngLat]] : pts }, ...pts.map((q) => ({ type: "Point" as const, coordinates: q }))]);
+      }
+    });
+
+    map.on("mousedown", (e: MapMouseEvent) => {
+      const st = ws.getState();
+      if (st.readOnly && st.mode !== "inspect") return;
+      if (st.mode === "select-box" || (st.mode === "inspect" && e.originalEvent.shiftKey && !st.readOnly)) {
+        if (st.mode !== "select-box") ws.setState({ mode: "select-box" });
+        draw.current.boxStart = [e.lngLat.lng, e.lngLat.lat];
+        map.dragPan.disable();
+      } else if (st.mode === "select-freehand") {
+        draw.current = { pts: [[e.lngLat.lng, e.lngLat.lat]], boxStart: null, free: true };
+        map.dragPan.disable();
+      }
+    });
+
+    map.on("mouseup", (e: MapMouseEvent) => {
+      const st = ws.getState();
+      const d = draw.current;
+      if (st.mode === "select-box" && d.boxStart) {
+        const [x0, y0] = d.boxStart;
+        const [x1, y1] = [e.lngLat.lng, e.lngLat.lat];
+        d.boxStart = null;
+        if (st.mode !== "select-box") map.dragPan.enable();
+        if (Math.abs(x1 - x0) < 1e-7 || Math.abs(y1 - y0) < 1e-7) return setDraw([]);
+        const ring = [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
+        const a = map.project([x0, y0]);
+        const b = map.project([x1, y1]);
+        const pre = groupPre(map.queryRenderedFeatures([[Math.min(a.x, b.x), Math.min(a.y, b.y)], [Math.max(a.x, b.x), Math.max(a.y, b.y)]], { layers: queryableIds() }));
+        void runSelection(ws, { type: "Polygon", coordinates: [ring] }, "box", pre).then(() => setDraw([]));
+      } else if (st.mode === "select-freehand" && d.free) {
+        d.free = false;
+        if (d.pts.length < 3) return setDraw([]);
+        const ring = [...d.pts, d.pts[0] as LngLat];
+        void runSelection(ws, { type: "Polygon", coordinates: [ring] }, "freehand").then(() => setDraw([]));
+        d.pts = [];
+      }
+    });
+
+    const groupPre = (features: MapGeoJSONFeature[]) => {
+      const pre: Record<string, number[]> = {};
+      for (const f of renderedFeatures(features)) (pre[f.datasetLogicalId] ??= []).push(f.id);
+      return pre;
+    };
+
+    map.on("click", async (e: MapMouseEvent) => {
+      const st = ws.getState();
+      const p: LngLat = [e.lngLat.lng, e.lngLat.lat];
+      const d = draw.current;
+      switch (st.mode) {
+        case "inspect": {
+          const hits = renderedFeatures(map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], { layers: queryableIds() }));
+          const top = hits[0];
+          if (!top) {
+            ws.setState({ popup: null, selection: null });
+            return;
+          }
+          ws.setState({
+            popup: { lngLat: p, ...top },
+            selection: { byDataset: { [top.datasetLogicalId]: [top.id] }, method: "click", truncated: false, pending: false },
+          });
+          st.announce(`${top.layerName}: ${String(top.properties.name ?? `feature ${top.id}`)} selected.`);
+          if (st.doc.firstUseTask === "inspect-building" && top.datasetLogicalId === "osm.buildings" && !st.readOnly) {
+            st.update((doc) => ({ ...doc, firstUseTask: "done" }));
+          }
+          return;
+        }
+        case "select-polygon":
+        case "measure-distance":
+        case "measure-area":
+          if (st.measure.done) d.pts = [];
+          d.pts.push(p);
+          ws.setState({ measure: { points: [...d.pts], done: false } });
+          return;
+        case "measure-bearing":
+          if (st.measure.done || d.pts.length >= 2) d.pts = [];
+          d.pts.push(p);
+          ws.setState({ measure: { points: [...d.pts], done: d.pts.length === 2 } });
+          if (d.pts.length === 2) setDraw([{ type: "LineString", coordinates: d.pts }, ...d.pts.map((q) => ({ type: "Point" as const, coordinates: q }))]);
+          return;
+        case "select-proximity": {
+          setDraw([circlePolygon(p, st.proximityM), { type: "Point", coordinates: p }]);
+          await runSelection(ws, { type: "Point", coordinates: p }, "proximity");
+          return;
+        }
+        case "elevation": {
+          setDraw([{ type: "Point", coordinates: p }]);
+          ws.setState({ measure: { points: [p], done: true, elevations: undefined } });
+          try {
+            const [z] = await st.transport.sampleElevation([p]);
+            ws.setState({ measure: { points: [p], done: true, elevations: [z ?? null] } });
+            st.announce(z === null || z === undefined ? "No elevation data here." : `Elevation ${z.toFixed(1)} metres.`);
+          } catch (err) {
+            st.announce(`Elevation failed: ${String(err)}`);
+          }
+          return;
+        }
+        default:
+          return;
+      }
+    });
+
+    map.on("dblclick", (e) => {
+      const st = ws.getState();
+      if (st.mode === "select-polygon" || st.mode === "measure-distance" || st.mode === "measure-area") {
+        e.preventDefault();
+        finishDrawing();
+      }
+    });
+
+    const finishDrawing = () => {
+      const st = ws.getState();
+      const d = draw.current;
+      // dblclick also fires two clicks: drop the duplicate final vertex.
+      const pts = d.pts.filter((q, i, a) => i === 0 || q[0] !== a[i - 1]?.[0] || q[1] !== a[i - 1]?.[1]);
+      if (st.mode === "select-polygon") {
+        if (pts.length >= 3) {
+          const ring = [...pts, pts[0] as LngLat];
+          void runSelection(ws, { type: "Polygon", coordinates: [ring] }, "polygon").then(() => setDraw([]));
+        }
+        d.pts = [];
+        ws.setState({ measure: { points: [], done: false } });
+      } else if (st.mode === "measure-distance" || st.mode === "measure-area") {
+        ws.setState({ measure: { points: pts, done: true } });
+        d.pts = pts;
+        const area = st.mode === "measure-area";
+        setDraw([{ type: area ? "Polygon" : "LineString", coordinates: area ? [[...pts, pts[0] as LngLat]] : pts }, ...pts.map((q) => ({ type: "Point" as const, coordinates: q }))]);
+        st.announce(area ? `Area ${polygonArea(pts).area.toFixed(0)} square metres.` : `Distance ${lineLength(pts).toFixed(0)} metres.`);
+      }
+    };
+
+    // Keyboard drawing: Space adds a vertex at the map centre, Enter finishes, Backspace undoes.
+    const onKey = (ev: KeyboardEvent) => {
+      const st = ws.getState();
+      const target = ev.target as HTMLElement | null;
+      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      const drawing = ["select-polygon", "measure-distance", "measure-area", "measure-bearing", "select-proximity", "elevation"].includes(st.mode);
+      if (!drawing || target !== map.getCanvas()) {
+        if (ev.key === "Enter" && drawing) finishDrawing();
+        return;
+      }
+      if (ev.key === " ") {
+        ev.preventDefault();
+        const c = map.getCenter();
+        map.fire("click", { lngLat: c, point: map.project(c), originalEvent: ev } as unknown as MapMouseEvent);
+      } else if (ev.key === "Enter") {
+        ev.preventDefault();
+        finishDrawing();
+      } else if (ev.key === "Backspace" && draw.current.pts.length) {
+        ev.preventDefault();
+        draw.current.pts.pop();
+        ws.setState({ measure: { points: [...draw.current.pts], done: false } });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+
+    // Clear the sketch whenever the mode changes.
+    const unsubMode = ws.subscribe((s, prev) => {
+      if (s.mode !== prev.mode) {
+        draw.current = { pts: [], boxStart: null, free: false };
+        // Drag-based tools own the mouse: disable panning *before* the drag starts, otherwise
+        // the map moves under the sketch and the selected shape differs from what was drawn.
+        if (s.mode === "select-box" || s.mode === "select-freehand") map.dragPan.disable();
+        else map.dragPan.enable();
+        if (s.mode === "select-polygon" || s.mode.startsWith("measure") || s.mode === "elevation") map.doubleClickZoom.disable();
+        else map.doubleClickZoom.enable();
+        setDraw([]);
+      }
+    });
+
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      unsubMode();
+      ws.setState({ mapApi: null, mapReady: false });
+      map.remove();
+      mapRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ws]);
+
+  // --- restyle on document changes (diffed; camera and feature-state survive) ----
+  const firstStyle = useRef(true);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (firstStyle.current) {
+      firstStyle.current = false; // the constructor already applied this style
+      return;
+    }
+    const compiled = compileStyle(catalog, doc, ws.getState().transport);
+    map.setStyle(compiled.style, { diff: true });
+    ws.setState({ styleLayers: compiled.layers, missingDatasets: compiled.missingDatasets });
+  }, [doc.layerTree, doc.basemap, catalog, ws, doc]);
+
+  // --- selection highlight via feature-state ---------------------------------
+  const highlighted = useRef<Array<{ source: string; sourceLayer: string; id: number }>>([]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const apply = () => {
+      for (const f of highlighted.current) map.removeFeatureState(f, "selected");
+      highlighted.current = [];
+      if (!selection) return;
+      for (const [ds, ids] of Object.entries(selection.byDataset)) {
+        const d = datasetOf(catalog, ds);
+        if (!d?.tiles?.sourceLayer) continue;
+        for (const id of ids.slice(0, 20_000)) {
+          const f = { source: d.tiles.source, sourceLayer: d.tiles.sourceLayer, id };
+          map.setFeatureState(f, { selected: true });
+          highlighted.current.push(f);
+        }
+      }
+    };
+    if (map.isStyleLoaded()) apply();
+    else map.once("idle", apply);
+  }, [selection, catalog]);
+
+  // --- measurement sketch for keyboard/click updates --------------------------
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !measure.points.length || mode === "select-polygon") return;
+    const src = map.getSource("draw") as { setData?: (d: unknown) => void } | undefined;
+    if (!src?.setData) return;
+    const pts = measure.points;
+    const geoms: DrawGeom[] = pts.map((q) => ({ type: "Point", coordinates: q }));
+    if (pts.length > 1) geoms.unshift(mode === "measure-area" ? { type: "Polygon", coordinates: [[...pts, pts[0] as LngLat]] } : { type: "LineString", coordinates: pts });
+    src.setData(fc(geoms));
+  }, [measure, mode]);
+
+  const map = mapRef.current;
+  const popupPoint = popup && map ? map.project(popup.lngLat) : null;
+  return (
+    <div className="map-shell">
+      <div ref={container} className="map-canvas" data-testid="map" />
+      {popup && popupPoint && <FeaturePopup ws={ws} x={popupPoint.x} y={popupPoint.y} />}
+      {mode !== "inspect" && (
+        <div className="crosshair" aria-hidden="true">
+          +
+        </div>
+      )}
+      <MeasureReadout ws={ws} units={units} />
+    </div>
+  );
+}
+
+function MeasureReadout({ ws, units }: { ws: Workspace; units: "metric" | "imperial" }) {
+  const mode = useWs(ws, (s) => s.mode);
+  const m = useWs(ws, (s) => s.measure);
+  if (!mode.startsWith("measure") && mode !== "elevation") return null;
+  let text = "Click on the map to start. Double-click or press Enter to finish.";
+  if (mode === "measure-distance" && m.points.length > 1) text = `Distance ${formatLen(lineLength(m.points), units)}`;
+  if (mode === "measure-area" && m.points.length > 2) {
+    const a = polygonArea(m.points);
+    text = `Area ${formatAr(a.area, units)} · perimeter ${formatLen(a.perimeter, units)}`;
+  }
+  if (mode === "measure-bearing") {
+    text = m.points.length === 2 ? (() => {
+      const b = bearing(m.points[0] as LngLat, m.points[1] as LngLat);
+      return `Bearing ${b.bearing.toFixed(1)}° · distance ${formatLen(b.distance, units)}`;
+    })() : "Click the start point, then the end point.";
+  }
+  if (mode === "elevation") {
+    text = m.points.length === 0 ? "Click a point to sample the DEM." : m.elevations === undefined ? "Sampling…" : m.elevations[0] === null ? "No elevation data at this point." : `Elevation ${(m.elevations[0] as number).toFixed(2)} m (Copernicus DEM, EGM2008)`;
+  }
+  return (
+    <output className="measure-readout" data-testid="measure-readout" aria-live="polite">
+      {text}
+    </output>
+  );
+}

@@ -29,6 +29,9 @@ TARGETS = {
     "fixture-sync": "Verify small fixtures; fetch and verify large fixtures from the signed manifest",
     "bench": "Run the Phase 0 proofs and write evidence to docs/evidence/phase0",
     "package-desktop": "Build and test-sign the desktop installer for this OS",
+    "dataset": "Build the signed Phase 1 public data set (network; writes .build/datasets/<id>/<version>)",
+    "dev-api": "Start PostGIS (docker compose) and the hosted API on 127.0.0.1:8787 (development config)",
+    "exit-gate": "Phase 1 exit gate: hosted web + offline desktop end-to-end tests and parity",
     "cargo": "Run cargo with the native GDAL/Cairo environment (e.g. `cargo build -p solvor-gis-engine`)",
 }
 
@@ -93,6 +96,16 @@ def main() -> None:
         sh([sys.executable, "tests/proofs/run_all.py", *rest], env=native_env())
     elif target == "package-desktop":
         sh([sys.executable, "apps/desktop/package.py", *rest], env=native_env())
+    elif target == "dataset":
+        sh([sys.executable, "pipelines/public-data/build_dataset.py", *rest], env=native_env())
+    elif target == "dev-api":
+        sh(["docker", "compose", "-f", "infra/docker-compose.dev.yml", "up", "-d"])
+        env = native_env()
+        env.setdefault("SOLVOR_DATABASE_URL", "postgres://solvor:solvor-dev@127.0.0.1:54329/solvor")
+        env.setdefault("SOLVOR_ENV", "development")
+        sh(["cargo", "run", "--locked", "-p", "solvor-web-api", *rest], env=env)
+    elif target == "exit-gate":
+        sh([sys.executable, "tests/phase1/exit_gate.py", *rest], env=native_env())
     elif target == "cargo":
         sh(["cargo", *rest], env=native_env())
     else:

@@ -1,0 +1,245 @@
+/**
+ * Workspace state. Durable intent (the project document) is separated from transient UI state
+ * (panels, modes, selection, popup, cursor): only `doc` is ever saved.
+ */
+import type { DataSetCatalog, FeatureQuery, LayerNode, ProjectDocument } from "@solvor/contracts";
+import { createStore, type StoreApi } from "zustand/vanilla";
+import { useStore } from "zustand";
+import type { LngLat } from "./geo";
+import type { UserLayerInfo } from "./style";
+import { ConflictError, type Transport } from "./transport";
+
+export type Panel = "browse" | "layers" | "inspect" | "analyze" | "share" | "bookmarks";
+export type Mode =
+  | "inspect"
+  | "select-box"
+  | "select-polygon"
+  | "select-freehand"
+  | "select-proximity"
+  | "measure-distance"
+  | "measure-area"
+  | "measure-bearing"
+  | "elevation";
+export type SaveState = "saved" | "dirty" | "saving" | "error" | "conflict";
+
+export const MODE_LABEL: Record<Mode, string> = {
+  inspect: "Inspect",
+  "select-box": "Select by box",
+  "select-polygon": "Select by polygon",
+  "select-freehand": "Select freehand",
+  "select-proximity": "Select by distance",
+  "measure-distance": "Measure distance",
+  "measure-area": "Measure area",
+  "measure-bearing": "Measure bearing",
+  elevation: "Elevation sample",
+};
+
+export interface Selection {
+  byDataset: Record<string, number[]>;
+  method: "click" | "box" | "polygon" | "freehand" | "proximity" | "list";
+  predicate?: FeatureQuery["predicate"];
+  truncated: boolean;
+  /** Preselection from rendered features while the exact query runs. */
+  pending: boolean;
+}
+
+export interface PopupState {
+  lngLat: LngLat;
+  datasetLogicalId: string;
+  layerName: string;
+  id: number;
+  properties: Record<string, unknown>;
+}
+
+export interface MeasureState {
+  points: LngLat[];
+  done: boolean;
+  elevations?: Array<number | null>;
+}
+
+export interface MapApi {
+  flyTo(center: LngLat, zoom?: number, bearing?: number): void;
+  fitBounds(b: [number, number, number, number]): void;
+  renderedFeatures(): Array<{ datasetLogicalId: string; layerName: string; id: number; properties: Record<string, unknown> }>;
+  resetNorth(): void;
+}
+
+export interface WorkspaceState {
+  transport: Transport;
+  catalog: DataSetCatalog;
+  projectId: string;
+  revision: number;
+  doc: ProjectDocument;
+  readOnly: boolean;
+  saveState: SaveState;
+  saveMessage: string | null;
+  panel: Panel | null;
+  layersOpen: boolean;
+  mode: Mode;
+  predicate: "intersects" | "within";
+  proximityM: number;
+  selection: Selection | null;
+  popup: PopupState | null;
+  inspectorLayerId: string | null;
+  cursor: LngLat | null;
+  zoom: number;
+  bearing: number;
+  measure: MeasureState;
+  announcement: string;
+  commandOpen: boolean;
+  mapApi: MapApi | null;
+  /** Compiled user layers (style layer ids per project layer); transient. */
+  styleLayers: UserLayerInfo[];
+  missingDatasets: string[];
+  mapReady: boolean;
+}
+
+export interface WorkspaceActions {
+  update(fn: (doc: ProjectDocument) => ProjectDocument): void;
+  setTree(fn: (nodes: LayerNode[]) => LayerNode[]): void;
+  openPanel(p: Panel | null): void;
+  togglePanel(p: Panel): void;
+  setMode(m: Mode): void;
+  announce(msg: string): void;
+  escape(): boolean;
+  set(partial: Partial<WorkspaceState>): void;
+}
+
+export type Workspace = StoreApi<WorkspaceState & WorkspaceActions>;
+
+export function createWorkspace(init: {
+  transport: Transport;
+  catalog: DataSetCatalog;
+  projectId: string;
+  revision: number;
+  doc: ProjectDocument;
+  readOnly?: boolean;
+}): Workspace {
+  return createStore<WorkspaceState & WorkspaceActions>()((set, get) => ({
+    ...init,
+    readOnly: init.readOnly ?? false,
+    saveState: "saved",
+    saveMessage: null,
+    panel: null,
+    layersOpen: true,
+    mode: "inspect",
+    predicate: "intersects",
+    proximityM: 100,
+    selection: null,
+    popup: null,
+    inspectorLayerId: null,
+    cursor: null,
+    zoom: init.doc.views[0]?.zoom ?? 12,
+    bearing: init.doc.views[0]?.bearing ?? 0,
+    measure: { points: [], done: false },
+    announcement: "",
+    commandOpen: false,
+    mapApi: null,
+    styleLayers: [],
+    missingDatasets: [],
+    mapReady: false,
+    update(fn) {
+      const next = fn(get().doc);
+      if (next === get().doc) return;
+      set({ doc: next, saveState: get().readOnly ? "saved" : "dirty" });
+    },
+    setTree(fn) {
+      get().update((d) => ({ ...d, layerTree: fn(d.layerTree) }));
+    },
+    openPanel(p) {
+      set({ panel: p });
+    },
+    togglePanel(p) {
+      set({ panel: get().panel === p ? null : p });
+    },
+    setMode(m) {
+      set({ mode: m, measure: { points: [], done: false }, popup: m === "inspect" ? get().popup : null });
+      if (m !== "inspect") get().announce(`${MODE_LABEL[m]} mode. Press Escape to exit.`);
+    },
+    announce(msg) {
+      set({ announcement: msg });
+    },
+    /** Escape closes the innermost thing: command search, drawing mode, popup, then panel. */
+    escape() {
+      const s = get();
+      if (s.commandOpen) return set({ commandOpen: false }), true;
+      if (s.mode !== "inspect") {
+        set({ mode: "inspect", measure: { points: [], done: false } });
+        s.announce("Back to inspect mode.");
+        return true;
+      }
+      if (s.popup) return set({ popup: null }), true;
+      if (s.panel) return set({ panel: null }), true;
+      return false;
+    },
+    set(partial) {
+      set(partial);
+    },
+  }));
+}
+
+export function useWs<T>(ws: Workspace, sel: (s: WorkspaceState & WorkspaceActions) => T): T {
+  return useStore(ws, sel);
+}
+
+/**
+ * Debounced transactional autosave. Saves are serialized; a change made while a save is in
+ * flight triggers another save with the new base revision. Returns `flush` for close/unload.
+ */
+export function startAutosave(ws: Workspace, delayMs = 700): { flush: () => Promise<void>; stop: () => void } {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let inFlight: Promise<void> | null = null;
+  let again = false;
+
+  const save = async (): Promise<void> => {
+    const s = ws.getState();
+    if (s.readOnly || s.saveState === "saved" || s.saveState === "conflict") return;
+    if (inFlight) {
+      again = true;
+      return inFlight;
+    }
+    const doc = s.doc;
+    ws.setState({ saveState: "saving" });
+    inFlight = (async () => {
+      try {
+        const rev = await s.transport.saveProject(s.projectId, doc, s.revision);
+        const changedMeanwhile = ws.getState().doc !== doc;
+        ws.setState({ revision: rev, saveState: changedMeanwhile ? "dirty" : "saved", saveMessage: null });
+        if (changedMeanwhile) again = true;
+      } catch (e) {
+        if (e instanceof ConflictError) {
+          ws.setState({ saveState: "conflict", saveMessage: "This project changed elsewhere. Reload to continue." });
+          ws.getState().announce("Save conflict: this project changed elsewhere.");
+        } else {
+          ws.setState({ saveState: "error", saveMessage: String(e instanceof Error ? e.message : e) });
+        }
+      } finally {
+        inFlight = null;
+      }
+      if (again) {
+        again = false;
+        await save();
+      }
+    })();
+    return inFlight;
+  };
+
+  const unsub = ws.subscribe((state, prev) => {
+    if (state.doc !== prev.doc && !state.readOnly) {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => void save(), delayMs);
+    }
+  });
+  return {
+    flush: async () => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      await save();
+      if (inFlight) await inFlight;
+    },
+    stop: () => {
+      unsub();
+      if (timer) clearTimeout(timer);
+    },
+  };
+}

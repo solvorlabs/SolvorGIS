@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://schemas.solvor.dev/v1/feature-query.schema.json",
+  "title": "FeatureQuery",
+  "description": "Exact, index-assisted spatial selection against a dataset's feature store. Geometry is GeoJSON in EPSG:4326 longitude/latitude.",
+  "type": "object",
+  "required": ["datasetLogicalId", "geometry", "predicate"],
+  "additionalProperties": false,
+  "properties": {
+    "datasetLogicalId": { "type": "string", "minLength": 1 },
+    "geometry": {
+      "type": "object",
+      "required": ["type", "coordinates"],
+      "properties": {
+        "type": { "type": "string", "enum": ["Point", "LineString", "Polygon"] },
+        "coordinates": { "type": "array" }
+      }
+    },
+    "predicate": {
+      "type": "string",
+      "enum": ["intersects", "within", "dwithin"],
+      "description": "intersects: feature touches the geometry; within: feature lies entirely inside the polygon (containment); dwithin: feature lies within distanceM metres"
+    },
+    "distanceM": { "type": "number", "minimum": 0, "maximum": 50000 },
+    "limit": { "type": "integer", "minimum": 1, "maximum": 100000 }
+  }
+}
