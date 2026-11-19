@@ -1,0 +1,7 @@
+{
+  "repository": "https://github.com/valhalla/valhalla.git",
+  "tag": "3.9.3",
+  "commit": "5c7f918e61306521d79cc4496d40c19c5305fa4b",
+  "graph_builder_image": "ghcr.io/valhalla/valhalla:3.9.3",
+  "licence": "MIT"
+}

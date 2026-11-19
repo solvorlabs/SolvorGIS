@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "example",
+  "fixtures": [
+    {
+      "path": "small/vector/invalid.geojson",
+      "bytes": 10,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "kind": "vector",
+      "redistribution": "CC0-1.0 (Solvor-authored)",
+      "attribution": {
+        "text": "Solvor",
+        "licence": "CC0-1.0"
+      }
+    }
+  ]
+}

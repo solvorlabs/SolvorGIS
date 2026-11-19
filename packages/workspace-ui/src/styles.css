@@ -1,0 +1,40 @@
+:root {
+  --solvor-bg: #f4f2ee;
+  --solvor-fg: #1d1f21;
+  --solvor-panel: rgba(255, 255, 255, 0.92);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --solvor-bg: #16181a;
+    --solvor-fg: #eceae6;
+    --solvor-panel: rgba(30, 32, 34, 0.92);
+  }
+}
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: var(--solvor-bg);
+  color: var(--solvor-fg);
+  font-family: system-ui, sans-serif;
+}
+.solvor-workspace {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+.solvor-map-root {
+  position: absolute;
+  inset: 0;
+}
+.solvor-status {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--solvor-panel);
+  font-size: 13px;
+}

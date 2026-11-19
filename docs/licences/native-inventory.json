@@ -1,0 +1,451 @@
+{
+  "target": "x86_64-pc-windows-msvc",
+  "desktop_core": [
+    {
+      "package": "blosc",
+      "version": "1.21.7",
+      "license": "BSD-3-Clause",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/blosc-1.21.7-h12952c6_1.conda",
+      "files": [
+        "blosc.dll"
+      ]
+    },
+    {
+      "package": "bzip2",
+      "version": "1.0.8",
+      "license": "bzip2-1.0.6",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/bzip2-1.0.8-h0ad9c76_10.conda",
+      "files": [
+        "libbz2.dll"
+      ]
+    },
+    {
+      "package": "freexl",
+      "version": "2.0.0",
+      "license": "MPL-1.1",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/freexl-2.0.0-h037be62_3.conda",
+      "files": [
+        "freexl.dll"
+      ]
+    },
+    {
+      "package": "geos",
+      "version": "3.14.1",
+      "license": "LGPL-2.1-only",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/geos-3.14.1-h62f7316_0.conda",
+      "files": [
+        "geos.dll",
+        "geos_c.dll"
+      ]
+    },
+    {
+      "package": "icu",
+      "version": "78.3",
+      "license": "MIT",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/icu-78.3-h5112557_2.conda",
+      "files": [
+        "icudt78.dll",
+        "icuuc78.dll"
+      ]
+    },
+    {
+      "package": "lerc",
+      "version": "4.3.0",
+      "license": "Apache-2.0",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/lerc-4.3.0-hd936e49_0.conda",
+      "files": [
+        "Lerc.dll"
+      ]
+    },
+    {
+      "package": "libarchive",
+      "version": "3.8.11",
+      "license": "BSD-2-Clause",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libarchive-3.8.11-gpl_h8fdc8af_100.conda",
+      "files": [
+        "archive.dll"
+      ]
+    },
+    {
+      "package": "libbrotlicommon",
+      "version": "1.2.1",
+      "license": "MIT",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libbrotlicommon-1.2.1-hf02afa3_1.conda",
+      "files": [
+        "brotlicommon.dll"
+      ]
+    },
+    {
+      "package": "libbrotlidec",
+      "version": "1.2.1",
+      "license": "MIT",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libbrotlidec-1.2.1-h84f9c24_1.conda",
+      "files": [
+        "brotlidec.dll"
+      ]
+    },
+    {
+      "package": "libbrotlienc",
+      "version": "1.2.1",
+      "license": "MIT",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libbrotlienc-1.2.1-he2a975b_1.conda",
+      "files": [
+        "brotlienc.dll"
+      ]
+    },
+    {
+      "package": "libcurl",
+      "version": "8.23.0",
+      "license": "curl",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libcurl-8.23.0-hdb0ef4a_0.conda",
+      "files": [
+        "libcurl.dll"
+      ]
+    },
+    {
+      "package": "libdeflate",
+      "version": "1.25",
+      "license": "MIT",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libdeflate-1.25-h1a1d4e4_1.conda",
+      "files": [
+        "deflate.dll"
+      ]
+    },
+    {
+      "package": "libexpat",
+      "version": "2.9.0",
+      "license": "MIT",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libexpat-2.9.0-hac47afa_0.conda",
+      "files": [
+        "libexpat.dll"
+      ]
+    },
+    {
+      "package": "libgdal-core",
+      "version": "3.12.3",
+      "license": "MIT",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libgdal-core-3.12.3-h9aca766_3.conda",
+      "files": [
+        "gdal.dll"
+      ]
+    },
+    {
+      "package": "libhwy",
+      "version": "1.4.0",
+      "license": "Apache-2.0 OR BSD-3-Clause",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libhwy-1.4.0-h2419aca_2.conda",
+      "files": [
+        "hwy.dll"
+      ]
+    },
+    {
+      "package": "libiconv",
+      "version": "1.18",
+      "license": "LGPL-2.1-only",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libiconv-1.18-hc1393d2_3.conda",
+      "files": [
+        "charset.dll",
+        "iconv.dll"
+      ]
+    },
+    {
+      "package": "libjpeg-turbo",
+      "version": "3.2.1",
+      "license": "IJG AND BSD-3-Clause AND Zlib",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libjpeg-turbo-3.2.1-hfd05255_0.conda",
+      "files": [
+        "jpeg8.dll"
+      ]
+    },
+    {
+      "package": "libjxl",
+      "version": "0.11.2",
+      "license": "BSD-3-Clause",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libjxl-0.11.2-h932607e_1.conda",
+      "files": [
+        "jxl.dll",
+        "jxl_cms.dll",
+        "jxl_threads.dll"
+      ]
+    },
+    {
+      "package": "liblzma",
+      "version": "5.8.3",
+      "license": "0BSD",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/liblzma-5.8.3-hfd05255_1.conda",
+      "files": [
+        "liblzma.dll"
+      ]
+    },
+    {
+      "package": "libpng",
+      "version": "1.6.59",
+      "license": "zlib-acknowledgement",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libpng-1.6.59-hdc8cecf_0.conda",
+      "files": [
+        "libpng16.dll"
+      ]
+    },
+    {
+      "package": "libpsl",
+      "version": "0.23.1",
+      "license": "MIT",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libpsl-0.23.1-h9b16d47_1.conda",
+      "files": [
+        "psl-5.dll"
+      ]
+    },
+    {
+      "package": "libspatialite",
+      "version": "5.1.0",
+      "license": "MPL-1.1",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libspatialite-5.1.0-gpl_h0cd62ae_119.conda",
+      "files": [
+        "spatialite.dll"
+      ]
+    },
+    {
+      "package": "libsqlite",
+      "version": "3.54.1",
+      "license": "blessing",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libsqlite-3.54.1-hf5d6505_101.conda",
+      "files": [
+        "sqlite3.dll"
+      ]
+    },
+    {
+      "package": "libssh2",
+      "version": "1.11.1",
+      "license": "BSD-3-Clause",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libssh2-1.11.1-h734d217_2.conda",
+      "files": [
+        "libssh2.dll"
+      ]
+    },
+    {
+      "package": "libtiff",
+      "version": "4.7.2",
+      "license": "HPND",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libtiff-4.7.2-h8f73337_1.conda",
+      "files": [
+        "tiff.dll"
+      ]
+    },
+    {
+      "package": "libwebp-base",
+      "version": "1.6.0",
+      "license": "BSD-3-Clause",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libwebp-base-1.6.0-h4d5522a_1.conda",
+      "files": [
+        "libsharpyuv.dll",
+        "libwebp.dll"
+      ]
+    },
+    {
+      "package": "libxml2-16",
+      "version": "2.15.4",
+      "license": "MIT",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libxml2-16-2.15.4-h3cfd58e_1.conda",
+      "files": [
+        "libxml2.dll"
+      ]
+    },
+    {
+      "package": "libzlib",
+      "version": "1.3.2",
+      "license": "Zlib",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libzlib-1.3.2-hfd05255_3.conda",
+      "files": [
+        "zlib.dll"
+      ]
+    },
+    {
+      "package": "lz4-c",
+      "version": "1.10.0",
+      "license": "BSD-2-Clause",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/lz4-c-1.10.0-h6a83c73_2.conda",
+      "files": [
+        "lz4.dll"
+      ]
+    },
+    {
+      "package": "minizip",
+      "version": "4.2.2",
+      "license": "Zlib",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/minizip-4.2.2-hdc83b33_1.conda",
+      "files": [
+        "libminizip.dll"
+      ]
+    },
+    {
+      "package": "muparser",
+      "version": "2.3.5",
+      "license": "MIT",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/muparser-2.3.5-h5112557_1.conda",
+      "files": [
+        "muparser.dll"
+      ]
+    },
+    {
+      "package": "openssl",
+      "version": "3.6.5",
+      "license": "Apache-2.0",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/openssl-3.6.5-hf411b9b_0.conda",
+      "files": [
+        "libcrypto-3-x64.dll",
+        "libssl-3-x64.dll"
+      ]
+    },
+    {
+      "package": "pcre2",
+      "version": "10.47",
+      "license": "BSD-3-Clause",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/pcre2-10.47-h8466c1e_1.conda",
+      "files": [
+        "pcre2-8.dll"
+      ]
+    },
+    {
+      "package": "proj",
+      "version": "9.7.1",
+      "license": "MIT",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/proj-9.7.1-hd30e2cd_3.conda",
+      "files": [
+        "proj_9.dll"
+      ]
+    },
+    {
+      "package": "snappy",
+      "version": "1.3.1",
+      "license": "BSD-3-Clause",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/snappy-1.3.1-h89e5941_1.conda",
+      "files": [
+        "snappy.dll"
+      ]
+    },
+    {
+      "package": "vc14_runtime",
+      "version": "14.51.36247",
+      "license": "LicenseRef-MicrosoftVisualCpp2015-2022Runtime",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/vc14_runtime-14.51.36247-hb06f545_44.conda",
+      "files": [
+        "MSVCP140.dll",
+        "VCRUNTIME140.dll",
+        "VCRUNTIME140_1.dll"
+      ]
+    },
+    {
+      "package": "vcomp14",
+      "version": "14.51.36247",
+      "license": "LicenseRef-MicrosoftVisualCpp2015-2022Runtime",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/vcomp14-14.51.36247-h1c3f1cb_44.conda",
+      "files": [
+        "VCOMP140.DLL"
+      ]
+    },
+    {
+      "package": "xerces-c",
+      "version": "3.3.0",
+      "license": "Apache-2.0",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/xerces-c-3.3.0-hac47afa_3.conda",
+      "files": [
+        "xerces-c_3_3.dll"
+      ]
+    },
+    {
+      "package": "zstd",
+      "version": "1.5.7",
+      "license": "BSD-3-Clause",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/zstd-1.5.7-h534d264_7.conda",
+      "files": [
+        "zstd.dll"
+      ]
+    }
+  ],
+  "routing_worker": [
+    {
+      "package": "libabseil",
+      "version": "20260817.0",
+      "license": "Apache-2.0",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libabseil-20260817.0-cxx17_h45f70d9_2.conda",
+      "files": [
+        "abseil_dll.dll"
+      ]
+    },
+    {
+      "package": "libprotobuf",
+      "version": "7.35.1",
+      "license": "BSD-3-Clause",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libprotobuf-7.35.1-h3f53d0f_4.conda",
+      "files": [
+        "libprotobuf-lite.dll",
+        "utf8_validity.dll"
+      ]
+    },
+    {
+      "package": "libzlib",
+      "version": "1.3.2",
+      "license": "Zlib",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/libzlib-1.3.2-hfd05255_3.conda",
+      "files": [
+        "zlib.dll"
+      ]
+    },
+    {
+      "package": "vc14_runtime",
+      "version": "14.51.36247",
+      "license": "LicenseRef-MicrosoftVisualCpp2015-2022Runtime",
+      "url": "https://conda.anaconda.org/conda-forge/win-64/vc14_runtime-14.51.36247-hb06f545_44.conda",
+      "files": [
+        "MSVCP140.dll",
+        "MSVCP140_1.dll",
+        "VCRUNTIME140.dll",
+        "VCRUNTIME140_1.dll"
+      ]
+    }
+  ],
+  "hydrology_pack_primary": {
+    "package": "grass",
+    "version": "8.5.0",
+    "license": "GPL-2.0-or-later",
+    "url": "https://conda.anaconda.org/conda-forge/win-64/grass-8.5.0-py314h1fbbb69_1.conda"
+  },
+  "statically_linked_into_app": [
+    {
+      "package": "valhalla",
+      "version": "3.9.3",
+      "license": "MIT",
+      "component": "routing worker"
+    },
+    {
+      "package": "mozjpeg (libjpeg-turbo)",
+      "license": "IJG AND BSD-3-Clause AND Zlib",
+      "component": "print export"
+    },
+    {
+      "package": "tauri / wry / webview2-com",
+      "license": "Apache-2.0 OR MIT",
+      "component": "shell"
+    },
+    {
+      "package": "Rust crates (see Cargo.lock)",
+      "license": "various permissive; cargo-about in Phase 8",
+      "component": "all"
+    },
+    {
+      "package": "maplibre-gl",
+      "license": "BSD-3-Clause",
+      "component": "web UI"
+    },
+    {
+      "package": "pmtiles",
+      "license": "BSD-3-Clause",
+      "component": "web UI"
+    },
+    {
+      "package": "react, react-dom",
+      "license": "MIT",
+      "component": "web UI"
+    }
+  ]
+}

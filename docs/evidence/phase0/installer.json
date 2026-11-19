@@ -1,0 +1,91 @@
+{
+  "generated": "2026-11-19T14:46:22+0530",
+  "build_seconds": 108.8,
+  "installer": {
+    "file": "Solvor GIS_0.1.0_x64-setup.exe",
+    "bytes": 32158256,
+    "sha256": "60b8d482de11a61dad2917e171a0336ee62c0a7e02d858339394f923d05d12a3",
+    "signature": {
+      "status": "UnknownError",
+      "message": "A certificate chain processed, but terminated in a root certificate which is not trusted by the trust provider",
+      "subject": "O=Solvor GIS, CN=Solvor GIS Test Signing (NOT TRUSTED)",
+      "thumbprint": "C45F2091486C29CE395A0BCBE693D7A60BECBD5D",
+      "timestamped": true
+    }
+  },
+  "install": {
+    "mode": "NSIS per-user silent install (/S /D=<temp dir>) on the development machine",
+    "seconds": 2.5,
+    "installed_bytes": 130775170,
+    "files": 145,
+    "gdal_dll_next_to_exe": true,
+    "proj_db_bundled": true,
+    "exe_signature": {
+      "status": "UnknownError",
+      "message": "A certificate chain processed, but terminated in a root certificate which is not trusted by the trust provider",
+      "subject": "O=Solvor GIS, CN=Solvor GIS Test Signing (NOT TRUSTED)",
+      "thumbprint": "C45F2091486C29CE395A0BCBE693D7A60BECBD5D",
+      "timestamped": true
+    }
+  },
+  "installed_app_proofs": {
+    "env": "PATH = Windows system directories only (no pixi/conda/GDAL on PATH)",
+    "results": {
+      "online": {
+        "runs": 1,
+        "completed": 1,
+        "passed": 1,
+        "errors": [],
+        "startup_ms_process_to_first_idle": {
+          "median": 631.8,
+          "max": 631.8,
+          "n": 1
+        },
+        "networkBlockCanary": null,
+        "memory_private_mib_after2dLoad": {
+          "median": 293.6,
+          "max": 293.6,
+          "n": 1
+        },
+        "memory_private_mib_after3d": {
+          "median": 965.0,
+          "max": 965.0,
+          "n": 1
+        }
+      },
+      "offline": {
+        "runs": 1,
+        "completed": 1,
+        "passed": 1,
+        "errors": [],
+        "startup_ms_process_to_first_idle": {
+          "median": 507.8,
+          "max": 507.8,
+          "n": 1
+        },
+        "networkBlockCanary": {
+          "blocked": true,
+          "error": "TypeError: Failed to fetch",
+          "ms": 3.4
+        },
+        "memory_private_mib_after2dLoad": {
+          "median": 281.9,
+          "max": 281.9,
+          "n": 1
+        },
+        "memory_private_mib_after3d": {
+          "median": 832.5,
+          "max": 832.5,
+          "n": 1
+        }
+      }
+    }
+  },
+  "uninstall": {
+    "uninstaller_present": true,
+    "exit_code": 0,
+    "residual_files": 0,
+    "residual_sample": []
+  },
+  "passed": true
+}

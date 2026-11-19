@@ -1,0 +1,27 @@
+{
+  "id": "project_01JCZ8R5Q6WJ3W1Y5ZB0M4V7XA",
+  "schemaVersion": 1,
+  "name": "Bad",
+  "createdAt": "2026-11-19T12:00:00Z",
+  "views": [
+    {
+      "id": "main",
+      "center": [
+        0,
+        0
+      ],
+      "zoom": 2
+    }
+  ],
+  "layers": [
+    {
+      "id": "a",
+      "name": "A",
+      "source": {
+        "datasetLogicalId": "x"
+      },
+      "visible": true,
+      "opacity": 1.5
+    }
+  ]
+}

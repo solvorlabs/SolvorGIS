@@ -1,0 +1,26 @@
+{
+  "name": "solvor-gis",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.2",
+  "engines": {
+    "node": ">=24.11 <25",
+    "pnpm": ">=10.33 <11"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "format:check": "prettier --check \"**/*.{ts,tsx,json,md,yml,css}\"",
+    "typecheck": "pnpm -r --parallel run typecheck",
+    "test": "pnpm -r run test",
+    "contracts:generate": "pnpm --filter @solvor/contracts run generate"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.15.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.14.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.73.0"
+  }
+}

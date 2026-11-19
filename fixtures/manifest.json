@@ -1,0 +1,756 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "pipelines/public-data/build_fixtures.py",
+  "fixtures": [
+    {
+      "path": "small/fonts/NotoSans-Regular.ttf",
+      "bytes": 621572,
+      "sha256": "478c558ea716033cd60c03438f628dfa75694dcf6b5f6d505a2f05fd2b4f3823",
+      "kind": "font",
+      "source": "Noto Sans (notofonts)",
+      "sourceUrl": "https://github.com/notofonts/notofonts.github.io",
+      "retrieved": "2026-11-19",
+      "redistribution": "OFL-1.1",
+      "attribution": {
+        "text": "Noto Sans, Copyright The Noto Project Authors",
+        "licence": "OFL-1.1"
+      }
+    },
+    {
+      "path": "small/observations/ghcnd_NLM00006260_2025-06.csv",
+      "bytes": 3146,
+      "sha256": "46a28158e3a770c0064c268793a1d52b486467b3f17e5b8204aca9a930fbfc7a",
+      "kind": "observations-csv",
+      "source": "GHCN-Daily NLM00006260 subset",
+      "sourceUrl": "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/NLM00006260.csv.gz",
+      "retrieved": "2026-11-19",
+      "redistribution": "Public domain (US Government work)",
+      "attribution": {
+        "text": "NOAA National Centers for Environmental Information, GHCN-Daily",
+        "licence": "Public-Domain-US-Gov"
+      },
+      "originalMetadata": {
+        "units": {
+          "TMAX": "tenths of degC",
+          "TMIN": "tenths of degC",
+          "PRCP": "tenths of mm"
+        },
+        "time_basis": "local observation day"
+      },
+      "expected": {
+        "rows": 90,
+        "tmax_max_c": 31.8,
+        "tmax_min_c": 15.0
+      }
+    },
+    {
+      "path": "small/osm/delft.osm.pbf",
+      "bytes": 978261,
+      "sha256": "88a9e2386816fbd1d68c3a22b3eaf16269ade44c505f5d500b2637af74227437",
+      "kind": "osm-pbf",
+      "source": "OpenStreetMap via Overpass API /map",
+      "sourceUrl": "https://overpass-api.de/api/map?bbox=4.35,52.003,4.366,52.014",
+      "retrieved": "2026-11-19",
+      "redistribution": "ODbL-1.0",
+      "attribution": {
+        "text": "\u00a9 OpenStreetMap contributors",
+        "licence": "ODbL-1.0",
+        "url": "https://www.openstreetmap.org/copyright"
+      },
+      "originalMetadata": {
+        "bbox": [
+          4.35,
+          52.003,
+          4.366,
+          52.014
+        ],
+        "timestamp_last": "2026-11-17T21:32:47Z"
+      },
+      "expected": {
+        "nodes": 64391,
+        "ways": 9494,
+        "relations": 185
+      }
+    },
+    {
+      "path": "small/osm/synthetic-restrictions.expected.json",
+      "bytes": 4386,
+      "sha256": "ee46b060440dc16cdf6b3f8a355a059adb6751b014c8aac3bdf3e128b5e35a53",
+      "kind": "oracle",
+      "source": "independent Dijkstra in build_fixtures.py",
+      "redistribution": "CC0-1.0 (Solvor-authored)",
+      "attribution": {
+        "text": "Solvor GIS test fixture",
+        "licence": "CC0-1.0"
+      }
+    },
+    {
+      "path": "small/osm/synthetic-restrictions.osm",
+      "bytes": 6300,
+      "sha256": "d7b38f28b3d514000ba96a713371ed29f01d75e2a68c75d5503cc659a86f20a4",
+      "kind": "osm-xml-synthetic",
+      "source": "Solvor synthetic routing oracle",
+      "redistribution": "CC0-1.0 (Solvor-authored)",
+      "attribution": {
+        "text": "Solvor GIS test fixture",
+        "licence": "CC0-1.0"
+      },
+      "originalMetadata": {
+        "origin_lonlat": [
+          -30.0,
+          40.0
+        ],
+        "layout": "metres east/north of origin"
+      },
+      "expected": {
+        "oracle": "synthetic-restrictions.expected.json"
+      }
+    },
+    {
+      "path": "small/raster/dem_firenze_fiesole.tif",
+      "bytes": 278245,
+      "sha256": "e125bf6f6cbad87aaf7dffecbfacb411e44ec00b67b0da301e78316429bd4157",
+      "kind": "raster-dem",
+      "source": "Copernicus DEM GLO-30 tile N43 E011 clip",
+      "sourceUrl": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N43_00_E011_00_DEM/Copernicus_DSM_COG_10_N43_00_E011_00_DEM.tif",
+      "retrieved": "2026-11-19",
+      "redistribution": "Copernicus DEM GLO-30 licence: free redistribution with attribution",
+      "attribution": {
+        "text": "\u00a9 DLR e.V. 2010-2014 and \u00a9 Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA",
+        "licence": "Copernicus-DEM-GLO-30",
+        "url": "https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model"
+      },
+      "originalMetadata": {
+        "vertical_datum": "EGM2008",
+        "units": "metre",
+        "crs": "EPSG:4326"
+      },
+      "expected": {
+        "size": [
+          361,
+          217
+        ],
+        "min_m": 41.47,
+        "max_m": 705.11,
+        "geotransform": [
+          11.24986111111111,
+          0.0002777777777777778,
+          0.0,
+          43.840138888888895,
+          0.0,
+          -0.0002777777777777778
+        ]
+      }
+    },
+    {
+      "path": "small/raster/nodata_scale_offset.tif",
+      "bytes": 925,
+      "sha256": "9a41d70bab5aa78ce17dc4cad3c37a8d6a3192585d61f6392e789964fa0f4c62",
+      "kind": "raster-nodata",
+      "source": "Solvor-authored",
+      "redistribution": "CC0-1.0 (Solvor-authored)",
+      "attribution": {
+        "text": "Solvor GIS test fixture",
+        "licence": "CC0-1.0"
+      },
+      "expected": {
+        "nodata_cells": 2,
+        "scaled_values_row0": [
+          -1.0,
+          0.0,
+          1.0,
+          null
+        ],
+        "scale": 0.01,
+        "offset": -1.0
+      }
+    },
+    {
+      "path": "small/raster/s2_firenze_2025-06-13.tif",
+      "bytes": 620374,
+      "sha256": "a948c916a477a701380cc4d2f0f0b9c150c1249378a70abdd4535011bab6d827",
+      "kind": "raster-optical-cog",
+      "source": "Earth Search S2A_T32TPP_20250613T101730_L2A",
+      "sourceUrl": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2A_T32TPP_20250613T101730_L2A",
+      "retrieved": "2026-11-19",
+      "redistribution": "Copernicus Sentinel data terms",
+      "attribution": {
+        "text": "Contains modified Copernicus Sentinel data 2025",
+        "licence": "Copernicus-Sentinel-Data-Terms"
+      },
+      "originalMetadata": {
+        "datetime": "2025-06-13T10:18:57.589000Z",
+        "eo:cloud_cover": 0.922953,
+        "proj:code": 32632,
+        "processing:baseline": "05.11",
+        "boa_offset_applied": null,
+        "bands": [
+          "B02",
+          "B03",
+          "B04",
+          "B08",
+          "SCL"
+        ],
+        "scale": 0.0001,
+        "offset": -0.1
+      },
+      "expected": {
+        "size": [
+          288,
+          231
+        ],
+        "bands": 5,
+        "geotransform": [
+          679850.0,
+          10.0,
+          0.0,
+          4849950.0,
+          0.0,
+          -10.0
+        ],
+        "epsg": 32632,
+        "pixel_100_100": [
+          1809,
+          2046,
+          2222,
+          2662,
+          5
+        ],
+        "mean_ndvi_dn": 0.205
+      }
+    },
+    {
+      "path": "small/raster/s2_firenze_2025-06-13_tci.tif",
+      "bytes": 969205,
+      "sha256": "169bf03a7279e6e1da2154ae7af39f37b741ce5e7d8c9c3aac7163a4d27a8e75",
+      "kind": "raster-optical-tci-cog",
+      "source": "Earth Search S2A_T32TPP_20250613T101730_L2A visual (TCI)",
+      "sourceUrl": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/32/T/PP/2025/6/S2A_T32TPP_20250613T101730_L2A/TCI.tif",
+      "retrieved": "2026-11-19",
+      "redistribution": "Copernicus Sentinel data terms",
+      "attribution": {
+        "text": "Contains modified Copernicus Sentinel data 2025",
+        "licence": "Copernicus-Sentinel-Data-Terms"
+      },
+      "originalMetadata": {
+        "datetime": "2025-06-13T10:18:57.589000Z",
+        "asset": "visual"
+      },
+      "expected": {
+        "size": [
+          554,
+          504
+        ],
+        "bands": 3,
+        "geotransform": [
+          678670.0,
+          10.0,
+          0.0,
+          4851760.0,
+          0.0,
+          -10.0
+        ]
+      }
+    },
+    {
+      "path": "small/raster/s2_firenze_2025-09-19.tif",
+      "bytes": 637544,
+      "sha256": "06a0a4248e4a4f67759fae890a20d10e845153e0074d57434dbd70b324b5fbc5",
+      "kind": "raster-optical-cog",
+      "source": "Earth Search S2C_T32TPP_20250919T101514_L2A",
+      "sourceUrl": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2C_T32TPP_20250919T101514_L2A",
+      "retrieved": "2026-11-19",
+      "redistribution": "Copernicus Sentinel data terms",
+      "attribution": {
+        "text": "Contains modified Copernicus Sentinel data 2025",
+        "licence": "Copernicus-Sentinel-Data-Terms"
+      },
+      "originalMetadata": {
+        "datetime": "2025-09-19T10:18:55.778000Z",
+        "eo:cloud_cover": 0.001795,
+        "proj:code": 32632,
+        "processing:baseline": "05.11",
+        "boa_offset_applied": null,
+        "bands": [
+          "B02",
+          "B03",
+          "B04",
+          "B08",
+          "SCL"
+        ],
+        "scale": 0.0001,
+        "offset": -0.1
+      },
+      "expected": {
+        "size": [
+          288,
+          231
+        ],
+        "bands": 5,
+        "geotransform": [
+          679850.0,
+          10.0,
+          0.0,
+          4849950.0,
+          0.0,
+          -10.0
+        ],
+        "epsg": 32632,
+        "pixel_100_100": [
+          1330,
+          1486,
+          1678,
+          2112,
+          5
+        ],
+        "mean_ndvi_dn": 0.2071
+      }
+    },
+    {
+      "path": "small/raster/s2_firenze_2025-09-19_tci.tif",
+      "bytes": 987876,
+      "sha256": "2cf9bd94af1fd9c23a500bfd0d2b5173d9e3ccbb29b660a7003218f6f769ee4d",
+      "kind": "raster-optical-tci-cog",
+      "source": "Earth Search S2C_T32TPP_20250919T101514_L2A visual (TCI)",
+      "sourceUrl": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/32/T/PP/2025/9/S2C_T32TPP_20250919T101514_L2A/TCI.tif",
+      "retrieved": "2026-11-19",
+      "redistribution": "Copernicus Sentinel data terms",
+      "attribution": {
+        "text": "Contains modified Copernicus Sentinel data 2025",
+        "licence": "Copernicus-Sentinel-Data-Terms"
+      },
+      "originalMetadata": {
+        "datetime": "2025-09-19T10:18:55.778000Z",
+        "asset": "visual"
+      },
+      "expected": {
+        "size": [
+          554,
+          504
+        ],
+        "bands": 3,
+        "geotransform": [
+          678670.0,
+          10.0,
+          0.0,
+          4851760.0,
+          0.0,
+          -10.0
+        ]
+      }
+    },
+    {
+      "path": "small/raster/synthetic_valley_dem.tif",
+      "bytes": 1762,
+      "sha256": "477d8a3375513afde539d4f909cbb024335f33fb4e7adc389e49a0b29ec11257",
+      "kind": "raster-dem-synthetic",
+      "source": "Solvor analytic valley DEM",
+      "redistribution": "CC0-1.0 (Solvor-authored)",
+      "attribution": {
+        "text": "Solvor GIS test fixture",
+        "licence": "CC0-1.0"
+      },
+      "originalMetadata": {
+        "formula": "z = 100 + 10*|col-10| + 0.1*(20-row) in AOI coordinates",
+        "cell_size_m": 10,
+        "crs": "EPSG:32632",
+        "grid": "23x23 = 21x21 AOI + 1-cell ring"
+      },
+      "expected": {
+        "aoi_offset_cells": 1,
+        "aoi_size": [
+          21,
+          21
+        ],
+        "d8_codes": {
+          "west_of_floor": 8,
+          "east_of_floor": 4,
+          "floor": 6
+        },
+        "outlet_cell_row_col": [
+          20,
+          10
+        ],
+        "outlet_xy": [
+          600105.0,
+          4850005.0
+        ],
+        "accumulation_floor_row_r": "21*(r+1)",
+        "accumulation_outlet": 441,
+        "basin_cells_at_outlet": 441,
+        "basin_area_m2": 44100.0,
+        "stream_threshold_cells": 30,
+        "stream_x": 600105.0,
+        "stream_length_m_range": [
+          180.0,
+          210.0
+        ],
+        "slope_off_floor_deg": 45.0
+      }
+    },
+    {
+      "path": "small/raster/worldpop_delft_2025.tif",
+      "bytes": 13270,
+      "sha256": "f711efa7627378777461af6fe7fa021876f92ac87793d4a0dee89edf17e3f87d",
+      "kind": "raster-population",
+      "source": "WorldPop NLD 2025 constrained clip",
+      "sourceUrl": "https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_pop_2025_CN_100m_R2025A_v1.tif",
+      "retrieved": "2026-11-19",
+      "redistribution": "CC-BY-4.0",
+      "attribution": {
+        "text": "WorldPop (www.worldpop.org), University of Southampton",
+        "licence": "CC-BY-4.0",
+        "url": "https://www.worldpop.org"
+      },
+      "originalMetadata": {
+        "units": "people per cell",
+        "year": 2025,
+        "nodata": -99999.0
+      },
+      "expected": {
+        "size": [
+          72,
+          48
+        ],
+        "sum_people": 93797.9,
+        "valid_cells": 3318
+      }
+    },
+    {
+      "path": "small/table/coordinates.csv",
+      "bytes": 297,
+      "sha256": "ce81396b75d4f01bfffcf435697dc7843b702c4de9a5a19d0dd640835af13c05",
+      "kind": "table-csv",
+      "source": "Solvor-authored coordinate workbook",
+      "redistribution": "CC0-1.0 (Solvor-authored)",
+      "attribution": {
+        "text": "Solvor GIS test fixture",
+        "licence": "CC0-1.0"
+      },
+      "expected": {
+        "rows": 5,
+        "valid_coordinate_rows": 4,
+        "invalid_rows": [
+          5
+        ],
+        "columns": {
+          "x": "longitude",
+          "y": "latitude"
+        },
+        "crs": "EPSG:4326"
+      }
+    },
+    {
+      "path": "small/table/coordinates.xlsx",
+      "bytes": 5131,
+      "sha256": "6577e22f3ce6cacdbd24c41188cf7ad20b9fb128847f1b52a2c5468706bd4ece",
+      "kind": "table-xlsx",
+      "source": "Solvor-authored coordinate workbook",
+      "redistribution": "CC0-1.0 (Solvor-authored)",
+      "attribution": {
+        "text": "Solvor GIS test fixture",
+        "licence": "CC0-1.0"
+      },
+      "expected": {
+        "rows": 5,
+        "valid_coordinate_rows": 4,
+        "invalid_rows": [
+          5
+        ],
+        "columns": {
+          "x": "longitude",
+          "y": "latitude"
+        },
+        "crs": "EPSG:4326"
+      }
+    },
+    {
+      "path": "small/tiles/delft.pmtiles",
+      "bytes": 989536,
+      "sha256": "a5a747ef294583c1e49adb1fc3a57dfb6213d2db092b1ec72a876599ae2cdd5b",
+      "kind": "vector-tiles-pmtiles",
+      "source": "delft.gpkg via GDAL PMTiles driver",
+      "redistribution": "ODbL-1.0",
+      "attribution": {
+        "text": "\u00a9 OpenStreetMap contributors",
+        "licence": "ODbL-1.0",
+        "url": "https://www.openstreetmap.org/copyright"
+      },
+      "expected": {
+        "minzoom": 12,
+        "maxzoom": 16
+      }
+    },
+    {
+      "path": "small/vector/delft.gpkg",
+      "bytes": 2228224,
+      "sha256": "a278e4f724ef030172ef5d03134f8acd1e79978039f1263dc6a02286ec328a10",
+      "kind": "vector-gpkg",
+      "source": "delft.osm.pbf converted with GDAL OSM driver",
+      "redistribution": "ODbL-1.0",
+      "attribution": {
+        "text": "\u00a9 OpenStreetMap contributors",
+        "licence": "ODbL-1.0",
+        "url": "https://www.openstreetmap.org/copyright"
+      },
+      "expected": {
+        "layer_feature_counts": {
+          "roads": 1570,
+          "buildings": 5813
+        }
+      }
+    },
+    {
+      "path": "small/vector/geometry_cases.geojson",
+      "bytes": 6808,
+      "sha256": "d52b8251954f4a33ea7d487402be2fefea1730392328387fde5e91351f831128",
+      "kind": "vector-geojson",
+      "source": "Solvor-authored geometry cases",
+      "redistribution": "CC0-1.0 (Solvor-authored)",
+      "attribution": {
+        "text": "Solvor GIS test fixture",
+        "licence": "CC0-1.0"
+      },
+      "expected": {
+        "feature_count": 13,
+        "invalid_fids": [
+          "2",
+          "4",
+          "8"
+        ],
+        "per_feature": {
+          "1": {
+            "name": "valid_square",
+            "is_valid": true,
+            "planar_area_deg2": 4e-06,
+            "is_simple": true
+          },
+          "2": {
+            "name": "bowtie",
+            "is_valid": false,
+            "planar_area_deg2": 0.0,
+            "is_simple": false
+          },
+          "3": {
+            "name": "with_hole",
+            "is_valid": true,
+            "planar_area_deg2": 1.2e-05,
+            "is_simple": true
+          },
+          "4": {
+            "name": "hole_outside_shell",
+            "is_valid": false,
+            "planar_area_deg2": -0.0,
+            "is_simple": true
+          },
+          "5": {
+            "name": "multipart",
+            "is_valid": true,
+            "planar_area_deg2": 2e-06,
+            "is_simple": true
+          },
+          "6": {
+            "name": "empty",
+            "is_valid": true,
+            "planar_area_deg2": null,
+            "is_simple": true
+          },
+          "7": {
+            "name": "null_geometry",
+            "is_valid": null
+          },
+          "8": {
+            "name": "spike",
+            "is_valid": false,
+            "planar_area_deg2": 4e-06,
+            "is_simple": false
+          },
+          "9": {
+            "name": "antimeridian",
+            "is_valid": true,
+            "planar_area_deg2": 359.0,
+            "is_simple": true
+          },
+          "10": {
+            "name": "high_latitude",
+            "is_valid": true,
+            "planar_area_deg2": 0.5,
+            "is_simple": true
+          },
+          "11": {
+            "name": "fid_collision_a",
+            "is_valid": true,
+            "planar_area_deg2": null,
+            "is_simple": true
+          },
+          "12": {
+            "name": "fid_collision_b",
+            "is_valid": true,
+            "planar_area_deg2": null,
+            "is_simple": true
+          },
+          "13": {
+            "name": "line_self_cross",
+            "is_valid": true,
+            "planar_area_deg2": null,
+            "is_simple": false
+          }
+        }
+      }
+    },
+    {
+      "path": "small/vector/geometry_cases_rd.gpkg",
+      "bytes": 98304,
+      "sha256": "a2a440f449a6ae01d97e870b9ce84c7841a91eb171bdb0095eae4805a63822bc",
+      "kind": "vector-gpkg-projected",
+      "source": "geometry_cases.geojson reprojected",
+      "redistribution": "CC0-1.0 (Solvor-authored)",
+      "attribution": {
+        "text": "Solvor GIS test fixture",
+        "licence": "CC0-1.0"
+      },
+      "expected": {
+        "crs": "EPSG:28992",
+        "feature_count": 11,
+        "valid_square_envelope_rd": [
+          83849.89,
+          83990.38,
+          446686.17,
+          446910.62
+        ]
+      }
+    },
+    {
+      "path": "small/vector/ne_110m_admin_0_countries.zip",
+      "bytes": 214976,
+      "sha256": "0f243aeac8ac6cf26f0417285b0bd33ac47f1b5bdb719fd3e0df37d03ea37110",
+      "kind": "vector-shapefile-zip",
+      "source": "Natural Earth 1:110m Admin 0 countries",
+      "sourceUrl": "https://naciscdn.org/naturalearth/110m/cultural/ne_110m_admin_0_countries.zip",
+      "retrieved": "2026-11-19",
+      "redistribution": "Public domain (Natural Earth)",
+      "attribution": {
+        "text": "Made with Natural Earth",
+        "licence": "Public-Domain",
+        "url": "https://www.naturalearthdata.com"
+      },
+      "expected": {
+        "feature_count": 177,
+        "fiji_envelope": [
+          -180.0,
+          180.0,
+          -18.28799,
+          -16.020882256741224
+        ],
+        "encoding": "UTF-8"
+      }
+    },
+    {
+      "path": "small/vector/overture_buildings_delft.parquet",
+      "bytes": 1051231,
+      "sha256": "6189e9fc82bcfafb0ec2072f1017b6f9bd325b4fad7e814a4775c3545caff607",
+      "kind": "vector-geoparquet",
+      "source": "Overture Maps buildings theme",
+      "sourceUrl": "s3://overturemaps-us-west-2/release/ (via overturemaps CLI 2.1.1)",
+      "retrieved": "2026-11-19",
+      "redistribution": "ODbL-1.0 (Overture buildings incorporate OpenStreetMap)",
+      "attribution": {
+        "text": "\u00a9 OpenStreetMap contributors, Overture Maps Foundation",
+        "licence": "ODbL-1.0",
+        "url": "https://docs.overturemaps.org/attribution/"
+      },
+      "originalMetadata": {
+        "geo": {
+          "version": "1.1.0",
+          "primary_column": "geometry",
+          "columns": {
+            "geometry": {
+              "encoding": "WKB",
+              "geometry_types": [
+                "MultiPolygon",
+                "Polygon"
+              ],
+              "covering": {
+                "bbox": {
+                  "xmin": [
+                    "bbox",
+                    "xmin"
+                  ],
+                  "ymin": [
+                    "bbox",
+                    "ymin"
+                  ],
+                  "xmax": [
+                    "bbox",
+                    "xmax"
+                  ],
+                  "ymax": [
+                    "bbox",
+                    "ymax"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "num_rows": 5860,
+        "num_row_groups": 1
+      },
+      "expected": {
+        "num_rows": 5860,
+        "with_height": 248,
+        "max_height_m": 22.5
+      }
+    },
+    {
+      "path": "small/vector/places.kml",
+      "bytes": 731,
+      "sha256": "affb9587eebb3049c16075bec77cb888d7af496acedde17868fea1ca40b8610e",
+      "kind": "vector-kml",
+      "source": "Solvor-authored",
+      "redistribution": "CC0-1.0 (Solvor-authored)",
+      "attribution": {
+        "text": "Solvor GIS test fixture",
+        "licence": "CC0-1.0"
+      },
+      "expected": {
+        "feature_count": 4,
+        "geometry_types": [
+          "Point",
+          "Point",
+          "LineString",
+          "Polygon"
+        ],
+        "oude_kerk_lonlat": [
+          4.3553,
+          52.0127
+        ]
+      }
+    },
+    {
+      "path": "small/vector/places.kmz",
+      "bytes": 835,
+      "sha256": "ecb2f36684c05509177e37ea095f446169f951754179bdb480480b5d5473ed17",
+      "kind": "vector-kmz",
+      "source": "Solvor-authored",
+      "redistribution": "CC0-1.0 (Solvor-authored)",
+      "attribution": {
+        "text": "Solvor GIS test fixture",
+        "licence": "CC0-1.0"
+      },
+      "expected": {
+        "feature_count": 4,
+        "geometry_types": [
+          "Point",
+          "Point",
+          "LineString",
+          "Polygon"
+        ],
+        "oude_kerk_lonlat": [
+          4.3553,
+          52.0127
+        ]
+      }
+    }
+  ]
+}

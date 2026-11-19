@@ -1,0 +1,116 @@
+# Native toolchain and automation targets for Solvor GIS.
+#
+# pixi pins every non-Rust native input (GDAL/PROJ/GEOS, Cairo, GRASS, the
+# Valhalla build dependencies, CMake, Ninja, Node and pnpm) per target triple
+# in pixi.lock. Rust is pinned separately by rust-toolchain.toml.
+# See docs/setup.md for prerequisites and docs/decisions/0002-native-toolchain.md.
+
+[workspace]
+name = "solvor-gis"
+channels = ["conda-forge"]
+platforms = ["win-64", "linux-64", "osx-64", "osx-arm64"]
+requires-pixi = ">=0.84"
+
+[dependencies]
+# Build and automation toolchain
+cmake = "4.1.*"
+ninja = "1.13.*"
+nodejs = "24.*"
+pnpm = "10.*"
+python = "3.12.*"
+pkg-config = "0.29.*"
+libclang = "21.*"
+# Narrow GIS engine toolchain (decision 0002)
+libgdal-core = "3.12.*"
+libgdal-arrow-parquet = "3.12.*"
+libgdal-jp2openjpeg = "3.12.*"
+gdal = "3.12.*"
+proj = "9.7.*"
+geos = "3.14.*"
+cairo = "1.18.*"
+freetype = "2.*"
+# Fixture and proof scripting
+numpy = "2.*"
+openpyxl = "3.1.*"
+pytest = "8.*"
+requests = "2.*"
+osmium-tool = "1.18.*"
+pyarrow = "*"
+cryptography = "*"
+shapely = "2.*"
+pypdf = "*"
+
+[pypi-dependencies]
+overturemaps = "==2.1.1"
+
+[feature.hydrology.dependencies]
+grass = "8.5.*"
+
+[feature.routing.dependencies]
+libboost-headers = "*"
+libprotobuf = "*"
+protobuf = "*"
+zlib = "*"
+lz4-c = "*"
+
+[feature.pack.dependencies]
+pixi-pack = "*"
+
+# Dependency-size measurement environments (decision 0002, Phase 0 step 4)
+[feature.size-core.dependencies]
+libgdal-core = "3.12.*"
+python = "3.12.*"
+
+[feature.size-parquet.dependencies]
+libgdal-core = "3.12.*"
+libgdal-arrow-parquet = "3.12.*"
+python = "3.12.*"
+
+[feature.size-jp2.dependencies]
+libgdal-core = "3.12.*"
+libgdal-jp2openjpeg = "3.12.*"
+python = "3.12.*"
+
+[environments]
+default = { solve-group = "main" }
+hydrology = { features = ["hydrology"], no-default-feature = true }
+routing = { features = ["routing"], solve-group = "main" }
+pack = { features = ["pack"], no-default-feature = true }
+size-core = { features = ["size-core"], no-default-feature = true }
+size-parquet = { features = ["size-parquet"], no-default-feature = true }
+size-jp2 = { features = ["size-jp2"], no-default-feature = true }
+
+[activation.env]
+PROJ_NETWORK = "OFF"
+SOLVOR_ROOT = "$PIXI_PROJECT_ROOT"
+
+# ---------------------------------------------------------------------------
+# Root automation targets. `pixi task list` prints the help entries.
+# ---------------------------------------------------------------------------
+[tasks.bootstrap]
+cmd = "python scripts/solvor.py bootstrap"
+description = "Install JS dependencies, fetch Rust crates, verify toolchains and fixture hashes"
+
+[tasks.dev-web]
+cmd = "python scripts/solvor.py dev-web"
+description = "Run the hosted web app (Vite dev server) against the development config"
+
+[tasks.dev-desktop]
+cmd = "python scripts/solvor.py dev-desktop"
+description = "Run the Tauri desktop shell in development mode"
+
+[tasks.test]
+cmd = "python scripts/solvor.py test"
+description = "Run lint, type checks, contract/schema tests, Rust tests and offline fixture tests"
+
+[tasks.fixture-sync]
+cmd = "python scripts/solvor.py fixture-sync"
+description = "Verify checked-in fixtures and fetch/verify large fixtures from the signed manifest"
+
+[tasks.bench]
+cmd = "python scripts/solvor.py bench"
+description = "Run the Phase 0 proof benchmarks and write results to docs/evidence"
+
+[tasks.package-desktop]
+cmd = "python scripts/solvor.py package-desktop"
+description = "Build and test-sign the desktop installer for the current OS"

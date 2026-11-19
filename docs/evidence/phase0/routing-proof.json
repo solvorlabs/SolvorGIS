@@ -1,0 +1,270 @@
+{
+  "worker": {
+    "worker": "0.1.0",
+    "valhalla": "3.9.3"
+  },
+  "target": "x86_64-pc-windows-msvc",
+  "graph_builder": "linux container (see graph-build.json)",
+  "ready": {
+    "synthetic": {
+      "id": "ready",
+      "ok": true,
+      "result": {
+        "valhalla": "3.9.3",
+        "startup_ms": 3.3187
+      },
+      "spawn_to_ready_ms": 18.5
+    },
+    "delft": {
+      "id": "ready",
+      "ok": true,
+      "result": {
+        "valhalla": "3.9.3",
+        "startup_ms": 3.1692
+      },
+      "spawn_to_ready_ms": 16.1
+    }
+  },
+  "passed": true,
+  "cases": [
+    {
+      "case": "fastest_A_B_auto_via_primary",
+      "passed": true,
+      "got_m": 2202.0,
+      "expected_m": 2200.0,
+      "time_s": 79.3
+    },
+    {
+      "case": "shortest_A_B_auto_direct",
+      "passed": true,
+      "got_m": 1000.0,
+      "expected_m": 1000.0,
+      "time_s": 120.0
+    },
+    {
+      "case": "distance_vs_time_objectives_differ",
+      "passed": true,
+      "fastest": [
+        2202.0,
+        79.3
+      ],
+      "shortest": [
+        1000.0,
+        120.0
+      ]
+    },
+    {
+      "case": "oneway_E_F_auto",
+      "passed": true,
+      "got_m": 800.0,
+      "expected_m": 800.0,
+      "via": null,
+      "error": null
+    },
+    {
+      "case": "oneway_F_E_auto",
+      "passed": true,
+      "got_m": 1802.0,
+      "expected_m": 1800.0,
+      "via": [
+        "H",
+        "G"
+      ],
+      "error": null
+    },
+    {
+      "case": "oneway_F_E_pedestrian",
+      "passed": true,
+      "got_m": 800.0,
+      "expected_m": 800.0,
+      "via": null,
+      "error": null
+    },
+    {
+      "case": "turn_J_L_auto",
+      "passed": true,
+      "got_m": 1407.0,
+      "expected_m": 1406.2,
+      "via": [
+        "M"
+      ],
+      "error": null
+    },
+    {
+      "case": "turn_J_L_pedestrian",
+      "passed": true,
+      "got_m": 1301.0,
+      "expected_m": 1300.0,
+      "via": [
+        "K"
+      ],
+      "error": null
+    },
+    {
+      "case": "mode_P_Q_pedestrian",
+      "passed": true,
+      "got_m": 600.0,
+      "expected_m": 600.0,
+      "via": null,
+      "error": null
+    },
+    {
+      "case": "mode_P_Q_bicycle",
+      "passed": true,
+      "got_m": 1602.0,
+      "expected_m": 1600.0,
+      "via": [
+        "R",
+        "S"
+      ],
+      "error": null
+    },
+    {
+      "case": "turn_restriction_blocks_left_at_K",
+      "passed": true
+    },
+    {
+      "case": "unreachable_island_reports_no_path",
+      "passed": true,
+      "error": {
+        "code": "valhalla_442",
+        "message": "No path could be found for input"
+      }
+    },
+    {
+      "case": "outside_graph_coverage_reports_error",
+      "passed": true,
+      "error": {
+        "code": "valhalla_171",
+        "message": "No suitable edges near location"
+      }
+    },
+    {
+      "case": "matrix_order_and_unreachable_cells",
+      "passed": true,
+      "got_m": [
+        [
+          2202.0,
+          null
+        ],
+        [
+          null,
+          800.0
+        ]
+      ],
+      "expected_m": [
+        [
+          2200.0,
+          null
+        ],
+        [
+          null,
+          800.0
+        ]
+      ],
+      "elapsed_ms": 0.7036
+    },
+    {
+      "case": "optimized_route_preserves_endpoints",
+      "passed": true,
+      "got": [
+        "A",
+        "C",
+        "B",
+        "D"
+      ],
+      "expected": [
+        "A",
+        "C",
+        "B",
+        "D"
+      ]
+    },
+    {
+      "case": "isochrone_polygon_time_minutes_0_5",
+      "passed": true,
+      "ac_midpoint_inside": true,
+      "D_outside": true,
+      "B_outside": true,
+      "polygon_reach_m": 570.0,
+      "exact_reach_m": 833.3,
+      "reach_shortfall_m": 263.3,
+      "error": null
+    },
+    {
+      "case": "service_area_edges_time_minutes_0_5",
+      "passed": true,
+      "reached": [
+        "C"
+      ],
+      "expected_inside": [
+        "C"
+      ],
+      "expected_outside": [
+        "D",
+        "B"
+      ],
+      "error": null
+    },
+    {
+      "case": "isochrone_polygon_distance_km_0_8",
+      "passed": true,
+      "ac_midpoint_inside": true,
+      "D_outside": true,
+      "B_outside": true,
+      "polygon_reach_m": 575.0,
+      "exact_reach_m": 800.0,
+      "reach_shortfall_m": 225.0,
+      "error": null
+    },
+    {
+      "case": "service_area_edges_distance_km_0_8",
+      "passed": true,
+      "reached": [
+        "C"
+      ],
+      "expected_inside": [
+        "C"
+      ],
+      "expected_outside": [
+        "D",
+        "B"
+      ],
+      "error": null
+    },
+    {
+      "case": "delft_route_auto",
+      "passed": true,
+      "distance_m": 1080.0,
+      "straight_line_m": 684.6,
+      "warm_p50_ms": 1.3706,
+      "warm_p95_ms": 2.0896
+    },
+    {
+      "case": "delft_route_pedestrian",
+      "passed": true,
+      "distance_m": 973.0,
+      "straight_line_m": 684.6,
+      "warm_p50_ms": 1.5587,
+      "warm_p95_ms": 1.895
+    },
+    {
+      "case": "delft_route_bicycle",
+      "passed": true,
+      "distance_m": 1108.0,
+      "straight_line_m": 684.6,
+      "warm_p50_ms": 1.4179,
+      "warm_p95_ms": 1.7061
+    },
+    {
+      "case": "delft_matrix_3x3",
+      "passed": true,
+      "elapsed_ms": 4.9311
+    },
+    {
+      "case": "delft_isochrone_walk_5min",
+      "passed": true,
+      "elapsed_ms": 1.6151
+    }
+  ]
+}

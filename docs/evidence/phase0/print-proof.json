@@ -1,0 +1,242 @@
+{
+  "generated": "2026-11-19T14:42:44+0530",
+  "scene": {
+    "paths": 17540,
+    "labels": 17,
+    "page_mm": [
+      420.0,
+      297.0
+    ]
+  },
+  "renders": {
+    "vector": {
+      "memory_after_render": {
+        "current_private_bytes": 12308480,
+        "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
+        "peak_resident_bytes": 42299392
+      },
+      "memory_before_render": {
+        "current_private_bytes": 9736192,
+        "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
+        "peak_resident_bytes": 16228352
+      },
+      "mode": "vector",
+      "result": {
+        "pdf_bytes": 1153826,
+        "svg_bytes": 5665502
+      },
+      "seconds": 0.2136562,
+      "process_wall_seconds": 0.27
+    },
+    "a3": {
+      "memory_after_render": {
+        "current_private_bytes": 10915840,
+        "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
+        "peak_resident_bytes": 25235456
+      },
+      "memory_before_render": {
+        "current_private_bytes": 9580544,
+        "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
+        "peak_resident_bytes": 16216064
+      },
+      "mode": "a3",
+      "result": {
+        "png": {
+          "band_buffer_bytes": 5080064,
+          "band_rows": 256,
+          "bands": 14,
+          "bytes_written": 14775468,
+          "height": 3508,
+          "seconds": 2.0057423,
+          "width": 4961
+        }
+      },
+      "seconds": 2.0059846,
+      "process_wall_seconds": 2.03
+    },
+    "a3-jpeg": {
+      "memory_after_render": {
+        "current_private_bytes": 10731520,
+        "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
+        "peak_resident_bytes": 25145344
+      },
+      "memory_before_render": {
+        "current_private_bytes": 9547776,
+        "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
+        "peak_resident_bytes": 16187392
+      },
+      "mode": "a3-jpeg",
+      "result": {
+        "jpeg": {
+          "band_buffer_bytes": 5080064,
+          "band_rows": 256,
+          "bands": 14,
+          "bytes_written": 4268022,
+          "height": 3508,
+          "seconds": 0.331883,
+          "width": 4961
+        }
+      },
+      "seconds": 0.3321305,
+      "process_wall_seconds": 0.36
+    },
+    "large": {
+      "memory_after_render": {
+        "current_private_bytes": 12275712,
+        "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
+        "peak_resident_bytes": 46870528
+      },
+      "memory_before_render": {
+        "current_private_bytes": 9633792,
+        "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
+        "peak_resident_bytes": 16121856
+      },
+      "mode": "large",
+      "result": {
+        "dpi": 964.0,
+        "png": {
+          "band_buffer_bytes": 16322560,
+          "band_rows": 256,
+          "bands": 45,
+          "bytes_written": 79127747,
+          "height": 11272,
+          "seconds": 15.5030126,
+          "width": 15940
+        }
+      },
+      "seconds": 15.5038533,
+      "process_wall_seconds": 15.53
+    }
+  },
+  "validation": {
+    "pdf": {
+      "passed": true,
+      "checks": {
+        "a3_mediabox_points": true,
+        "font_embedded_subset": true,
+        "vector_paths_present": true,
+        "clip_present": true,
+        "raster_image_embedded": true,
+        "title_text_extractable": true
+      },
+      "fonts": [
+        "/NXCOXI+NotoSans-Regular",
+        "/DSTTBB+NotoSans-Regular"
+      ],
+      "ops": {
+        "lineto": 39391,
+        "clip": 264,
+        "fill": 126,
+        "stroke": 14615
+      },
+      "images": 1,
+      "mediabox_pt": [
+        0.0,
+        0.0,
+        1190.551181,
+        841.889764
+      ],
+      "reader": "pypdf (independent of Cairo)"
+    },
+    "svg": {
+      "passed": true,
+      "checks": {
+        "size_in_mm": true,
+        "vector_paths_present": true,
+        "clip_path_present": true,
+        "raster_image_embedded": true,
+        "text_as_glyph_outlines": true
+      },
+      "width": "1190.551181mm",
+      "height": "841.889764mm",
+      "paths": 15095,
+      "images": 1,
+      "glyph_defs": 93,
+      "reader": "Python xml.etree (independent of Cairo)"
+    },
+    "png_a3_300dpi": {
+      "passed": true,
+      "checks": {
+        "dimensions": true,
+        "background_outside_frame_white": true,
+        "raster_drawn_inside_frame": true
+      },
+      "size": [
+        4961,
+        3508
+      ],
+      "driver": "PNG",
+      "metadata": {},
+      "sample_inside": [
+        255,
+        217,
+        89
+      ],
+      "reader": "GDAL PNG/JPEG driver"
+    },
+    "jpeg_a3_300dpi": {
+      "passed": true,
+      "checks": {
+        "dimensions": true,
+        "background_outside_frame_white": true,
+        "raster_drawn_inside_frame": true
+      },
+      "size": [
+        4961,
+        3508
+      ],
+      "driver": "JPEG",
+      "metadata": {},
+      "sample_inside": [
+        248,
+        213,
+        111
+      ],
+      "reader": "GDAL PNG/JPEG driver"
+    },
+    "png_large": {
+      "passed": true,
+      "checks": {
+        "dimensions": true,
+        "background_outside_frame_white": true,
+        "raster_drawn_inside_frame": true
+      },
+      "size": [
+        15940,
+        11272
+      ],
+      "driver": "PNG",
+      "metadata": {},
+      "sample_inside": [
+        255,
+        217,
+        89
+      ],
+      "reader": "GDAL PNG/JPEG driver"
+    }
+  },
+  "memory": {
+    "vector": {
+      "peak_resident_mib": 40.3,
+      "before_render_mib": 15.5
+    },
+    "a3": {
+      "peak_resident_mib": 24.1,
+      "before_render_mib": 15.5
+    },
+    "a3-jpeg": {
+      "peak_resident_mib": 24.0,
+      "before_render_mib": 15.4
+    },
+    "large": {
+      "peak_resident_mib": 44.7,
+      "before_render_mib": 15.4
+    }
+  },
+  "full_frame_buffer_mib": {
+    "a3": 66.4,
+    "large": 685.4
+  },
+  "banded_memory_bounded": true,
+  "passed": true
+}

@@ -1,0 +1,6 @@
+{
+  "code": "missing_crs_grid",
+  "message": "The transformation to EPSG:28992 needs the grid nl_nsgi_rdtrans2018.tif, which is not installed.",
+  "action": "Install the Netherlands CRS grid pack or allow the labelled approximate transform.",
+  "grid": "nl_nsgi_rdtrans2018.tif"
+}

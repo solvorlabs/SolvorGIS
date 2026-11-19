@@ -1,0 +1,30 @@
+{
+  "graphs": [
+    {
+      "name": "synthetic",
+      "input": "fixtures\\small\\osm\\synthetic-restrictions.osm",
+      "input_sha256": "d7b38f28b3d514000ba96a713371ed29f01d75e2a68c75d5503cc659a86f20a4",
+      "builder_image": "ghcr.io/valhalla/valhalla:3.9.3",
+      "builder_version": "3.9.3",
+      "build_seconds": 86.0,
+      "tile_count": 2,
+      "tiles_bytes": 3960,
+      "extract": ".build\\graphs\\synthetic\\tiles.tar",
+      "extract_bytes": 10240,
+      "extract_sha256": "dd12204c64af03d245de73fe3f4478082cfe0b27ec76a885d1df01c87b902770"
+    },
+    {
+      "name": "delft",
+      "input": "fixtures\\small\\osm\\delft.osm.pbf",
+      "input_sha256": "88a9e2386816fbd1d68c3a22b3eaf16269ade44c505f5d500b2637af74227437",
+      "builder_image": "ghcr.io/valhalla/valhalla:3.9.3",
+      "builder_version": "3.9.3",
+      "build_seconds": 135.1,
+      "tile_count": 2,
+      "tiles_bytes": 460864,
+      "extract": ".build\\graphs\\delft\\tiles.tar",
+      "extract_bytes": 471040,
+      "extract_sha256": "df9a6661de90d431d1dc2411c88734d6fd98b0b6ed98504b6beaa9ef33bc98ba"
+    }
+  ]
+}

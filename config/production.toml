@@ -1,0 +1,14 @@
+# Production. Values here are non-secret; credentials are injected by the platform.
+environment = "production"
+
+[api]
+bind = "0.0.0.0:8080"
+public_base_url = "https://app.solvor.example"
+
+[storage]
+object_store = "s3://solvor-production-assets"
+database_url_env = "SOLVOR_DATABASE_URL"
+
+[desktop]
+update_checks = true
+telemetry = false

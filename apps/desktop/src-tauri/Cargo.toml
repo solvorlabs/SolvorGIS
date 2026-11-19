@@ -1,0 +1,37 @@
+[package]
+name = "solvor-desktop"
+description = "Solvor GIS desktop shell"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "solvor_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7", features = [] }
+
+[dependencies]
+tauri = { version = "2.12", features = [] }
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+gdal.workspace = true
+gdal-sys.workspace = true
+png.workspace = true
+sha2.workspace = true
+hex.workspace = true
+sysinfo = "0.40"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_Foundation"] }
+
+# gdal-sys ships prebuilt bindings for Linux and Windows (x86_64); macOS generates them.
+[target.'cfg(target_os = "macos")'.dependencies]
+gdal-sys = { workspace = true, features = ["bindgen"] }
+
+[lints]
+workspace = true

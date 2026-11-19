@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="solvor-fixture-builder">
+  <node id="1" version="1" timestamp="2026-01-01T00:00:00Z" lat="40.0" lon="-30.0"><tag k="name" v="A"/></node>
+  <node id="2" version="1" timestamp="2026-01-01T00:00:00Z" lat="40.0" lon="-29.9882734"><tag k="name" v="B"/></node>
+  <node id="3" version="1" timestamp="2026-01-01T00:00:00Z" lat="40.005399" lon="-30.0"><tag k="name" v="C"/></node>
+  <node id="4" version="1" timestamp="2026-01-01T00:00:00Z" lat="40.005399" lon="-29.9882734"><tag k="name" v="D"/></node>
+  <node id="5" version="1" timestamp="2026-01-01T00:00:00Z" lat="40.0179966" lon="-30.0"><tag k="name" v="E"/></node>
+  <node id="6" version="1" timestamp="2026-01-01T00:00:00Z" lat="40.0179966" lon="-29.9906187"><tag k="name" v="F"/></node>
+  <node id="7" version="1" timestamp="2026-01-01T00:00:00Z" lat="40.0224958" lon="-30.0"><tag k="name" v="G"/></node>
+  <node id="8" version="1" timestamp="2026-01-01T00:00:00Z" lat="40.0224958" lon="-29.9906187"><tag k="name" v="H"/></node>
+  <node id="9" version="1" timestamp="2026-01-01T00:00:00Z" lat="40.0359932" lon="-30.0"><tag k="name" v="J"/></node>
+  <node id="10" version="1" timestamp="2026-01-01T00:00:00Z" lat="40.0359932" lon="-29.9906187"><tag k="name" v="K"/></node>
+  <node id="11" version="1" timestamp="2026-01-01T00:00:00Z" lat="40.0404924" lon="-29.9906187"><tag k="name" v="L"/></node>
+  <node id="12" version="1" timestamp="2026-01-01T00:00:00Z" lat="40.0413922" lon="-30.0"><tag k="name" v="M"/></node>
+  <node id="13" version="1" timestamp="2026-01-01T00:00:00Z" lat="40.0" lon="-29.9765468"><tag k="name" v="P"/></node>
+  <node id="14" version="1" timestamp="2026-01-01T00:00:00Z" lat="40.0" lon="-29.9695108"><tag k="name" v="Q"/></node>
+  <node id="15" version="1" timestamp="2026-01-01T00:00:00Z" lat="40.0044992" lon="-29.9765468"><tag k="name" v="R"/></node>
+  <node id="16" version="1" timestamp="2026-01-01T00:00:00Z" lat="40.0044992" lon="-29.9695108"><tag k="name" v="S"/></node>
+  <node id="17" version="1" timestamp="2026-01-01T00:00:00Z" lat="40.0359932" lon="-29.9530935"><tag k="name" v="U"/></node>
+  <node id="18" version="1" timestamp="2026-01-01T00:00:00Z" lat="40.0359932" lon="-29.9507482"><tag k="name" v="V"/></node>
+  <way id="101" version="1" timestamp="2026-01-01T00:00:00Z">
+    <nd ref="1"/>
+    <nd ref="2"/>
+    <tag k="highway" v="residential"/>
+    <tag k="maxspeed" v="30"/>
+    <tag k="name" v="way 101"/>
+  </way>
+  <way id="102" version="1" timestamp="2026-01-01T00:00:00Z">
+    <nd ref="1"/>
+    <nd ref="3"/>
+    <tag k="highway" v="primary"/>
+    <tag k="maxspeed" v="100"/>
+    <tag k="name" v="way 102"/>
+  </way>
+  <way id="103" version="1" timestamp="2026-01-01T00:00:00Z">
+    <nd ref="3"/>
+    <nd ref="4"/>
+    <tag k="highway" v="primary"/>
+    <tag k="maxspeed" v="100"/>
+    <tag k="name" v="way 103"/>
+  </way>
+  <way id="104" version="1" timestamp="2026-01-01T00:00:00Z">
+    <nd ref="4"/>
+    <nd ref="2"/>
+    <tag k="highway" v="primary"/>
+    <tag k="maxspeed" v="100"/>
+    <tag k="name" v="way 104"/>
+  </way>
+  <way id="201" version="1" timestamp="2026-01-01T00:00:00Z">
+    <nd ref="5"/>
+    <nd ref="6"/>
+    <tag k="highway" v="residential"/>
+    <tag k="maxspeed" v="30"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="name" v="way 201"/>
+  </way>
+  <way id="202" version="1" timestamp="2026-01-01T00:00:00Z">
+    <nd ref="5"/>
+    <nd ref="7"/>
+    <tag k="highway" v="residential"/>
+    <tag k="maxspeed" v="30"/>
+    <tag k="name" v="way 202"/>
+  </way>
+  <way id="203" version="1" timestamp="2026-01-01T00:00:00Z">
+    <nd ref="7"/>
+    <nd ref="8"/>
+    <tag k="highway" v="residential"/>
+    <tag k="maxspeed" v="30"/>
+    <tag k="name" v="way 203"/>
+  </way>
+  <way id="204" version="1" timestamp="2026-01-01T00:00:00Z">
+    <nd ref="8"/>
+    <nd ref="6"/>
+    <tag k="highway" v="residential"/>
+    <tag k="maxspeed" v="30"/>
+    <tag k="name" v="way 204"/>
+  </way>
+  <way id="301" version="1" timestamp="2026-01-01T00:00:00Z">
+    <nd ref="9"/>
+    <nd ref="10"/>
+    <tag k="highway" v="primary"/>
+    <tag k="maxspeed" v="100"/>
+    <tag k="name" v="way 301"/>
+  </way>
+  <way id="302" version="1" timestamp="2026-01-01T00:00:00Z">
+    <nd ref="10"/>
+    <nd ref="11"/>
+    <tag k="highway" v="primary"/>
+    <tag k="maxspeed" v="100"/>
+    <tag k="name" v="way 302"/>
+  </way>
+  <way id="303" version="1" timestamp="2026-01-01T00:00:00Z">
+    <nd ref="9"/>
+    <nd ref="12"/>
+    <tag k="highway" v="residential"/>
+    <tag k="maxspeed" v="30"/>
+    <tag k="name" v="way 303"/>
+  </way>
+  <way id="304" version="1" timestamp="2026-01-01T00:00:00Z">
+    <nd ref="12"/>
+    <nd ref="11"/>
+    <tag k="highway" v="residential"/>
+    <tag k="maxspeed" v="30"/>
+    <tag k="name" v="way 304"/>
+  </way>
+  <way id="401" version="1" timestamp="2026-01-01T00:00:00Z">
+    <nd ref="13"/>
+    <nd ref="14"/>
+    <tag k="highway" v="footway"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="name" v="way 401"/>
+  </way>
+  <way id="402" version="1" timestamp="2026-01-01T00:00:00Z">
+    <nd ref="13"/>
+    <nd ref="15"/>
+    <tag k="highway" v="residential"/>
+    <tag k="maxspeed" v="30"/>
+    <tag k="name" v="way 402"/>
+  </way>
+  <way id="403" version="1" timestamp="2026-01-01T00:00:00Z">
+    <nd ref="15"/>
+    <nd ref="16"/>
+    <tag k="highway" v="residential"/>
+    <tag k="maxspeed" v="30"/>
+    <tag k="name" v="way 403"/>
+  </way>
+  <way id="404" version="1" timestamp="2026-01-01T00:00:00Z">
+    <nd ref="16"/>
+    <nd ref="14"/>
+    <tag k="highway" v="cycleway"/>
+    <tag k="foot" v="no"/>
+    <tag k="name" v="way 404"/>
+  </way>
+  <way id="501" version="1" timestamp="2026-01-01T00:00:00Z">
+    <nd ref="17"/>
+    <nd ref="18"/>
+    <tag k="highway" v="residential"/>
+    <tag k="maxspeed" v="30"/>
+    <tag k="name" v="way 501"/>
+  </way>
+  <relation id="9001" version="1" timestamp="2026-01-01T00:00:00Z">
+    <member type="way" ref="301" role="from"/>
+    <member type="node" ref="10" role="via"/>
+    <member type="way" ref="302" role="to"/>
+    <tag k="type" v="restriction"/>
+    <tag k="restriction" v="no_left_turn"/>
+  </relation>
+</osm>

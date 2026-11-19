@@ -1,0 +1,29 @@
+{
+  "id": "dsrev_01JCZ8R5Q6WJ3W1Y5ZB0M4V7XC",
+  "logicalId": "sentinel2.delft.t1",
+  "providerId": "earth-search",
+  "upstreamVersion": "sentinel-2-c1-l2a",
+  "kind": "raster",
+  "format": "COG",
+  "asset": {
+    "uri": "fixtures/small/raster/s2_t1.tif"
+  },
+  "bbox": [
+    4.33,
+    51.99,
+    4.39,
+    52.03
+  ],
+  "crs": {
+    "source": "declared",
+    "authority": "EPSG:32631",
+    "axisOrder": "east_north"
+  },
+  "units": "reflectance*10000",
+  "validFrom": "2025-06-01T10:56:19Z",
+  "bytes": 1048576,
+  "attribution": {
+    "text": "Contains modified Copernicus Sentinel data 2025",
+    "licence": "Copernicus-Sentinel-Data-Terms"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://schemas.solvor.dev/v1/dataset-revision.schema.json",
+  "title": "DatasetRevision",
+  "description": "Immutable revision of a public or user dataset.",
+  "type": "object",
+  "required": ["id", "logicalId", "providerId", "kind", "format", "asset", "bytes", "attribution"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "$ref": "common.schema.json#/definitions/Id" },
+    "logicalId": { "type": "string", "minLength": 1 },
+    "providerId": { "type": "string", "minLength": 1 },
+    "upstreamVersion": { "type": "string" },
+    "kind": { "type": "string", "enum": ["vector", "raster", "tiles", "graph", "index", "table"] },
+    "format": { "type": "string", "minLength": 1 },
+    "asset": { "$ref": "#/definitions/AssetRef" },
+    "bbox": { "$ref": "common.schema.json#/definitions/Bbox" },
+    "crs": { "$ref": "common.schema.json#/definitions/CrsRecord" },
+    "units": { "type": "string" },
+    "validFrom": { "type": "string", "format": "date-time" },
+    "validTo": { "type": "string", "format": "date-time" },
+    "bytes": { "type": "integer", "minimum": 0 },
+    "attribution": { "$ref": "common.schema.json#/definitions/Attribution" },
+    "workingCopyOf": { "$ref": "common.schema.json#/definitions/Id" }
+  },
+  "definitions": {
+    "AssetRef": {
+      "type": "object",
+      "description": "Remote URI and/or local content digest. At least one is required.",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "uri": { "type": "string" },
+        "sha256": { "$ref": "common.schema.json#/definitions/Sha256" }
+      }
+    }
+  }
+}

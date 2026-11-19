@@ -1,0 +1,11 @@
+.pixi
+pixi.lock
+pnpm-lock.yaml
+target
+dist
+fixtures
+docs/evidence
+packages/contracts/generated
+apps/desktop/src-tauri/gen
+IMPLEMENTATION_PLAN.md
+PUBLIC_DATA_FEATURE_LIST.md

@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://schemas.solvor.dev/v1/fixture-manifest.schema.json",
+  "title": "FixtureManifest",
+  "description": "Hash manifest for checked-in fixtures and the signed manifest for large fixture payloads.",
+  "type": "object",
+  "required": ["schemaVersion", "generatedBy", "fixtures"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1, "maximum": 1 },
+    "generatedBy": { "type": "string" },
+    "signature": { "$ref": "#/definitions/Signature" },
+    "fixtures": { "type": "array", "items": { "$ref": "#/definitions/FixtureEntry" } }
+  },
+  "definitions": {
+    "Signature": {
+      "type": "object",
+      "required": ["algorithm", "publicKey", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": { "type": "string", "enum": ["ed25519"] },
+        "publicKey": { "type": "string" },
+        "value": { "type": "string" }
+      }
+    },
+    "FixtureEntry": {
+      "type": "object",
+      "required": ["path", "bytes", "sha256", "kind", "redistribution", "attribution"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string" },
+        "bytes": { "type": "integer", "minimum": 0 },
+        "sha256": { "$ref": "common.schema.json#/definitions/Sha256" },
+        "kind": { "type": "string" },
+        "source": { "type": "string" },
+        "sourceUrl": { "type": "string" },
+        "retrieved": { "type": "string" },
+        "redistribution": { "type": "string" },
+        "attribution": { "$ref": "common.schema.json#/definitions/Attribution" },
+        "originalMetadata": { "type": "object" },
+        "expected": { "type": "object" }
+      }
+    }
+  }
+}

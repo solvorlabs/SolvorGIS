@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://schemas.solvor.dev/v1/project.schema.json",
+  "title": "ProjectDocument",
+  "description": "Versioned Solvor project document. Holds durable user intent only.",
+  "type": "object",
+  "required": ["id", "schemaVersion", "name", "createdAt", "views", "layers"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "$ref": "common.schema.json#/definitions/Id" },
+    "schemaVersion": { "type": "integer", "minimum": 1, "maximum": 1 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "coordinatePreferences": { "$ref": "#/definitions/CoordinatePreferences" },
+    "views": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/MapView" } },
+    "layers": { "type": "array", "items": { "$ref": "#/definitions/Layer" } }
+  },
+  "definitions": {
+    "CoordinatePreferences": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "display": { "type": "string", "enum": ["decimal_degrees", "dms", "utm", "projected"] },
+        "projectedCrs": { "type": "string" },
+        "distanceUnits": { "type": "string", "enum": ["metric", "imperial", "nautical"] }
+      }
+    },
+    "MapView": {
+      "type": "object",
+      "required": ["id", "center", "zoom"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "center": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "zoom": { "type": "number", "minimum": 0, "maximum": 24 },
+        "bearing": { "type": "number", "minimum": -180, "maximum": 360 },
+        "pitch": { "type": "number", "minimum": 0, "maximum": 85 },
+        "terrain": { "type": "boolean" },
+        "linkedTo": { "type": "string" }
+      }
+    },
+    "LayerSource": {
+      "type": "object",
+      "required": ["datasetLogicalId"],
+      "additionalProperties": false,
+      "properties": {
+        "datasetLogicalId": { "type": "string" },
+        "revisionId": { "$ref": "common.schema.json#/definitions/Id" }
+      }
+    },
+    "Layer": {
+      "type": "object",
+      "required": ["id", "name", "source", "visible", "opacity"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "group": { "type": "string" },
+        "source": { "$ref": "#/definitions/LayerSource" },
+        "visible": { "type": "boolean" },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}

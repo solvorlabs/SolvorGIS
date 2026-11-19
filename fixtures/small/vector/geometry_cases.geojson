@@ -1,0 +1,473 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": 1,
+   "properties": {
+    "fid": 1,
+    "name": "valid_square",
+    "source_id": "case-1",
+    "note": "simple valid polygon"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.351,
+       52.004
+      ],
+      [
+       4.353,
+       52.004
+      ],
+      [
+       4.353,
+       52.006
+      ],
+      [
+       4.351,
+       52.006
+      ],
+      [
+       4.351,
+       52.004
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 2,
+   "properties": {
+    "fid": 2,
+    "name": "bowtie",
+    "source_id": "case-2",
+    "note": "self-intersection at (4.355 52.005)"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.354,
+       52.004
+      ],
+      [
+       4.356,
+       52.006
+      ],
+      [
+       4.356,
+       52.004
+      ],
+      [
+       4.354,
+       52.006
+      ],
+      [
+       4.354,
+       52.004
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 3,
+   "properties": {
+    "fid": 3,
+    "name": "with_hole",
+    "source_id": "case-3",
+    "note": "polygon with interior ring"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.357,
+       52.004
+      ],
+      [
+       4.361,
+       52.004
+      ],
+      [
+       4.361,
+       52.008
+      ],
+      [
+       4.357,
+       52.008
+      ],
+      [
+       4.357,
+       52.004
+      ]
+     ],
+     [
+      [
+       4.358,
+       52.005
+      ],
+      [
+       4.36,
+       52.005
+      ],
+      [
+       4.36,
+       52.007
+      ],
+      [
+       4.358,
+       52.007
+      ],
+      [
+       4.358,
+       52.005
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 4,
+   "properties": {
+    "fid": 4,
+    "name": "hole_outside_shell",
+    "source_id": "case-4",
+    "note": "interior ring outside shell"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.362,
+       52.004
+      ],
+      [
+       4.363,
+       52.004
+      ],
+      [
+       4.363,
+       52.005
+      ],
+      [
+       4.362,
+       52.005
+      ],
+      [
+       4.362,
+       52.004
+      ]
+     ],
+     [
+      [
+       4.364,
+       52.004
+      ],
+      [
+       4.365,
+       52.004
+      ],
+      [
+       4.365,
+       52.005
+      ],
+      [
+       4.364,
+       52.005
+      ],
+      [
+       4.364,
+       52.004
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 5,
+   "properties": {
+    "fid": 5,
+    "name": "multipart",
+    "source_id": "case-5",
+    "note": "two disjoint parts"
+   },
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.351,
+        52.01
+       ],
+       [
+        4.352,
+        52.01
+       ],
+       [
+        4.352,
+        52.011
+       ],
+       [
+        4.351,
+        52.011
+       ],
+       [
+        4.351,
+        52.01
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        4.353,
+        52.01
+       ],
+       [
+        4.354,
+        52.01
+       ],
+       [
+        4.354,
+        52.011
+       ],
+       [
+        4.353,
+        52.011
+       ],
+       [
+        4.353,
+        52.01
+       ]
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 6,
+   "properties": {
+    "fid": 6,
+    "name": "empty",
+    "source_id": "case-6",
+    "note": "empty geometry"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": []
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 7,
+   "properties": {
+    "fid": 7,
+    "name": "null_geometry",
+    "source_id": "case-7",
+    "note": "feature without geometry"
+   },
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "id": 8,
+   "properties": {
+    "fid": 8,
+    "name": "spike",
+    "source_id": "case-8",
+    "note": "zero-width spike (self-touching ring)"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.355,
+       52.01
+      ],
+      [
+       4.357,
+       52.01
+      ],
+      [
+       4.357,
+       52.012
+      ],
+      [
+       4.3565,
+       52.012
+      ],
+      [
+       4.3565,
+       52.0135
+      ],
+      [
+       4.3565,
+       52.012
+      ],
+      [
+       4.355,
+       52.012
+      ],
+      [
+       4.355,
+       52.01
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 9,
+   "properties": {
+    "fid": 9,
+    "name": "antimeridian",
+    "source_id": "case-9",
+    "note": "crosses the antimeridian when interpreted on the sphere; planar bbox spans 359 degrees"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       179.5,
+       -17.0
+      ],
+      [
+       -179.5,
+       -17.0
+      ],
+      [
+       -179.5,
+       -16.0
+      ],
+      [
+       179.5,
+       -16.0
+      ],
+      [
+       179.5,
+       -17.0
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 10,
+   "properties": {
+    "fid": 10,
+    "name": "high_latitude",
+    "source_id": "case-10",
+    "note": "Svalbard, high latitude"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       15.0,
+       78.0
+      ],
+      [
+       16.0,
+       78.0
+      ],
+      [
+       16.0,
+       78.5
+      ],
+      [
+       15.0,
+       78.5
+      ],
+      [
+       15.0,
+       78.0
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 11,
+   "properties": {
+    "fid": 11,
+    "name": "fid_collision_a",
+    "source_id": "X-1",
+    "note": "shares source id 'X-1' with fid 12"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.358,
+     52.012
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 12,
+   "properties": {
+    "fid": 12,
+    "name": "fid_collision_b",
+    "source_id": "X-1",
+    "note": "shares source id 'X-1' with fid 11"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.359,
+     52.012
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 13,
+   "properties": {
+    "fid": 13,
+    "name": "line_self_cross",
+    "source_id": "case-13",
+    "note": "self-crossing line is valid but not simple"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      4.36,
+      52.01
+     ],
+     [
+      4.362,
+      52.012
+     ],
+     [
+      4.362,
+      52.01
+     ],
+     [
+      4.36,
+      52.012
+     ]
+    ]
+   }
+  }
+ ]
+}

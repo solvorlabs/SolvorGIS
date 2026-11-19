@@ -1,0 +1,13 @@
+{
+  "id": "dsrev_01JCZ8R5Q6WJ3W1Y5ZB0M4V7XC",
+  "logicalId": "x",
+  "providerId": "y",
+  "kind": "raster",
+  "format": "COG",
+  "asset": {},
+  "bytes": 1,
+  "attribution": {
+    "text": "t",
+    "licence": "l"
+  }
+}

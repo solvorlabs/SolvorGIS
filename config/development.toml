@@ -1,0 +1,14 @@
+# Local development. Never contains secrets; secrets come from the environment.
+environment = "development"
+
+[api]
+bind = "127.0.0.1:8787"
+public_base_url = "http://localhost:5173"
+
+[storage]
+object_store = "file://.build/dev-objects"
+database_url_env = "SOLVOR_DATABASE_URL"
+
+[desktop]
+update_checks = false
+telemetry = false

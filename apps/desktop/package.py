@@ -1,0 +1,178 @@
+"""Build, test-sign, install and smoke-test the desktop installer on this OS.
+
+    pixi run package-desktop [--skip-build] [--no-install-test]
+
+Windows (Phase 0): NSIS per-user installer with the native GDAL/PROJ core bundle placed next
+to the executable, Authenticode test signature on the app binary and the installer, then a
+silent install into a temporary directory and the online + offline shell proofs run from the
+*installed* binary with a PATH that contains only Windows system directories.
+Writes docs/evidence/phase0/installer.json.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tests" / "proofs"))
+from nativeenv import native_env  # noqa: E402
+from toolenv import BUILD_ROOT, sha256_file, write_json  # noqa: E402
+
+TAURI = ROOT / "apps" / "desktop" / "src-tauri"
+NATIVE = TAURI / "native"
+KEYS = BUILD_ROOT / "keys"
+EVIDENCE = ROOT / "docs" / "evidence" / "phase0" / "installer.json"
+
+
+def ensure_test_certificate(env: dict) -> Path:
+    pfx = KEYS / "test-signing.pfx"
+    if pfx.exists():
+        return pfx
+    KEYS.mkdir(parents=True, exist_ok=True)
+    openssl = shutil.which("openssl", path=env["PATH"])
+    cnf = KEYS / "openssl-test-signing.cnf"
+    cnf_lines = ["[req]", "distinguished_name = dn", "prompt = no", "[dn]",
+                 "CN = Solvor GIS Test Signing (NOT TRUSTED)", "O = Solvor GIS"]
+    cnf.write_text("\n".join(cnf_lines) + "\n", encoding="utf-8")
+    env = dict(env, OPENSSL_CONF=str(cnf))
+    key, crt = KEYS / "test-signing.key", KEYS / "test-signing.crt"
+    subprocess.run([openssl, "req", "-x509", "-newkey", "rsa:3072", "-sha256", "-days", "365", "-nodes",
+                    "-keyout", str(key), "-out", str(crt), "-subj", "/CN=Solvor GIS Test Signing (NOT TRUSTED)/O=Solvor GIS",
+                    "-addext", "extendedKeyUsage=codeSigning", "-addext", "keyUsage=critical,digitalSignature"],
+                   check=True, env=env)
+    subprocess.run([openssl, "pkcs12", "-export", "-out", str(pfx), "-inkey", str(key), "-in", str(crt),
+                    "-passout", "pass:solvor-test", "-certpbe", "AES-256-CBC", "-keypbe", "AES-256-CBC",
+                    "-macalg", "SHA256"], check=True, env=env)
+    return pfx
+
+
+def config_override() -> Path:
+    resources: dict[str, str] = {}
+    for p in sorted(NATIVE.rglob("*")):
+        if p.is_file() and p.name != "bundle-manifest.json":
+            rel = p.relative_to(NATIVE).as_posix()
+            resources[p.as_posix()] = rel if p.suffix.lower() == ".dll" else f"native/{rel}"
+    resources[(NATIVE / "bundle-manifest.json").as_posix()] = "native/bundle-manifest.json"
+    cfg = {"bundle": {"resources": resources, "windows": {"signCommand": {
+        "cmd": sys.executable, "args": [str(ROOT / "apps" / "desktop" / "sign_windows.py"), "%1"]}}}}
+    out = BUILD_ROOT / "tauri-package-override.json"
+    out.write_text(json.dumps(cfg, indent=1))
+    return out
+
+
+def signature(path: Path) -> dict:
+    ps = ("$s = Get-AuthenticodeSignature -LiteralPath $env:SOLVOR_SIG_PATH; "
+          "[pscustomobject]@{status=$s.Status.ToString(); message=$s.StatusMessage; "
+          "subject=$s.SignerCertificate.Subject; thumbprint=$s.SignerCertificate.Thumbprint; "
+          "timestamped=($null -ne $s.TimeStamperCertificate)} | ConvertTo-Json")
+    env = dict(os.environ, SOLVOR_SIG_PATH=str(path))
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, env=env)
+    return json.loads(out.stdout)
+
+
+def system_only_env() -> dict:
+    sysroot = os.environ.get("SystemRoot", r"C:\Windows")
+    keep = {k: v for k, v in os.environ.items() if k.upper() in (
+        "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "USERPROFILE", "LOCALAPPDATA", "APPDATA", "COMSPEC", "PATHEXT",
+        "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "OS", "USERNAME", "COMPUTERNAME", "HOMEDRIVE", "HOMEPATH",
+        "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMDATA", "SYSTEMDRIVE")}
+    keep["PATH"] = os.pathsep.join([str(Path(sysroot) / "System32"), sysroot])
+    return keep
+
+
+def dir_size(p: Path) -> int:
+    return sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
+
+
+def main() -> int:
+    if sys.platform != "win32":
+        raise SystemExit("Phase 0 packaging is implemented and verified on Windows only (see docs/setup.md)")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--skip-build", action="store_true")
+    ap.add_argument("--no-install-test", action="store_true")
+    ap.add_argument("--runs", type=int, default=1)
+    args = ap.parse_args()
+    env = native_env()
+    evidence: dict = {"generated": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+
+    if not args.skip_build:
+        subprocess.run([sys.executable, str(ROOT / "scripts" / "native_bundle.py")], check=True, env=env)
+        ensure_test_certificate(env)
+        override = config_override()
+        pnpm = shutil.which("pnpm", path=env["PATH"])
+        t0 = time.time()
+        subprocess.run([pnpm, "--filter", "@solvor/desktop", "run", "tauri", "build", "--config", str(override)],
+                       check=True, env=env, cwd=ROOT)
+        evidence["build_seconds"] = round(time.time() - t0, 1)
+
+    nsis_dir = ROOT / "target" / "release" / "bundle" / "nsis"
+    installer = sorted(nsis_dir.glob("*-setup.exe"))[-1]
+    evidence["installer"] = {"file": installer.name, "bytes": installer.stat().st_size,
+                             "sha256": sha256_file(installer), "signature": signature(installer)}
+
+    if not args.no_install_test:
+        import shell_proof  # noqa: E402
+
+        install_dir = Path(tempfile.mkdtemp(prefix="solvor-install-"))
+        t0 = time.time()
+        subprocess.run([str(installer), "/S", f"/D={install_dir}"], check=True)
+        install_s = round(time.time() - t0, 1)
+        exe = install_dir / "solvor-desktop.exe"
+        if not exe.exists():
+            found = list(install_dir.rglob("*.exe"))
+            raise SystemExit(f"installed exe not found; files: {found}")
+        evidence["install"] = {
+            "mode": "NSIS per-user silent install (/S /D=<temp dir>) on the development machine",
+            "seconds": install_s, "installed_bytes": dir_size(install_dir),
+            "files": len([f for f in install_dir.rglob('*') if f.is_file()]),
+            "gdal_dll_next_to_exe": (install_dir / "gdal.dll").exists(),
+            "proj_db_bundled": (install_dir / "native" / "share" / "proj" / "proj.db").exists(),
+            "exe_signature": signature(exe),
+        }
+        inputs = shell_proof.write_inputs()
+        clean = system_only_env()
+        results = {}
+        for mode in ("online", "offline"):
+            runs = [shell_proof.run_once(exe, mode, inputs, 100 + i, clean, 300) for i in range(args.runs)]
+            results[mode] = shell_proof.summarize(runs)
+        evidence["installed_app_proofs"] = {
+            "env": "PATH = Windows system directories only (no pixi/conda/GDAL on PATH)",
+            "results": {m: {k: r.get(k) for k in ("runs", "completed", "passed", "errors",
+                                                   "startup_ms_process_to_first_idle", "networkBlockCanary",
+                                                   "memory_private_mib_after2dLoad", "memory_private_mib_after3d")}
+                        for m, r in results.items()}}
+        uninstaller = install_dir / "uninstall.exe"
+        present = uninstaller.exists()
+        code = None
+        if present:
+            code = subprocess.run([str(uninstaller), "/S"], check=False).returncode
+            for _ in range(20):  # the NSIS uninstaller re-spawns itself from %TEMP% and returns early
+                time.sleep(1)
+                if not (install_dir / "solvor-desktop.exe").exists():
+                    break
+        residual = [str(p.relative_to(install_dir)) for p in install_dir.rglob("*") if p.is_file()]             if install_dir.exists() else []
+        evidence["uninstall"] = {"uninstaller_present": present, "exit_code": code,
+                                 "residual_files": len(residual), "residual_sample": residual[:10]}
+        shutil.rmtree(install_dir, ignore_errors=True)
+
+    ok = "CN=Solvor GIS Test Signing" in (evidence["installer"]["signature"].get("subject") or "")
+    if "installed_app_proofs" in evidence:
+        ok = ok and all(r["passed"] == r["runs"] for r in evidence["installed_app_proofs"]["results"].values())
+        ok = ok and evidence["uninstall"]["residual_files"] == 0
+    evidence["passed"] = ok
+    write_json(EVIDENCE, evidence)
+    print(json.dumps(evidence, indent=1)[:5000])
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

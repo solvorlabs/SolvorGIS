@@ -1,0 +1,26 @@
+[package]
+name = "solvor-gis-engine"
+description = "Solvor GIS engine: tool registry, native GDAL/PROJ/GEOS bindings and the native toolchain self-test"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+gdal.workspace = true
+gdal-sys.workspace = true
+
+[[bin]]
+name = "solvor-gis-selftest"
+path = "src/bin/selftest.rs"
+
+# gdal-sys ships prebuilt bindings for Linux and Windows (x86_64); macOS generates them.
+[target.'cfg(target_os = "macos")'.dependencies]
+gdal-sys = { workspace = true, features = ["bindgen"] }
+
+[lints]
+workspace = true

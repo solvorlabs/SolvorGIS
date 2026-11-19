@@ -1,0 +1,275 @@
+{
+  "origin_lonlat": [
+    -30.0,
+    40.0
+  ],
+  "nodes": {
+    "A": [
+      -30.0,
+      40.0
+    ],
+    "B": [
+      -29.9882734,
+      40.0
+    ],
+    "C": [
+      -30.0,
+      40.005399
+    ],
+    "D": [
+      -29.9882734,
+      40.005399
+    ],
+    "E": [
+      -30.0,
+      40.0179966
+    ],
+    "F": [
+      -29.9906187,
+      40.0179966
+    ],
+    "G": [
+      -30.0,
+      40.0224958
+    ],
+    "H": [
+      -29.9906187,
+      40.0224958
+    ],
+    "J": [
+      -30.0,
+      40.0359932
+    ],
+    "K": [
+      -29.9906187,
+      40.0359932
+    ],
+    "L": [
+      -29.9906187,
+      40.0404924
+    ],
+    "M": [
+      -30.0,
+      40.0413922
+    ],
+    "P": [
+      -29.9765468,
+      40.0
+    ],
+    "Q": [
+      -29.9695108,
+      40.0
+    ],
+    "R": [
+      -29.9765468,
+      40.0044992
+    ],
+    "S": [
+      -29.9695108,
+      40.0044992
+    ],
+    "U": [
+      -29.9530935,
+      40.0359932
+    ],
+    "V": [
+      -29.9507482,
+      40.0359932
+    ]
+  },
+  "routes": {
+    "fastest_A_B_auto": {
+      "from": "A",
+      "to": "B",
+      "mode": "auto",
+      "metric": "time",
+      "result": {
+        "nodes": [
+          "A",
+          "C",
+          "D",
+          "B"
+        ],
+        "distance_m": 2200.0
+      }
+    },
+    "shortest_A_B_auto": {
+      "from": "A",
+      "to": "B",
+      "mode": "auto",
+      "metric": "distance",
+      "result": {
+        "nodes": [
+          "A",
+          "B"
+        ],
+        "distance_m": 1000.0
+      }
+    },
+    "oneway_E_F_auto": {
+      "from": "E",
+      "to": "F",
+      "mode": "auto",
+      "metric": "time",
+      "result": {
+        "nodes": [
+          "E",
+          "F"
+        ],
+        "distance_m": 800.0
+      }
+    },
+    "oneway_F_E_auto": {
+      "from": "F",
+      "to": "E",
+      "mode": "auto",
+      "metric": "time",
+      "result": {
+        "nodes": [
+          "F",
+          "H",
+          "G",
+          "E"
+        ],
+        "distance_m": 1800.0
+      }
+    },
+    "oneway_F_E_pedestrian": {
+      "from": "F",
+      "to": "E",
+      "mode": "pedestrian",
+      "metric": "distance",
+      "result": {
+        "nodes": [
+          "F",
+          "E"
+        ],
+        "distance_m": 800.0
+      }
+    },
+    "turn_J_L_auto": {
+      "from": "J",
+      "to": "L",
+      "mode": "auto",
+      "metric": "time",
+      "result": {
+        "nodes": [
+          "J",
+          "M",
+          "L"
+        ],
+        "distance_m": 1406.2
+      }
+    },
+    "turn_J_L_pedestrian": {
+      "from": "J",
+      "to": "L",
+      "mode": "pedestrian",
+      "metric": "distance",
+      "result": {
+        "nodes": [
+          "J",
+          "K",
+          "L"
+        ],
+        "distance_m": 1300.0
+      }
+    },
+    "mode_P_Q_pedestrian": {
+      "from": "P",
+      "to": "Q",
+      "mode": "pedestrian",
+      "metric": "distance",
+      "result": {
+        "nodes": [
+          "P",
+          "Q"
+        ],
+        "distance_m": 600.0
+      }
+    },
+    "mode_P_Q_bicycle": {
+      "from": "P",
+      "to": "Q",
+      "mode": "bicycle",
+      "metric": "distance",
+      "result": {
+        "nodes": [
+          "P",
+          "R",
+          "S",
+          "Q"
+        ],
+        "distance_m": 1600.0
+      }
+    },
+    "island_A_U_auto": {
+      "from": "A",
+      "to": "U",
+      "mode": "auto",
+      "metric": "time",
+      "result": null
+    }
+  },
+  "matrix_auto": {
+    "sources": [
+      "A",
+      "E"
+    ],
+    "targets": [
+      "B",
+      "F"
+    ],
+    "distance_m": [
+      [
+        2200.0,
+        null
+      ],
+      [
+        null,
+        800.0
+      ]
+    ]
+  },
+  "optimized_auto": {
+    "input": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "expected": [
+      "A",
+      "C",
+      "B",
+      "D"
+    ]
+  },
+  "isochrone_auto": {
+    "center": "A",
+    "time_minutes_0_5": {
+      "inside": [
+        "C"
+      ],
+      "outside": [
+        "D",
+        "B"
+      ]
+    },
+    "distance_km_0_8": {
+      "inside": [
+        "C"
+      ],
+      "outside": [
+        "D",
+        "B"
+      ]
+    }
+  },
+  "coverage": {
+    "outside_lonlat": [
+      -29.0,
+      41.0
+    ]
+  }
+}

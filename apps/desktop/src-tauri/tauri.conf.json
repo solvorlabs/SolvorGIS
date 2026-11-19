@@ -1,0 +1,48 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Solvor GIS",
+  "version": "0.1.0",
+  "identifier": "dev.solvor.desktop",
+  "build": {
+    "beforeDevCommand": "pnpm --filter @solvor/desktop run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm --filter @solvor/desktop run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Solvor GIS",
+        "width": 1600,
+        "height": 900,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "worker-src": "'self' blob:",
+        "img-src": "'self' data: blob: solvor: http://solvor.localhost https:",
+        "connect-src": "'self' ipc: http://ipc.localhost solvor: http://solvor.localhost https:",
+        "font-src": "'self'"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Solvor GIS",
+    "category": "Productivity",
+    "shortDescription": "Offline-capable desktop GIS workstation",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "windows": {
+      "nsis": { "installMode": "currentUser" },
+      "webviewInstallMode": { "type": "downloadBootstrapper" }
+    },
+    "licenseFile": "../../../docs/licences/THIRD_PARTY_NOTICES.md"
+  }
+}

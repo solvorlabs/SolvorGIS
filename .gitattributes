@@ -1,0 +1,19 @@
+* text=auto eol=lf
+*.tif binary
+*.tiff binary
+*.jp2 binary
+*.pmtiles binary
+*.gpkg binary
+*.parquet binary
+*.pbf binary
+*.zip binary
+*.kmz binary
+*.xlsx binary
+*.png binary
+*.jpg binary
+*.ttf binary
+*.gph binary
+*.tar binary
+
+# Fixture payloads are hashed byte-for-byte in fixtures/manifest.json: never convert line endings.
+fixtures/small/** -text

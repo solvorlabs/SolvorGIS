@@ -1,0 +1,22 @@
+IMPLEMENTATION_PLAN.md
+PUBLIC_DATA_FEATURE_LIST.md
+# toolchains and build outputs
+.pixi/
+node_modules/
+target/
+dist/
+.vite/
+*.tsbuildinfo
+coverage/
+.build/
+# large fixture payloads are fetched by `pixi run fixture-sync` from the signed manifest
+fixtures/large/data/
+# local proof outputs (curated copies live in docs/evidence)
+tests/proof-output/
+# signing material is never committed
+*.pfx
+*.p12
+.env.local
+apps/desktop/src-tauri/native/
+workers/routing/dist/
+apps/desktop/src-tauri/gen/

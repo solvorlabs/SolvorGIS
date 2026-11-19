@@ -1,0 +1,44 @@
+{
+  "id": "project_01JCZ8R5Q6WJ3W1Y5ZB0M4V7XA",
+  "schemaVersion": 1,
+  "name": "Delft fixture",
+  "createdAt": "2026-11-19T12:00:00Z",
+  "coordinatePreferences": {
+    "display": "decimal_degrees",
+    "distanceUnits": "metric"
+  },
+  "views": [
+    {
+      "id": "main",
+      "center": [
+        4.3571,
+        52.0116
+      ],
+      "zoom": 14,
+      "bearing": 0,
+      "pitch": 0
+    },
+    {
+      "id": "compare",
+      "center": [
+        4.3571,
+        52.0116
+      ],
+      "zoom": 14,
+      "linkedTo": "main"
+    }
+  ],
+  "layers": [
+    {
+      "id": "osm-roads",
+      "name": "Roads",
+      "group": "Basemap",
+      "source": {
+        "datasetLogicalId": "osm.delft.roads",
+        "revisionId": "dsrev_01JCZ8R5Q6WJ3W1Y5ZB0M4V7XB"
+      },
+      "visible": true,
+      "opacity": 0.8
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+# Installer smoke tests on fresh runner VMs (each GitHub-hosted job starts from a clean image).
+# Phase 0: Windows packaging is implemented; macOS/Linux packaging jobs are placeholders that
+# must be completed before the Phase 0 exit gate can be signed off on those platforms.
+name: installer-smoke
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: prefix-dev/setup-pixi@v0.8.10
+        with:
+          pixi-version: v0.84.2
+          locked: true
+          cache: true
+      - run: rustup show
+      - uses: actions/cache@v4
+        with:
+          path: fixtures/large/data
+          key: fixtures-${{ hashFiles('fixtures/large/manifest.json') }}
+      - run: pixi run bootstrap
+      - name: Build, test-sign, install, run online/offline proofs from the install, uninstall
+        env:
+          SOLVOR_SIGN_PFX: ${{ secrets.SOLVOR_TEST_SIGN_PFX_PATH }}
+        run: pixi run package-desktop
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-installer
+          path: |
+            target/release/bundle/nsis/*.exe
+            docs/evidence/phase0/installer.json
+
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "macOS packaging (signed/notarized .app/.dmg) is not implemented yet" && exit 1
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "Linux packaging (AppImage/DEB) is not implemented yet" && exit 1
