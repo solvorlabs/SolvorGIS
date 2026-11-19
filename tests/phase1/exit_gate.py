@@ -114,12 +114,52 @@ def desktop_env(base: dict, workspace: Path) -> dict:
     return env
 
 
+CDP_WAIT_S = 180  # a cold CI runner starts WebView2 slowly the first time
+
+
+def launch_app(exe: Path, env: dict, cwd: Path, log: Path) -> subprocess.Popen:
+    """Start the desktop app with its stdout/stderr captured to `log`."""
+    log.parent.mkdir(parents=True, exist_ok=True)
+    return subprocess.Popen([str(exe)], env=env, cwd=cwd, stdout=open(log, "w"), stderr=subprocess.STDOUT)
+
+
+def wait_cdp(proc: subprocess.Popen, timeout: float = CDP_WAIT_S) -> bool:
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        if proc.poll() is not None:
+            return False
+        if wait_http(f"http://127.0.0.1:{CDP_PORT}/json/version", 2):
+            return True
+    return False
+
+
+def diagnose_launch(proc: subprocess.Popen, prefix: Path) -> dict:
+    """Why the WebView2 debugging endpoint did not come up: exit code, WebView2 processes and
+    their command lines, and a screenshot of the desktop (CDP screenshots need the endpoint)."""
+    info: dict = {"error": "CDP endpoint not reachable", "app_exit_code": proc.poll(), "app_log": prefix.with_suffix(".log").name}
+    ps = (
+        "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'msedgewebview2|solvor' } | "
+        "ForEach-Object { \"$($_.ProcessId) $($_.Name) $($_.CommandLine)\" }; "
+        "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; "
+        "$b = [System.Windows.Forms.SystemInformation]::VirtualScreen; "
+        "$img = New-Object System.Drawing.Bitmap $b.Width, $b.Height; "
+        "$g = [System.Drawing.Graphics]::FromImage($img); $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $img.Size); "
+        f"$img.Save('{prefix.with_suffix('.png')}')"
+    )
+    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=60)
+    info["processes"] = [line[:400] for line in r.stdout.splitlines() if line.strip()][:20]
+    if r.stderr.strip():
+        info["diagnostic_errors"] = r.stderr.strip()[:500]
+    return info
+
+
 def run_desktop_session(exe: Path, env: dict, grep: str, pw_env: dict, cwd: Path = ROOT) -> dict:
     t0 = time.time()
-    proc = subprocess.Popen([str(exe)], env=env, cwd=cwd)
-    ready = wait_http(f"http://127.0.0.1:{CDP_PORT}/json/version", 60)
+    prefix = OUT / f"desktop-{grep.strip('@')}"
+    proc = launch_app(exe, env, cwd, prefix.with_suffix(".log"))
+    ready = wait_cdp(proc)
     startup = round(time.time() - t0, 2)
-    result = playwright("desktop", pw_env, grep) if ready else {"exit": 1, "error": "CDP endpoint not reachable"}
+    result = playwright("desktop", pw_env, grep) if ready else {"exit": 1, **diagnose_launch(proc, prefix)}
     try:
         proc.wait(timeout=20)
         closed = "exited"

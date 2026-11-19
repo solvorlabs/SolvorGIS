@@ -250,9 +250,10 @@ def online_desktop_env(base: dict, workspace: Path) -> dict:
 
 def session(exe: Path, env: dict, grep: str, pw_env: dict) -> dict:
     t0 = time.time()
-    proc = subprocess.Popen([str(exe)], env=env, cwd=ROOT)
-    ready = wait_http(f"http://127.0.0.1:{CDP_PORT}/json/version", 60)
-    result = playwright("desktop-phase2", pw_env, grep) if ready else {"exit": 1, "error": "CDP endpoint not reachable"}
+    prefix = OUT / f"desktop-{grep.strip('@')}"
+    proc = phase1.launch_app(exe, env, ROOT, prefix.with_suffix(".log"))
+    ready = phase1.wait_cdp(proc)
+    result = playwright("desktop-phase2", pw_env, grep) if ready else {"exit": 1, **phase1.diagnose_launch(proc, prefix)}
     try:
         proc.wait(timeout=20)
         result["app"] = "exited"
