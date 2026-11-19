@@ -64,6 +64,10 @@ def main() -> None:
         "-DProtobuf_USE_STATIC_LIBS=OFF",
         f"-DPKG_CONFIG_ARGN=--define-variable=prefix={lib.as_posix()};--define-variable=exec_prefix={lib.as_posix()}",
     ]
+    if sys.platform != "win32":
+        # The worker finds its bundled shared libraries in ../lib (copied by collect_runtime).
+        origin = "@loader_path" if sys.platform == "darwin" else "$ORIGIN"
+        cfg += [f"-DCMAKE_INSTALL_RPATH={origin}/../lib", "-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON"]
     if sys.platform == "win32":
         cfg += ["-DCMAKE_C_COMPILER=cl", "-DCMAKE_CXX_COMPILER=cl",
                 "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL"]
@@ -100,9 +104,13 @@ def cmake_version(env) -> str:
 
 
 def collect_runtime(exe: Path, lib: Path, env) -> list[str]:
-    """Copy non-system DLL dependencies next to the executable (Windows) and return their names."""
+    """Copy non-system shared-library dependencies from the pinned environment into the bundle.
+
+    Windows: DLLs next to the executable. Linux/macOS: into ../lib, found through the RPATH set at
+    configure time. System libraries (outside the environment) are not bundled.
+    """
     if sys.platform != "win32":
-        return []
+        return collect_runtime_unix(exe, lib / "lib", exe.parent.parent / "lib")
     bindir = lib / "bin"
     copied: list[str] = []
     pending = [exe]
@@ -122,6 +130,39 @@ def collect_runtime(exe: Path, lib: Path, env) -> list[str]:
                 shutil.copy2(cand, exe.parent / name)
                 copied.append(name)
                 pending.append(cand)
+    return sorted(copied)
+
+
+def collect_runtime_unix(exe: Path, envlib: Path, dest: Path) -> list[str]:
+    envlib_s = str(envlib.resolve())
+    dest.mkdir(parents=True, exist_ok=True)
+    copied: list[str] = []
+    pending, seen = [exe], set()
+    env = dict(os.environ, LD_LIBRARY_PATH=str(envlib), DYLD_FALLBACK_LIBRARY_PATH=str(envlib))
+    while pending:
+        cur = pending.pop()
+        if sys.platform == "darwin":
+            out = subprocess.check_output(["otool", "-L", str(cur)], text=True)
+            deps = []
+            for ln in out.splitlines()[1:]:
+                name = ln.strip().split(" (")[0]
+                if name.startswith("@rpath/"):
+                    name = str(envlib / name.removeprefix("@rpath/"))
+                deps.append(name)
+        else:
+            out = subprocess.check_output(["ldd", str(cur)], text=True, env=env)
+            deps = [ln.split("=>")[1].split("(")[0].strip() for ln in out.splitlines() if "=>" in ln]
+        for d in deps:
+            p = Path(d)
+            if not d or not p.exists():
+                continue
+            real = str(p.resolve())
+            if not real.startswith(envlib_s) or p.name in seen:
+                continue
+            seen.add(p.name)
+            shutil.copy2(p.resolve(), dest / p.name)
+            copied.append(p.name)
+            pending.append(p.resolve())
     return sorted(copied)
 
 

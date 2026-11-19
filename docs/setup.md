@@ -86,6 +86,12 @@ pixi run dev-api      # PostGIS 17 / PostGIS 3.5 on port 54329, API on http://12
 pixi run dev-web      # second terminal: Vite on http://localhost:5173, proxies /api and /data to 8787
 ```
 
+Without Docker on Windows, `pixi run python scripts/postgis_native.py start` provides the same
+database on the same port. It uses pinned EDB PostgreSQL 17 binaries and the OSGeo PostGIS bundle
+(`infra/postgis-native.pin.json`), unpacked under the build root; nothing is installed
+system-wide. CI uses it because Windows runners cannot run Linux containers. Run the
+exit gate with `--db native` (or `SOLVOR_EXIT_GATE_DB=native`).
+
 The API applies its migrations at startup. Sign up in the browser; local accounts live only in
 the Docker volume (`docker compose -f infra/docker-compose.dev.yml down -v` resets them).
 
@@ -108,6 +114,12 @@ WebView2 remote debugging, and compares desktop and hosted query results:
 ```powershell
 pixi run exit-gate                        # add --skip-build to reuse the last build
 ```
+
+In CI the `phase1` job of `.github/workflows/ci.yml` runs the same gate on `windows-2025`.
+The data set is cached and rebuilt only when its pin or build script changes. Add the
+repository secret `DATASET_SIGNING_KEY` (the PEM content of `dataset-signing.ed25519`) so that
+CI builds are signed with the release key. Without it, CI signs with a throwaway key and
+verifies against that key.
 
 Results go to `docs/evidence/phase1/exit-gate.json`. Playwright reports go to
 `tests/proof-output/`.

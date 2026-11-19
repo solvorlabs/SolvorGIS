@@ -23,6 +23,7 @@ import base64
 import datetime as dt
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -366,7 +367,14 @@ def sign(catalog: dict) -> dict:
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+    if not KEY_FILE.exists() and os.environ.get("SOLVOR_DATASET_SIGNING_KEY"):
+        # CI: the release signing key comes from a secret (PEM, PKCS#8).
+        KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
+        KEY_FILE.write_text(os.environ["SOLVOR_DATASET_SIGNING_KEY"].strip() + "
+", encoding="utf-8")
     if not KEY_FILE.exists():
+        # No key yet: create one. The public key below replaces the committed one, so a CI build
+        # without the secret is self-consistent but signed with a throwaway key.
         KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
         k = Ed25519PrivateKey.generate()
         KEY_FILE.write_bytes(k.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,

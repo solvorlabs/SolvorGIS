@@ -4,6 +4,7 @@
 
 1. Builds the web app and the desktop release binary (unless --skip-build).
 2. Starts PostGIS (docker compose) and the hosted API serving the built web app + data set.
+   `--db native` uses scripts/postgis_native.py instead (Windows runners cannot run Linux images).
 3. Runs the Playwright `web` project (MAP-01..03, OUT-04, save/reopen, narrow shared map).
 4. Launches the desktop app twice with a fresh workspace, WebView2 remote debugging and the
    network blocked (dead proxy + DNS failure + GDAL proxy): session 1 edits and closes the app,
@@ -168,6 +169,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--skip-build", action="store_true")
     ap.add_argument("--desktop-only", action="store_true", help="skip the web project (debugging)")
+    ap.add_argument("--db", choices=["docker", "native"], default=os.environ.get("SOLVOR_EXIT_GATE_DB", "docker"),
+                    help="PostGIS from docker compose (default) or scripts/postgis_native.py (Windows CI)")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     env = native_env()
@@ -181,7 +184,10 @@ def main() -> int:
     dataset_root = current_dataset_root()
 
     # --- hosted stack -------------------------------------------------------
-    sh(["docker", "compose", "-f", "infra/docker-compose.dev.yml", "up", "-d"])
+    if args.db == "docker":
+        sh(["docker", "compose", "-f", "infra/docker-compose.dev.yml", "up", "-d"])
+    else:
+        sh([sys.executable, "scripts/postgis_native.py", "start"])
     api_env = dict(env, SOLVOR_DATABASE_URL=DB_URL, SOLVOR_ENV="development")
     api = subprocess.Popen([str(ROOT / "target" / "release" / "solvor-web-api.exe")], env=api_env, cwd=ROOT,
                            stdout=open(OUT / "web-api.log", "w"), stderr=subprocess.STDOUT)

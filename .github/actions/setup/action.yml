@@ -1,0 +1,34 @@
+name: setup
+description: Pinned toolchains (pixi, Rust from rust-toolchain.toml), caches, and bootstrap.
+inputs:
+  environments:
+    description: pixi environments to install
+    default: default
+  bootstrap:
+    description: run `pixi run bootstrap` (JS deps, cargo fetch, fixtures)
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - uses: prefix-dev/setup-pixi@v0.11.3
+      with:
+        pixi-version: v0.84.2
+        environments: ${{ inputs.environments }}
+        locked: true
+        cache: true
+    # rustup >= 1.28 no longer installs the pinned toolchain from `rustup show`.
+    - name: Rust toolchain (rust-toolchain.toml)
+      shell: bash
+      run: rustup toolchain install && rustc --version
+    - uses: Swatinem/rust-cache@v2.9.3
+      with:
+        shared-key: native
+    - name: Cache large fixtures (signed manifest)
+      uses: actions/cache@v6
+      with:
+        path: fixtures/large/data
+        key: fixtures-${{ hashFiles('fixtures/large/manifest.json') }}
+    - name: Bootstrap
+      if: inputs.bootstrap == 'true'
+      shell: bash
+      run: pixi run bootstrap

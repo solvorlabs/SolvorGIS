@@ -1,0 +1,27 @@
+name: dataset
+description: >
+  The signed Phase 1 public data set. Restored from the cache, or built from the pinned
+  upstream inputs on a cache miss. With the DATASET_SIGNING_KEY secret, the data set is signed
+  with the release key. Without it, the build signs with a throwaway key and replaces the
+  public key in this checkout, so the run stays self-consistent.
+inputs:
+  signing-key:
+    description: PEM (PKCS#8) Ed25519 private key; optional
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Cache data set
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: |
+          .build/datasets
+          pipelines/public-data/dataset-signing-key.pub
+        key: dataset-${{ runner.os }}-${{ hashFiles('pipelines/public-data/dataset.pin.json', 'pipelines/public-data/build_dataset.py') }}
+    - name: Build data set (pinned inputs, network)
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        SOLVOR_DATASET_SIGNING_KEY: ${{ inputs.signing-key }}
+      run: pixi run dataset

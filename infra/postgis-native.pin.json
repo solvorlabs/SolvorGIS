@@ -1,0 +1,22 @@
+{
+  "note": "Native PostgreSQL + PostGIS for Windows without Linux containers (scripts/postgis_native.py). Same major versions as infra/docker-compose.dev.yml.",
+  "postgresql": {
+    "version": "17.6-1",
+    "file": "postgresql-17.6-1-windows-x64-binaries.zip",
+    "urls": ["https://get.enterprisedb.com/postgresql/postgresql-17.6-1-windows-x64-binaries.zip"],
+    "sha256": "d378882abd001a186735acd6f6ba716bca6ccd192e800412d4fd15ed25376b3e",
+    "root": "pgsql",
+    "licence": "PostgreSQL Licence"
+  },
+  "postgis": {
+    "version": "3.5.3",
+    "file": "postgis-bundle-pg17-3.5.3x64.zip",
+    "urls": [
+      "https://download.osgeo.org/postgis/windows/pg17/archive/postgis-bundle-pg17-3.5.3x64.zip",
+      "https://download.osgeo.org/postgis/windows/pg17/postgis-bundle-pg17-3.5.3x64.zip"
+    ],
+    "sha256": "a43732b828d876657eddefb37b42c6f8ec05c1625059d26e54fecfb191f11a37",
+    "root": "postgis-bundle-pg17-3.5.3x64",
+    "licence": "GPL-2.0-or-later (PostGIS); bundled libraries under their own licences. Used for development and CI only, never shipped"
+  }
+}

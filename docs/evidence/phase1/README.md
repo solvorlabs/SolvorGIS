@@ -50,8 +50,8 @@ from [0009](../../decisions/0009-platform-matrix-and-budgets.md).
 | First navigation test (5 people) | ⏳ **pending**: needs human participants. Protocol: [navigation-test.md](navigation-test.md) | | |
 
 **Phase 1 is complete for Windows, with the automated gate passing. Two items stay open:** the
-human navigation test, and the Linux/macOS runs. CI workflows for the new suites are not
-updated yet; the user deferred GitHub Actions.
+human navigation test, and the Linux/macOS runs. In CI, the `phase1` job of
+`.github/workflows/ci.yml` runs this gate on `windows-2025`; Linux and macOS jobs are experimental.
 
 ## Notes and findings
 

@@ -8,23 +8,28 @@ on:
     - cron: "17 5 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   probe:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: prefix-dev/setup-pixi@v0.8.10
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.11.3
         with:
           pixi-version: v0.84.2
           locked: true
           cache: true
       - name: Range/CORS behaviour of pinned sources
         run: pixi run python tests/proofs/source_probes.py --out live-source-probes.json
+      - name: Pinned Phase 1 data set inputs are still served
+        run: pixi run python pipelines/public-data/check_pins.py
       - name: Re-download large fixtures and compare digests
         run: |
           rm -rf fixtures/large/data
           pixi run fixture-sync
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: live-source-probes

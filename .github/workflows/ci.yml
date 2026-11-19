@@ -1,19 +1,26 @@
-# Build matrix on native runners for each release OS.
-# Phase 0 status: authored and exercised locally on Windows only; Linux and macOS jobs are
-# expected to need fixes on first run (see docs/evidence/phase0/README.md, "Not yet verified").
+# Continuous integration on native runners.
+#
+# Windows is the verified platform (Phases 0 and 1); its jobs are required. Linux jobs run as
+# `experimental` (allowed to fail) until their proofs are done. macOS runners are not available
+# to this repository's GitHub plan (run 44532795699: "The configuration 'macos-14-arm64-us-xl' is
+# not supported"; macos-13 is retired), so macOS is left out until a runner is available.
+# See docs/evidence/phase0/README.md and docs/evidence/phase1/README.md.
 name: ci
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 env:
-  PIXI_VERSION: v0.84.2
   CARGO_TERM_COLOR: always
 
 jobs:
@@ -22,46 +29,75 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, ubuntu-24.04, macos-14, macos-13]
+        include:
+          - os: windows-2025
+            experimental: false
+          - os: ubuntu-24.04
+            experimental: true
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.experimental }}
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Linux webview and build dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
-      - uses: prefix-dev/setup-pixi@v0.8.10
-        with:
-          pixi-version: ${{ env.PIXI_VERSION }}
-          environments: default routing
-          locked: true
-          cache: true
-      - name: Rust toolchain (rust-toolchain.toml)
-        run: rustup show
-      - uses: Swatinem/rust-cache@v2
-      - name: Cache large fixtures (signed manifest)
-        uses: actions/cache@v4
-        with:
-          path: fixtures/large/data
-          key: fixtures-${{ hashFiles('fixtures/large/manifest.json') }}
-      - name: Bootstrap (fetch deps, verify fixtures)
-        run: pixi run bootstrap
-      - name: Test (networking not required)
+      - uses: ./.github/actions/setup
+      - name: Test (lint, types, contracts, Rust, fixtures, toolchain, proofs; networking not required)
         run: pixi run test
+
+  phase1:
+    name: phase 1 exit gate (windows)
+    needs: test
+    runs-on: windows-2025
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/dataset
+        with:
+          signing-key: ${{ secrets.DATASET_SIGNING_KEY }}
+      - uses: ./.github/actions/webview2
+      - name: Cache PostgreSQL/PostGIS downloads (pinned)
+        uses: actions/cache@v6
+        with:
+          path: ~/.solvor-build/downloads/postgis
+          key: postgis-${{ hashFiles('infra/postgis-native.pin.json') }}
+      # Windows runners cannot run the Linux postgis image, so use the pinned native build.
+      - name: PostGIS (native)
+        run: pixi run python scripts/postgis_native.py start
+      - name: Engine, store and hosted API tests with the data set and the database
+        env:
+          SOLVOR_TEST_DATABASE_URL: postgres://solvor:solvor-dev@127.0.0.1:54329/solvor
+        run: pixi run python scripts/solvor.py cargo test --locked -p solvor-gis-engine -p solvor-project-store -p solvor-web-api
+      - name: Exit gate (hosted web e2e, offline desktop sessions, desktop/hosted parity)
+        env:
+          SOLVOR_EXIT_GATE_DB: native
+        run: pixi run exit-gate
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: phase1-evidence
+          path: |
+            docs/evidence/phase1
+            tests/proof-output
+          if-no-files-found: warn
 
   graphs:
     name: routing graphs (linux container)
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: prefix-dev/setup-pixi@v0.8.10
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.11.3
         with:
-          pixi-version: ${{ env.PIXI_VERSION }}
+          pixi-version: v0.84.2
           locked: true
           cache: true
       - run: pixi run python pipelines/public-data/build_graphs.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: graphs
           path: .build/graphs
@@ -72,23 +108,27 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, ubuntu-24.04, macos-14]
+        include:
+          - os: windows-2025
+            experimental: false
+          - os: ubuntu-24.04
+            experimental: true
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.experimental }}
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: prefix-dev/setup-pixi@v0.8.10
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
         with:
-          pixi-version: ${{ env.PIXI_VERSION }}
           environments: default routing
-          locked: true
-          cache: true
-      - uses: actions/download-artifact@v4
+          bootstrap: "false"
+      - uses: actions/download-artifact@v8
         with:
           name: graphs
           path: .build/graphs
       - run: pixi run -e routing python workers/routing/build.py
       - run: pixi run python tests/proofs/routing_proof.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: routing-evidence-${{ matrix.os }}
           path: docs/evidence/phase0/routing-proof.json
@@ -99,24 +139,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, ubuntu-24.04, macos-14]
+        include:
+          - os: windows-2025
+            experimental: false
+          - os: ubuntu-24.04
+            experimental: true
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.experimental }}
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: prefix-dev/setup-pixi@v0.8.10
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
         with:
-          pixi-version: ${{ env.PIXI_VERSION }}
           environments: default hydrology pack
-          locked: true
-          cache: true
-      - uses: actions/cache@v4
-        with:
-          path: fixtures/large/data
-          key: fixtures-${{ hashFiles('fixtures/large/manifest.json') }}
-      - run: pixi run bootstrap
-      - name: Toolchain, hydrology and print proofs
+      - name: Toolchain, size, hydrology and print proofs
         run: pixi run bench --only selftest sizes hydrology print
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: phase0-evidence-${{ matrix.os }}
           path: docs/evidence/phase0

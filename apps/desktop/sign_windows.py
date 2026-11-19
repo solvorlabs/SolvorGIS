@@ -25,7 +25,8 @@ def signtool() -> str:
 
 def main() -> None:
     target = sys.argv[1]
-    pfx = os.environ.get("SOLVOR_SIGN_PFX") or str(Path.home() / ".solvor-build" / "keys" / "test-signing.pfx")
+    build_root = Path(os.environ.get("SOLVOR_BUILD_ROOT", Path.home() / ".solvor-build"))
+    pfx = os.environ.get("SOLVOR_SIGN_PFX") or str(build_root / "keys" / "test-signing.pfx")
     password = os.environ.get("SOLVOR_SIGN_PASSWORD", "solvor-test")
     base = [signtool(), "sign", "/f", pfx, "/p", password, "/fd", "SHA256", "/d", "Solvor GIS"]
     ts = os.environ.get("SOLVOR_TIMESTAMP_URL", "http://timestamp.digicert.com")

@@ -40,7 +40,13 @@ def native_env(env_name: str = "default") -> dict[str, str]:
             (pc_out / pc.name).write_text(text, encoding="utf-8")
 
     env = dict(os.environ)
-    env["PKG_CONFIG_PATH"] = str(pc_out)
+    pc_paths = [str(pc_out)]
+    if sys.platform.startswith("linux"):
+        # The desktop shell links the system WebKitGTK/GTK stack (apt packages), which is not in
+        # the pixi environment. The pixi .pc files come first, so GDAL/PROJ/GEOS stay pinned.
+        pc_paths += [d for d in ("/usr/lib/x86_64-linux-gnu/pkgconfig", "/usr/lib/aarch64-linux-gnu/pkgconfig",
+                                 "/usr/lib/pkgconfig", "/usr/share/pkgconfig") if Path(d).is_dir()]
+    env["PKG_CONFIG_PATH"] = os.pathsep.join(pc_paths)
     env["PKG_CONFIG_ALLOW_SYSTEM_CFLAGS"] = "1"
     # Link conda-forge shared libraries; never pull Libs.private (static) closures.
     env["PKG_CONFIG_ALL_DYNAMIC"] = "1"
