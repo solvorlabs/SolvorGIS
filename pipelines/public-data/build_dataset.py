@@ -55,6 +55,48 @@ DEM_ATTR = "Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence an
 NE_ATTR = "Made with Natural Earth"
 
 
+def osm_data_sha256(path: Path) -> str:
+    """SHA-256 of an OSM PBF file after its first (OSMHeader) blob.
+
+    Geofabrik rewrites the header of a published dated extract (for example its source URL)
+    without changing the data: on 2026-11-19 a re-published zuid-holland-261118 differed from
+    the pinned file in 3 header bytes only. The data blocks are what the build depends on."""
+
+    def varint(b: bytes, i: int) -> tuple[int, int]:
+        shift = value = 0
+        while True:
+            c = b[i]
+            value |= (c & 0x7F) << shift
+            i += 1
+            if not c & 0x80:
+                return value, i
+            shift += 7
+
+    with open(path, "rb") as f:
+        n = int.from_bytes(f.read(4), "big")
+        header = f.read(n)
+        i, datasize = 0, None
+        while i < len(header):  # BlobHeader: 1 type (bytes), 2 indexdata (bytes), 3 datasize (int32)
+            key, i = varint(header, i)
+            field, wire = key >> 3, key & 7
+            if wire == 2:
+                ln, i = varint(header, i)
+                i += ln
+            elif wire == 0:
+                v, i = varint(header, i)
+                if field == 3:
+                    datasize = v
+            else:
+                raise ValueError("unexpected BlobHeader encoding")
+        if datasize is None or b"OSMHeader" not in header:
+            raise ValueError(f"{path.name} does not start with an OSMHeader blob")
+        f.seek(4 + n + datasize)
+        h = hashlib.sha256()
+        while chunk := f.read(1 << 20):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def fetch(url: str, dest: Path) -> Path:
     if dest.exists() and dest.stat().st_size > 0:
         return dest
@@ -402,12 +444,16 @@ def main() -> None:
 
     print("[osm]", flush=True)
     src = fetch(PIN["osm"]["url"], DOWNLOADS / PIN["osm"]["file"])
-    digest = sha256_file(src)
-    if PIN["osm"]["sha256"] and PIN["osm"]["sha256"] != digest:
-        raise SystemExit(f"OSM extract digest {digest} does not match pin")
-    if not PIN["osm"]["sha256"]:
+    digest, data_digest = sha256_file(src), osm_data_sha256(src)
+    pinned, pinned_data = PIN["osm"].get("sha256"), PIN["osm"].get("dataSha256")
+    if pinned and digest != pinned and data_digest != pinned_data:
+        raise SystemExit(f"OSM extract digest {digest} (data blocks {data_digest}) does not match pin")
+    if pinned and digest != pinned:
+        print(f"  header block differs from the pinned file; the OSM data blocks match ({data_digest[:12]})", flush=True)
+    if not pinned or not pinned_data:
         pin = json.loads((HERE / "dataset.pin.json").read_text())
-        pin["osm"]["sha256"] = digest
+        pin["osm"]["sha256"] = pinned or digest
+        pin["osm"]["dataSha256"] = data_digest
         (HERE / "dataset.pin.json").write_text(json.dumps(pin, indent=2) + "\n", encoding="utf-8")
     clip = work / f"{region}.osm.pbf"
     w, s, e, n = PIN["bbox"]

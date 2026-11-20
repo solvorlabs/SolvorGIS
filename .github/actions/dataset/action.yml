@@ -11,9 +11,11 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Cache data set
+    # Restore and save are separate steps so a fresh build is cached even when a later step of
+    # the job fails (actions/cache saves only after a successful job).
+    - name: Restore data set
       id: cache
-      uses: actions/cache@v6
+      uses: actions/cache/restore@v6
       with:
         path: |
           .build/datasets
@@ -25,3 +27,11 @@ runs:
       env:
         SOLVOR_DATASET_SIGNING_KEY: ${{ inputs.signing-key }}
       run: pixi run dataset
+    - name: Save data set
+      if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          .build/datasets
+          pipelines/public-data/dataset-signing-key.pub
+        key: ${{ steps.cache.outputs.cache-primary-key }}

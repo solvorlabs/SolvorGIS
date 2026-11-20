@@ -175,10 +175,17 @@ fn vsi_read_dir_recursive(path: &str) -> Vec<String> {
 
 fn vsi_size(path: &str) -> Option<u64> {
     let c = CString::new(path).ok()?;
-    // SAFETY: VSIStatL fills the provided struct.
+    // Seek to the end rather than VSIStatL: the stat struct's layout differs between platform
+    // bindings (no `st_size` field in the Linux `stat64` binding).
+    // SAFETY: the handle is checked for null and closed before returning.
     unsafe {
-        let mut st: gdal_sys::VSIStatBufL = std::mem::zeroed();
-        (gdal_sys::VSIStatL(c.as_ptr(), &mut st) == 0).then_some(st.st_size as u64)
+        let f = gdal_sys::VSIFOpenL(c.as_ptr(), c"rb".as_ptr());
+        if f.is_null() {
+            return None;
+        }
+        let size = (gdal_sys::VSIFSeekL(f, 0, 2) == 0).then(|| gdal_sys::VSIFTellL(f));
+        gdal_sys::VSIFCloseL(f);
+        size
     }
 }
 

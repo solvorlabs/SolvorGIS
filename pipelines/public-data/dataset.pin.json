@@ -16,6 +16,7 @@
     "url": "https://download.geofabrik.de/europe/netherlands/zuid-holland-261118.osm.pbf",
     "file": "zuid-holland-261118.osm.pbf",
     "sha256": "43d8e5f636244823ef9254566469fbb3380144ae65134c5ba5c95d21658c84e1",
+    "dataSha256": "f0681d98f7d38ce5475013c7f02f2f5b7364b8ca1785cb4b636af1969df9a36d",
     "revisionId": "osm-zh-261118",
     "timestamp": "2026-11-18"
   },
