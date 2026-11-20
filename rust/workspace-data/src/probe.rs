@@ -688,7 +688,11 @@ fn probe_inner(source: &Path, scratch: &Path) -> Result<ProbeReport> {
     for p in paths {
         if let Err(e) = probe_path(&p, &mut report) {
             let (name, m) = (display_name(&p), e.to_string());
-            report.issues.push(Issue::error(None, None, if m.starts_with(&name) { m } else { format!("{name}: {m}") }));
+            report.issues.push(Issue::error(
+                None,
+                None,
+                if m.starts_with(&name) { m } else { format!("{name}: {m}") },
+            ));
         }
     }
     if report.layers.is_empty() && report.rasters.is_empty() {
