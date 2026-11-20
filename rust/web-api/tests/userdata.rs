@@ -65,12 +65,7 @@ async fn harness() -> Option<H> {
     ))
     .unwrap();
     let (ds, _) = DataSet::open(root, false).unwrap();
-    Some(H {
-        app: router(Arc::new(AppState { config, db, dataset: Arc::new(ds) })),
-        admin_url,
-        db_name,
-        files,
-    })
+    Some(H { app: router(AppState::new(config, db, Arc::new(ds)).unwrap()), admin_url, db_name, files })
 }
 
 struct R {

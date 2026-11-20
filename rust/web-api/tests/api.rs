@@ -74,7 +74,7 @@ database_url_env = "UNUSED"
 "#,
     )
     .unwrap();
-    let state = Arc::new(AppState { config, db, dataset: dataset.clone() });
+    let state = AppState::new(config, db, dataset.clone()).unwrap();
     Some(Harness { app: router(state), dataset, admin_url, db_name })
 }
 

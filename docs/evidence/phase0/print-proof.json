@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-19T20:35:58+0530",
+  "generated": "2026-11-21T00:16:58+0530",
   "scene": {
     "paths": 17540,
     "labels": 17,
@@ -11,33 +11,33 @@
   "renders": {
     "vector": {
       "memory_after_render": {
-        "current_private_bytes": 12099584,
+        "current_private_bytes": 12378112,
         "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
         "peak_resident_bytes": 42160128
       },
       "memory_before_render": {
-        "current_private_bytes": 9596928,
+        "current_private_bytes": 9568256,
         "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
-        "peak_resident_bytes": 16216064
+        "peak_resident_bytes": 16220160
       },
       "mode": "vector",
       "result": {
         "pdf_bytes": 1153826,
         "svg_bytes": 5665502
       },
-      "seconds": 0.2149748,
-      "process_wall_seconds": 0.3
+      "seconds": 0.2501569,
+      "process_wall_seconds": 0.34
     },
     "a3": {
       "memory_after_render": {
-        "current_private_bytes": 10960896,
+        "current_private_bytes": 10948608,
         "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
-        "peak_resident_bytes": 25223168
+        "peak_resident_bytes": 25288704
       },
       "memory_before_render": {
         "current_private_bytes": 9216000,
         "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
-        "peak_resident_bytes": 16252928
+        "peak_resident_bytes": 16236544
       },
       "mode": "a3",
       "result": {
@@ -47,23 +47,23 @@
           "bands": 14,
           "bytes_written": 14775468,
           "height": 3508,
-          "seconds": 2.0231569,
+          "seconds": 1.9959369,
           "width": 4961
         }
       },
-      "seconds": 2.0235711,
-      "process_wall_seconds": 2.05
+      "seconds": 1.9962632999999999,
+      "process_wall_seconds": 2.02
     },
     "a3-jpeg": {
       "memory_after_render": {
-        "current_private_bytes": 10747904,
+        "current_private_bytes": 10702848,
         "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
-        "peak_resident_bytes": 25202688
+        "peak_resident_bytes": 25128960
       },
       "memory_before_render": {
-        "current_private_bytes": 9220096,
+        "current_private_bytes": 9191424,
         "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
-        "peak_resident_bytes": 16232448
+        "peak_resident_bytes": 16224256
       },
       "mode": "a3-jpeg",
       "result": {
@@ -73,23 +73,23 @@
           "bands": 14,
           "bytes_written": 4268022,
           "height": 3508,
-          "seconds": 0.332657,
+          "seconds": 0.3273351,
           "width": 4961
         }
       },
-      "seconds": 0.3330193,
-      "process_wall_seconds": 0.36
+      "seconds": 0.3276829,
+      "process_wall_seconds": 0.35
     },
     "large": {
       "memory_after_render": {
-        "current_private_bytes": 12328960,
+        "current_private_bytes": 12038144,
         "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
-        "peak_resident_bytes": 46891008
+        "peak_resident_bytes": 46825472
       },
       "memory_before_render": {
-        "current_private_bytes": 9216000,
+        "current_private_bytes": 9199616,
         "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
-        "peak_resident_bytes": 16248832
+        "peak_resident_bytes": 16187392
       },
       "mode": "large",
       "result": {
@@ -100,12 +100,12 @@
           "bands": 45,
           "bytes_written": 79127747,
           "height": 11272,
-          "seconds": 15.8921043,
+          "seconds": 15.5547382,
           "width": 15940
         }
       },
-      "seconds": 15.8935289,
-      "process_wall_seconds": 15.92
+      "seconds": 15.5558368,
+      "process_wall_seconds": 15.58
     }
   },
   "validation": {
@@ -229,11 +229,11 @@
     "a3-jpeg": {
       "peak_resident_mib": 24.0,
       "before_render_mib": 15.5,
-      "render_increase_mib": 8.6
+      "render_increase_mib": 8.5
     },
     "large": {
       "peak_resident_mib": 44.7,
-      "before_render_mib": 15.5,
+      "before_render_mib": 15.4,
       "render_increase_mib": 29.2
     }
   },

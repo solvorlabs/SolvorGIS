@@ -12,14 +12,20 @@ pub struct ApiError {
     pub code: &'static str,
     pub message: String,
     pub action: Option<String>,
+    /// Extra members merged into the error body (e.g. unresolved recipe inputs).
+    pub detail: Option<serde_json::Value>,
 }
 
 impl ApiError {
     pub fn new(status: StatusCode, code: &'static str, message: impl Into<String>) -> Self {
-        Self { status, code, message: message.into(), action: None }
+        Self { status, code, message: message.into(), action: None, detail: None }
     }
     pub fn action(mut self, action: impl Into<String>) -> Self {
         self.action = Some(action.into());
+        self
+    }
+    pub fn with_detail(mut self, detail: serde_json::Value) -> Self {
+        self.detail = Some(detail);
         self
     }
     pub fn not_found() -> Self {
@@ -43,6 +49,11 @@ impl IntoResponse for ApiError {
         let mut body = json!({"code": self.code, "message": self.message});
         if let Some(a) = self.action {
             body["action"] = json!(a);
+        }
+        if let Some(serde_json::Value::Object(d)) = self.detail {
+            for (k, v) in d {
+                body[k] = v;
+            }
         }
         (self.status, Json(body)).into_response()
     }

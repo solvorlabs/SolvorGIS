@@ -265,3 +265,18 @@ ol.lineage li { margin-bottom: 8px; }
 
 .picker-pack { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 8px; }
 .picker-pack label { display: grid; gap: 4px; font-size: 13px; }
+
+/* Phase 3: analysis */
+.analysis-form { display: grid; gap: 8px; }
+.analysis-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.analysis-input { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; display: grid; gap: 6px; margin: 0; }
+.batch-list { display: grid; gap: 2px; max-height: 160px; overflow: auto; padding-left: 4px; }
+.chain-draft { margin: 0; padding-left: 20px; font-size: 13px; }
+.job-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.job-item { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; display: grid; gap: 4px; font-size: 13px; }
+.job-item.state-failed { border-color: var(--danger); }
+.job-item.state-succeeded { border-left: 3px solid var(--accent); }
+.job-progress { display: flex; align-items: center; gap: 8px; }
+.job-progress progress { flex: 1; min-width: 0; }
+.replay-resolve { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; font-size: 13px; }
+.replay-resolve li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 4px; }

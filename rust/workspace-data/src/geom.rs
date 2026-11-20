@@ -225,6 +225,115 @@ pub fn point_on_surface(g: &Geometry) -> Result<Geometry> {
     Ok(unsafe { geometry_from_owned(h) })
 }
 
+/// Union of all parts of a geometry (a collection of overlapping pieces becomes one valid
+/// geometry). GEOS cascaded union through `OGR_G_UnaryUnion`.
+pub fn unary_union(g: &Geometry) -> Result<Geometry> {
+    // SAFETY: returns a new owned geometry or NULL.
+    let h = unsafe { gdal_sys::OGR_G_UnaryUnion(g.c_geometry()) };
+    if h.is_null() {
+        bail!("union failed");
+    }
+    // SAFETY: owned handle.
+    Ok(unsafe { geometry_from_owned(h) })
+}
+
+/// Union of many geometries: collected into one GeometryCollection and unioned once.
+pub fn union_all(geoms: &[&Geometry]) -> Result<Option<Geometry>> {
+    match geoms.len() {
+        0 => return Ok(None),
+        1 => return Ok(Some(geoms[0].clone())),
+        _ => {}
+    }
+    let mut coll = Geometry::empty(OGRwkbGeometryType::wkbGeometryCollection)?;
+    for g in geoms {
+        coll.add_geometry((*g).clone())?;
+    }
+    Ok(Some(unary_union(&coll)?))
+}
+
+/// Area- (or length-) weighted centroid in the geometry's CRS.
+pub fn centroid(g: &Geometry) -> Result<Geometry> {
+    let out = Geometry::empty(OGRwkbGeometryType::wkbPoint)?;
+    // SAFETY: both handles are valid; OGR_G_Centroid writes into the point.
+    let err = unsafe { gdal_sys::OGR_G_Centroid(g.c_geometry(), out.c_geometry()) };
+    if err != gdal_sys::OGRErr::OGRERR_NONE as i32 {
+        bail!("centroid failed");
+    }
+    Ok(out)
+}
+
+/// Snap coordinates to a grid of `size` CRS units, keeping the result valid (GEOS precision model).
+pub fn set_precision(g: &Geometry, size: f64) -> Result<Geometry> {
+    // SAFETY: returns a new owned geometry or NULL.
+    let h = unsafe { gdal_sys::OGR_G_SetPrecision(g.c_geometry(), size, 0) };
+    if h.is_null() {
+        bail!("snapping to a {size} grid failed");
+    }
+    // SAFETY: owned handle.
+    Ok(unsafe { geometry_from_owned(h) })
+}
+
+/// Envelope as [minx, miny, maxx, maxy].
+pub fn bounds(g: &Geometry) -> [f64; 4] {
+    let e = g.envelope();
+    [e.MinX, e.MinY, e.MaxX, e.MaxY]
+}
+
+fn rect(b: [f64; 4]) -> Result<Geometry> {
+    Geometry::from_wkt(&format!(
+        "POLYGON(({x0} {y0},{x1} {y0},{x1} {y1},{x0} {y1},{x0} {y0}))",
+        x0 = b[0],
+        y0 = b[1],
+        x1 = b[2],
+        y1 = b[3]
+    ))
+    .context("rectangle")
+}
+
+/// Total vertex count of a geometry (all parts and rings).
+pub fn vertex_count(g: &Geometry) -> usize {
+    let n = g.geometry_count();
+    if n == 0 { g.point_count() } else { (0..n).map(|i| vertex_count(&g.get_geometry(i))).sum() }
+}
+
+/// Split a large polygon into pieces of at most `max_vertices` vertices by recursively halving its
+/// envelope (the longer side first). The pieces cover the input exactly, so a predicate or an
+/// intersection against the pieces equals one against the whole, but each piece is cheap to test.
+pub fn subdivide(g: &Geometry, max_vertices: usize) -> Result<Vec<Geometry>> {
+    let mut out = Vec::new();
+    subdivide_into(g, max_vertices.max(8), 0, &mut out)?;
+    Ok(out)
+}
+
+fn subdivide_into(g: &Geometry, max: usize, depth: u32, out: &mut Vec<Geometry>) -> Result<()> {
+    if g.is_empty() {
+        return Ok(());
+    }
+    if vertex_count(g) <= max || depth >= 24 || dim(g) < 2 {
+        out.push(g.clone());
+        return Ok(());
+    }
+    let b = bounds(g);
+    let halves = if b[2] - b[0] >= b[3] - b[1] {
+        let m = (b[0] + b[2]) / 2.0;
+        [[b[0], b[1], m, b[3]], [m, b[1], b[2], b[3]]]
+    } else {
+        let m = (b[1] + b[3]) / 2.0;
+        [[b[0], b[1], b[2], m], [b[0], m, b[2], b[3]]]
+    };
+    for h in halves {
+        if let Some(part) = g.intersection(&rect(h)?) {
+            // Keep only the polygonal part (slivers along the cut line are lower-dimensional).
+            for p in collection_parts(&part) {
+                if dim(&p) == 2 && !p.is_empty() {
+                    subdivide_into(&p, max, depth + 1, out)?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Planar distance between two geometries (CRS units).
 pub fn distance(a: &Geometry, b: &Geometry) -> f64 {
     // SAFETY: two valid geometry handles.

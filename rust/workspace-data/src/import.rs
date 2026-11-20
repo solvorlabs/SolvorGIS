@@ -128,14 +128,14 @@ fn linearize(g: &Geometry) -> Result<Vec<u8>> {
     iso_wkb(g)
 }
 
-fn base_name(g: &Geometry) -> String {
+pub(crate) fn base_name(g: &Geometry) -> String {
     let t = crate::geom::base_type(g);
     // SAFETY: returns a static string.
     unsafe { CStr::from_ptr(gdal_sys::OGRGeometryTypeToName(t)) }.to_string_lossy().replace(' ', "")
 }
 
 /// The layer geometry type from the set of types seen ("Polygon" + "MultiPolygon" → "MultiPolygon").
-fn combine_types(seen: &BTreeSet<String>) -> String {
+pub(crate) fn combine_types(seen: &BTreeSet<String>) -> String {
     if seen.is_empty() {
         return "Geometry".into();
     }

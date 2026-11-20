@@ -7,6 +7,7 @@
 //! * Proof mode (`--proof <scenario.json> --out <report.json> [--exit]`) runs the scripted
 //!   rendering scenario in the webview and writes a report with Rust-side counters.
 
+mod jobs;
 mod memory;
 mod packs;
 mod tiles;
@@ -145,6 +146,11 @@ fn proof_report(
 }
 
 pub fn run() {
+    // Isolated analysis worker: `solvor-desktop --analysis-worker <job dir>` (started by the job runner).
+    if std::env::args().nth(1).as_deref() == Some(solvor_workspace_data::jobs::worker::WORKER_FLAG) {
+        tiles::configure_gdal(std::env::var_os("SOLVOR_FORCE_OFFLINE").is_some());
+        std::process::exit(solvor_workspace_data::jobs::worker::maybe_worker().unwrap_or(64));
+    }
     let started = Instant::now();
     let started_unix_ms = unix_ms();
     let (mut launch, pack_manifest) = parse_args().expect("invalid arguments");
@@ -227,6 +233,17 @@ pub fn run() {
             userdata::pkg_import_file,
             userdata::storage_info,
             userdata::storage_cleanup,
+            jobs::jobs_tools,
+            jobs::jobs_submit,
+            jobs::jobs_list,
+            jobs::jobs_get,
+            jobs::jobs_cancel,
+            jobs::jobs_retry,
+            jobs::jobs_chain,
+            jobs::recipes_list,
+            jobs::recipes_save,
+            jobs::recipes_replay,
+            jobs::recipes_delete,
         ])
         .setup(move |app| {
             // Per-user workspace (projects, blobs, packs, cache, scratch) and the public data set.
@@ -241,7 +258,11 @@ pub fn run() {
                 eprintln!("data set verified: {} files, {:.0} ms", v.files_checked, v.millis);
             }
             app.manage(ws.ud.clone());
-            app.manage(Arc::new(ws));
+            let ws = Arc::new(ws);
+            let jobs = jobs::start(ws.clone(), app.handle().clone())
+                .map_err(|e| anyhow::anyhow!("job store: {e:#}"))?;
+            app.manage(Arc::new(jobs));
+            app.manage(ws);
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.set_title(if is_proof { "Solvor GIS — shell proof" } else { "Solvor GIS" });
             }

@@ -2,7 +2,7 @@
 
 Each record states the decision, the evidence behind it (benchmark or delivery reason) and
 what would make us revisit it. Measurements are in [`docs/evidence/phase0`](../evidence/phase0/README.md)
-[`docs/evidence/phase1`](../evidence/phase1/README.md) and [`docs/evidence/phase2`](../evidence/phase2/README.md).
+[`docs/evidence/phase1`](../evidence/phase1/README.md) [`docs/evidence/phase2`](../evidence/phase2/README.md) and [`docs/evidence/phase3`](../evidence/phase3/README.md).
 
 | # | Decision | Status |
 | --- | --- | --- |
@@ -23,3 +23,4 @@ what would make us revisit it. Measurements are in [`docs/evidence/phase0`](../e
 | [0015](0015-working-data-and-ingestion.md) | One working-data crate for desktop and hosted; probe → staged import; reversible patches; exact predicates in Rust; PROJ pipelines | Accepted |
 | [0016](0016-services-and-refresh.md) | Live tile/WMS layers vs editable snapshots (WFS, OGC API, REST, STAC); conditional refresh that never drops the last verified data | Accepted |
 | [0017](0017-project-packages.md) | Project packages: exact tile plans, content-addressed resumable transfer, `.solvorpack`, deduplicated storage | Accepted |
+| [0018](0018-analysis-and-jobs.md) | One analysis engine on files (in-process or isolated worker); typed jobs with leases, chains, recipes; explicit result-changing choices | Accepted |

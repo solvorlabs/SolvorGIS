@@ -1,7 +1,7 @@
 /** Desktop implementation of the Phase 2 user-data API (Tauri commands + local protocol). */
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { HostError, type PackageProgress, type UserDataApi } from "@solvor/workspace-ui";
+import { HostError, type JobRecord, type PackageProgress, type RecipeRecord, type ToolDef, type UserDataApi } from "@solvor/workspace-ui";
 
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   try {
@@ -60,6 +60,20 @@ export function localData(base: string): UserDataApi {
     addService: (projectId, body) => call("svc_add", { projectId, body }),
     stacSearch: (url, query) => call("svc_stac_search", { body: { url, query } }),
     estimate: (projectId, request) => call("pkg_estimate", { projectId, request }),
+    jobs: {
+      tools: async () => (await call<{ tools: ToolDef[] }>("jobs_tools")).tools,
+      submit: (projectId, body) => call("jobs_submit", { projectId, body }),
+      list: async (projectId, limit) => (await call<{ jobs: JobRecord[] }>("jobs_list", { projectId, limit: limit ?? null })).jobs,
+      get: (id) => call("jobs_get", { id }),
+      cancel: (id) => call("jobs_cancel", { id }),
+      retry: (id) => call("jobs_retry", { id }),
+      recipes: async (projectId) => (await call<{ recipes: RecipeRecord[] }>("recipes_list", { projectId })).recipes,
+      saveRecipe: (projectId, name, chainId) => call("recipes_save", { projectId, name, chainId }),
+      replay: (id, resolutions) => call("recipes_replay", { id, resolutions: resolutions ?? null }),
+      deleteRecipe: async (id) => {
+        await call("recipes_delete", { id });
+      },
+    },
     packages: {
       fetch: (url) => call("pkg_fetch", { url }),
       download: (url) => call("pkg_download", { url }),

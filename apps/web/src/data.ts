@@ -1,5 +1,5 @@
 /** Hosted implementation of the Phase 2 user-data API (same-origin web API). */
-import { HostError, type UserDataApi } from "@solvor/workspace-ui";
+import { HostError, type JobRecord, type RecipeRecord, type ReplayResult, type ToolDef, type UserDataApi } from "@solvor/workspace-ui";
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api/v1${path}`, {
@@ -82,6 +82,30 @@ export function hostedData(): UserDataApi {
     addService: (pid, body) => call("POST", `${P(pid)}/services`, body),
     stacSearch: (url, query) => call("POST", "/services/stac/search", { url, query }),
     estimate: (pid, req) => call("POST", `${P(pid)}/packages/estimate`, req),
+    jobs: {
+      tools: async () => (await call<{ tools: ToolDef[] }>("GET", "/tools")).tools,
+      submit: (pid, body) => call("POST", `${P(pid)}/jobs`, body),
+      list: async (pid, limit) => (await call<{ jobs: JobRecord[] }>("GET", `${P(pid)}/jobs?limit=${limit ?? 50}`)).jobs,
+      get: (id) => call("GET", `/jobs/${encodeURIComponent(id)}`),
+      cancel: (id) => call("POST", `/jobs/${encodeURIComponent(id)}/cancel`),
+      retry: (id) => call("POST", `/jobs/${encodeURIComponent(id)}/retry`),
+      recipes: async (pid) => (await call<{ recipes: RecipeRecord[] }>("GET", `${P(pid)}/recipes`)).recipes,
+      saveRecipe: (pid, name, chainId) => call("POST", `${P(pid)}/recipes`, { name, chainId }),
+      async replay(id, resolutions): Promise<ReplayResult> {
+        const res = await fetch(`/api/v1/recipes/${encodeURIComponent(id)}/replay`, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", "X-Solvor-Request": "1" },
+          body: JSON.stringify({ resolutions: resolutions ?? {} }),
+        });
+        const data = await res.json().catch(() => ({}));
+        // 409 with `unresolved`: inputs that need a decision before the recipe can run.
+        if (res.status === 409 && Array.isArray(data.unresolved)) return { unresolved: data.unresolved };
+        if (!res.ok) throw new HostError(data.code ?? "internal", data.message ?? res.statusText, data.action);
+        return data as ReplayResult;
+      },
+      deleteRecipe: (id) => call("DELETE", `/recipes/${encodeURIComponent(id)}`),
+    },
     buildPackage: (pid, req) => call("POST", `${P(pid)}/packages`, req),
     listPackages: (pid) => call("GET", `${P(pid)}/packages`),
   };

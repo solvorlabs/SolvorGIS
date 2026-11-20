@@ -140,7 +140,11 @@ LAYERS = {
     "pois": (ogr.wkbPoint, [("name", ogr.OFTString), ("class", ogr.OFTString), ("subclass", ogr.OFTString),
                             ("opening_hours", ogr.OFTString), ("website", ogr.OFTString)]),
     "places": (ogr.wkbPoint, [("name", ogr.OFTString), ("class", ogr.OFTString), ("population", ogr.OFTInteger)]),
+    # Municipal and lower administrative areas (complete relations; may extend past the region box).
+    "boundaries": (ogr.wkbMultiPolygon, [("name", ogr.OFTString), ("admin_level", ogr.OFTInteger),
+                                         ("ref", ogr.OFTString)]),
 }
+BOUNDARY_LEVELS = {"8", "9", "10"}
 
 
 def tags_of(f: ogr.Feature) -> dict[str, str]:
@@ -239,7 +243,10 @@ def build_feature_store(pbf: Path, out: Path) -> dict[str, int]:
                 way = f.GetField("osm_way_id")
                 fid = int(way) * 10 + 2 if way else int(f.GetField("osm_id")) * 10 + 3
                 g = f.GetGeometryRef()
-                if t.get("building") and t["building"] != "no":
+                if t.get("boundary") == "administrative" and t.get("admin_level") in BOUNDARY_LEVELS and t.get("name"):
+                    put("boundaries", fid, g, {"name": t["name"], "admin_level": to_int(t["admin_level"]),
+                                               "ref": t.get("ref:gemeentecode") or t.get("ref")})
+                elif t.get("building") and t["building"] != "no":
                     put("buildings", fid, g, {"name": t.get("name"), "class": t["building"],
                                               "levels": to_int(t.get("building:levels")),
                                               "height": to_float(t.get("height")), "street": t.get("addr:street"),
@@ -269,6 +276,7 @@ def vector_tiles(gpkg: Path, out: Path) -> None:
         "railways": {"minzoom": 10, "maxzoom": 14}, "water": {"minzoom": 9, "maxzoom": 14},
         "waterways": {"minzoom": 11, "maxzoom": 14}, "landuse": {"minzoom": 10, "maxzoom": 14},
         "buildings": {"minzoom": 13, "maxzoom": 14}, "pois": {"minzoom": 14, "maxzoom": 14},
+        "boundaries": {"minzoom": 9, "maxzoom": 14},
     }
     if out.exists():
         out.unlink()
@@ -457,7 +465,8 @@ def main() -> None:
         (HERE / "dataset.pin.json").write_text(json.dumps(pin, indent=2) + "\n", encoding="utf-8")
     clip = work / f"{region}.osm.pbf"
     w, s, e, n = PIN["bbox"]
-    subprocess.run(["osmium", "extract", "--overwrite", "-s", "smart", "-b", f"{w},{s},{e},{n}", "-o", str(clip),
+    # types=multipolygon,boundary: complete administrative boundary relations, not only multipolygons.
+    subprocess.run(["osmium", "extract", "--overwrite", "-s", "smart", "-S", "types=multipolygon,boundary", "-b", f"{w},{s},{e},{n}", "-o", str(clip),
                     str(src)], check=True)
     gpkg = stage / "features" / f"osm-{region}.gpkg"
     counts = build_feature_store(clip, gpkg)
@@ -516,6 +525,10 @@ def main() -> None:
             {"color": "#d65c3c", "radius": 5, "labels": True}),
         vec("osm.places", "places", "Place names", "point", "City, town, suburb and neighbourhood names.",
             [("name", S), ("class", S), ("population", "integer")], "name", {"color": "#333333", "labels": True}),
+        vec("osm.boundaries", "boundaries", "Administrative boundaries", "polygon",
+            "Municipalities (admin level 8) and lower administrative areas, as complete polygons.",
+            [("name", S), ("admin_level", "integer"), ("ref", S)], "name",
+            {"color": "#ece4f4", "outlineColor": "#7a4f9a"}),
         {"logicalId": "sentinel2.truecolour", "revisionId": PIN["sentinel2"]["revisionId"],
          "title": "Sentinel-2 true colour (4 April 2025)", "provider": "Copernicus / Element 84 Earth Search",
          "kind": "raster", "description": f"10 m true-colour image, scene cloud cover {img['cloud_cover']:.2f} %.",

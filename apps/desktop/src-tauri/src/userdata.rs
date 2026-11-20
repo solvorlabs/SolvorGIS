@@ -46,7 +46,7 @@ impl UserData {
         let packs = Packs::new(root.join("packs"), blobs.clone());
         Self { root, blobs, packs, offline, downloads: Mutex::new(HashMap::new()) }
     }
-    fn store(&self, project: &str) -> anyhow::Result<GpkgStore> {
+    pub(crate) fn store(&self, project: &str) -> anyhow::Result<GpkgStore> {
         if project.is_empty() || !project.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') {
             anyhow::bail!("invalid project id");
         }

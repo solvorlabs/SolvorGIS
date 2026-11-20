@@ -10,7 +10,9 @@ import { InspectPanel } from "./components/InspectPanel";
 import { OfflinePanel } from "./components/OfflinePanel";
 import { LayersPanel } from "./components/LayersPanel";
 import { MapView } from "./components/MapView";
-import { AnalyzePanel, BookmarksPanel, BrowsePanel, SharePanel } from "./components/Panels";
+import { AnalyzePanel } from "./components/AnalyzePanel";
+import { BookmarksPanel, BrowsePanel, SharePanel } from "./components/Panels";
+import { refreshJobs } from "./analysis";
 import { type Panel, type Workspace as WorkspaceStore, createWorkspace, startAutosave, useWs } from "./store";
 import type { StoredProject, Transport } from "./transport";
 import { loadDatasets, upsertDataset } from "./userdata";
@@ -149,6 +151,19 @@ export function Workspace({ transport, catalog, project, onExit, registerFlush, 
         }
       }).catch(() => undefined);
     }, 60_000);
+    // Analysis jobs: poll while any job is active or tracked (both hosts; cheap requests).
+    let polling = false;
+    const jobsTimer = setInterval(() => {
+      const s = ws.getState();
+      if (!t.data?.jobs || polling) return;
+      const active = s.trackedJobs.length > 0 || s.jobs.some((j) => j.state === "queued" || j.state === "running" || j.state === "cancel_requested");
+      if (!active && s.panel !== "analyze") return;
+      polling = true;
+      void refreshJobs(ws).catch(() => undefined).finally(() => {
+        polling = false;
+      });
+    }, 1000);
+    if (t.data?.jobs) void refreshJobs(ws).catch(() => undefined);
     const off = t.data?.packages?.onProgress((p) => {
       ws.setState({ packageProgress: { ...ws.getState().packageProgress, [p.id]: { ...ws.getState().packageProgress[p.id], ...p } } });
       if (p.state === "done") ws.getState().announce(`${p.name ?? "Package"} installed.`);
@@ -156,6 +171,7 @@ export function Workspace({ transport, catalog, project, onExit, registerFlush, 
     });
     return () => {
       clearInterval(timer);
+      clearInterval(jobsTimer);
       off?.();
       document.removeEventListener("visibilitychange", onHide);
       void autosave.flush().finally(() => autosave.stop());

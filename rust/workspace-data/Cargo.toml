@@ -28,10 +28,15 @@ quick-xml = "0.42"
 flate2 = "1"
 url = "2"
 ipnet = "2"
+rstar = "0.12"
+geographiclib-rs = "0.2"
 solvor-gis-engine = { path = "../gis-engine" }
 solvor-contracts = { path = "../contracts" }
 sqlx = { version = "0.8", optional = true, default-features = false, features = ["runtime-tokio", "postgres", "json", "chrono"] }
 tokio = { workspace = true, optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_Security"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 gdal-sys = { workspace = true, features = ["bindgen"] }

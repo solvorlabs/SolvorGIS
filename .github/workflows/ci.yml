@@ -125,6 +125,45 @@ jobs:
             tests/proof-output/e2e
           if-no-files-found: warn
 
+  phase3:
+    name: phase 3 exit gate (windows)
+    needs: test
+    runs-on: windows-2025
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/dataset
+        with:
+          signing-key: ${{ secrets.DATASET_SIGNING_KEY }}
+      - uses: ./.github/actions/webview2
+      - name: Cache PostgreSQL/PostGIS downloads (pinned)
+        uses: actions/cache@v6
+        with:
+          path: ~/.solvor-build/downloads/postgis
+          key: postgis-${{ hashFiles('infra/postgis-native.pin.json') }}
+      - name: PostGIS (native)
+        run: pixi run python scripts/postgis_native.py start
+      - name: Analysis engine, job runner and hosted job tests
+        env:
+          SOLVOR_TEST_DATABASE_URL: postgres://solvor:solvor-dev@127.0.0.1:54329/solvor
+        run: |
+          pixi run python scripts/solvor.py cargo test --locked -p solvor-workspace-data --test analysis --test jobs
+          pixi run python scripts/solvor.py cargo test --locked -p solvor-web-api --test jobs
+      - name: Exit gate (oracle-checked chain on web and desktop, cancel/retry trial, interrupted-job recovery)
+        env:
+          SOLVOR_EXIT_GATE_DB: native
+        run: pixi run exit-gate-phase3
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: phase3-evidence
+          path: |
+            docs/evidence/phase3
+            tests/proof-output/phase3
+            tests/proof-output/e2e
+          if-no-files-found: warn
+
   graphs:
     name: routing graphs (linux container)
     runs-on: ubuntu-24.04

@@ -8,6 +8,7 @@
 //!   GET  /api/v1/public/{token}            (no auth; 410 once unpublished)
 //!   GET  /api/v1/catalog                   (no auth)
 //!   POST /api/v1/query | /api/v1/features | /api/v1/elevation   (engine; auth)
+//!   /api/v1/tools, /projects/{id}/jobs, /jobs/{id}, /chains/{id}, recipes (Phase 3, see `jobs`)
 //!   GET  /data/{path}                      (public data set files, HTTP Range)
 //!   GET  /*                                (web app, SPA fallback)
 //! Every mutating /api request must carry `X-Solvor-Request: 1` (CSRF guard; no CORS is
@@ -18,6 +19,7 @@ pub mod config;
 pub mod data;
 pub mod engine_routes;
 pub mod error;
+pub mod jobs;
 pub mod projects;
 pub mod publish;
 pub mod userdata;
@@ -45,6 +47,16 @@ pub struct AppState {
     pub config: Config,
     pub db: sqlx::PgPool,
     pub dataset: Arc<DataSet>,
+    pub jobs: jobs::Jobs,
+}
+
+impl AppState {
+    /// State with the job store; starts the job runner when `[jobs] enabled` (the default).
+    /// Must be called inside a Tokio runtime.
+    pub fn new(config: Config, db: sqlx::PgPool, dataset: Arc<DataSet>) -> anyhow::Result<Shared> {
+        let jobs = jobs::Jobs::start(&config, &db, &dataset)?;
+        Ok(Arc::new(AppState { config, db, dataset, jobs }))
+    }
 }
 
 pub type Shared = Arc<AppState>;
@@ -65,7 +77,7 @@ pub async fn build_state(config: Config) -> anyhow::Result<Shared> {
         ds.1.files_checked,
         ds.1.millis
     );
-    Ok(Arc::new(AppState { config, db, dataset: Arc::new(ds.0) }))
+    AppState::new(config, db, Arc::new(ds.0))
 }
 
 async fn csrf_guard(req: Request, next: Next) -> Response {
@@ -130,6 +142,16 @@ pub fn router(state: Shared) -> Router {
         .route("/packages/{token}", get(userdata::get_package).delete(userdata::delete_package))
         .route("/packages/{token}/files/{sha}", get(userdata::package_file))
         .route("/packages/{token}/container", get(userdata::package_container))
+        // Phase 3: analysis jobs, chains and recipes.
+        .route("/tools", get(jobs::catalogue))
+        .route("/projects/{pid}/jobs", get(jobs::list).post(jobs::submit))
+        .route("/jobs/{id}", get(jobs::get))
+        .route("/jobs/{id}/cancel", post(jobs::cancel))
+        .route("/jobs/{id}/retry", post(jobs::retry))
+        .route("/chains/{id}", get(jobs::chain))
+        .route("/projects/{pid}/recipes", get(jobs::recipes).post(jobs::save_recipe))
+        .route("/recipes/{id}", delete(jobs::delete_recipe))
+        .route("/recipes/{id}/replay", post(jobs::replay))
         .layer(RequestBodyLimitLayer::new(2 * 1024 * 1024))
         .fallback(|| async { error::ApiError::new(StatusCode::NOT_FOUND, "not_found", "no such API route") });
 

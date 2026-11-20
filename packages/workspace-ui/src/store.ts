@@ -8,7 +8,7 @@ import type { DataSetCatalog, FeatureQuery, LayerNode, ProjectDocument } from "@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { useStore } from "zustand";
 import type { LngLat } from "./geo";
-import type { DatasetRecord, PackageProgress } from "./data";
+import type { DatasetRecord, PackageProgress, JobRecord } from "./data";
 import type { UserLayerInfo } from "./style";
 import { ConflictError, type Transport } from "./transport";
 
@@ -129,6 +129,10 @@ export interface WorkspaceState {
   detailsDatasetId: string | null;
   editing: EditingState | null;
   packageProgress: Record<string, PackageProgress>;
+  /** Phase 3: recent analysis jobs of the project (newest first) and the ids whose outputs are
+   * added to the map when they finish (submitted in this session). */
+  jobs: JobRecord[];
+  trackedJobs: string[];
 }
 
 export interface WorkspaceActions {
@@ -180,6 +184,8 @@ export function createWorkspace(init: {
     detailsDatasetId: null,
     editing: null,
     packageProgress: {},
+    jobs: [],
+    trackedJobs: [],
     update(fn) {
       const next = fn(get().doc);
       if (next === get().doc) return;

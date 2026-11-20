@@ -33,6 +33,7 @@ TARGETS = {
     "dev-api": "Start PostGIS (docker compose) and the hosted API on 127.0.0.1:8787 (development config)",
     "exit-gate": "Phase 1 exit gate: hosted web + offline desktop end-to-end tests and parity",
     "exit-gate-phase2": "Phase 2 exit gate: imports per driver, services, editing, packages with interrupted download",
+    "exit-gate-phase3": "Phase 3 exit gate: analysis chain vs an independent oracle on web and desktop, cancel/retry trial",
     "cargo": "Run cargo with the native GDAL/Cairo environment (e.g. `cargo build -p solvor-gis-engine`)",
 }
 
@@ -110,6 +111,8 @@ def main() -> None:
         sh([sys.executable, "tests/phase1/exit_gate.py", *rest], env=native_env())
     elif target == "exit-gate-phase2":
         sh([sys.executable, "tests/phase2/exit_gate.py", *rest], env=native_env())
+    elif target == "exit-gate-phase3":
+        sh([sys.executable, "tests/phase3/exit_gate.py", *rest], env=native_env())
     elif target == "cargo":
         sh(["cargo", *rest], env=native_env())
     else:

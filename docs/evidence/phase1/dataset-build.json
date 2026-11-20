@@ -1,5 +1,5 @@
 {
-  "version": "2026.11.19-5c051529",
+  "version": "2026.11.20-978b3e36",
   "counts": {
     "buildings": 94538,
     "roads": 26359,
@@ -8,7 +8,8 @@
     "water": 2975,
     "landuse": 11944,
     "pois": 2991,
-    "places": 101
+    "places": 114,
+    "boundaries": 21
   },
   "imagery": {
     "href": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/31/U/ET/2025/4/S2C_T31UET_20250404T104824_L2A/TCI.tif",
@@ -23,6 +24,6 @@
       397
     ]
   },
-  "total_bytes": 54325302,
+  "total_bytes": 55092239,
   "files": 23
 }

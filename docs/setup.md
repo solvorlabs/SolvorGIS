@@ -176,7 +176,60 @@ Results go to `docs/evidence/phase2/exit-gate.json`.
 default is `Downloads\Solvor exports`. `SOLVOR_FORCE_OFFLINE=1` makes the app behave as if it has
 no network.
 
-## 6. Root targets
+## 6. Phase 3: analysis and jobs
+
+**Engine and jobs** ([0018](decisions/0018-analysis-and-jobs.md)). Analysis tools run in an isolated
+worker process: the app or API starts its own executable with `--analysis-worker <job dir>`.
+`solvor-analysis-worker` (built with the workspace-data crate) does the same for tests and for
+running a staged job by hand. Staging lives in:
+- desktop: `<workspace>/scratch/jobs/<job>/<generation>/`;
+- hosted: `<files root>/staging/…`.
+
+The hosted runner is configured under `[jobs]` in `config/<env>.toml`:
+
+```toml
+[jobs]
+enabled = true            # false: accept and store jobs but run none in this instance
+interactive_workers = 2
+slow_workers = 1
+lease_secs = 30
+cancel_grace_secs = 5
+scratch_budget_mb = 4096
+```
+
+`SOLVOR_WORKER_EXE` points the hosted runner at another worker executable (the API tests use it).
+
+**Public boundaries.** The data set now includes `osm.boundaries`: municipalities (admin level
+8) and lower administrative areas, as complete polygons. Rebuild it once with
+`pixi run dataset`.
+
+**Tests.**
+- `rust/workspace-data/tests/analysis.rs` checks the tools against hand-computed answers.
+- `rust/workspace-data/tests/jobs.rs` covers the runner with real worker processes:
+  cancellation, kill after the grace period, budgets and recipes.
+- `rust/web-api/tests/jobs.rs` covers PostgreSQL claims, leases and the HTTP API; it needs
+  `SOLVOR_TEST_DATABASE_URL`.
+
+**Exit gate.**
+
+```powershell
+pixi run exit-gate-phase3 --db native     # --skip-build reuses the last build; --web-only skips the desktop
+```
+
+The gate does the following:
+1. Computes the reference result with an independent OGR/GEOS script: the clipped road buffer
+   and boundary join.
+2. Runs the `web-phase3` Playwright project against the release API, sampling the hosted
+   staging directory for peak scratch use.
+3. Runs two desktop launches with networking blocked (`desktop-phase3`). The first leaves a job
+   running at close; the second checks that the job is reported as interrupted and can be
+   retried.
+4. Compares both targets with the oracle (count exact, area within 0.1 %) and with each other
+   (output digests).
+
+Results go to `docs/evidence/phase3/exit-gate.json`.
+
+## 7. Root targets
 
 `pixi task list` prints them. `pixi run python scripts/solvor.py help` gives the same list
 with details.
@@ -194,9 +247,10 @@ with details.
 | `pixi run dev-api` | PostGIS (Docker) plus the hosted API on port 8787 |
 | `pixi run exit-gate` | Phase 1 end-to-end exit gate (hosted web, offline desktop, parity) |
 | `pixi run exit-gate-phase2` | Phase 2 exit gate (imports per driver, services, editing, package download/resume/offline edit) |
+| `pixi run exit-gate-phase3` | Phase 3 exit gate (reference analysis chain vs an independent oracle on web and desktop, cancel/retry trial, interrupted-job recovery) |
 | `pixi run python scripts/solvor.py cargo …` | cargo with the native GDAL/Cairo environment |
 
-## 7. Environments and configuration
+## 8. Environments and configuration
 
 - `config/{development,staging,production}.toml` hold hosted API settings. `SOLVOR_ENV`
   selects one. Secrets are never committed; each file names the variable that supplies them.
@@ -206,7 +260,7 @@ with details.
   Boost/Protobuf build dependencies for Valhalla), `hydrology` (GRASS 8.5 tool pack), `pack`
   (pixi-pack), and the `size-*` environments used for dependency-size measurements.
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |

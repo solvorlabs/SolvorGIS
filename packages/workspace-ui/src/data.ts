@@ -404,7 +404,137 @@ export interface UserDataApi {
   packages?: PackageApi;
   /** Desktop: probe files dropped from the operating system (paths). */
   probePaths?(paths: string[]): Promise<ProbeResult>;
+  /** Phase 3: analysis jobs, chains and recipes. */
+  jobs?: JobsApi;
 }
+
+// ------------------------------------------------------------------ Phase 3: analysis jobs
+
+export interface ToolParam {
+  name: string;
+  label: string;
+  type: "number" | "integer" | "boolean" | "select" | "text" | "field" | "fields" | "aggregates";
+  unit?: string;
+  default?: unknown;
+  options?: Array<{ value: string; label: string }>;
+  /** For field pickers: the input whose fields are offered. */
+  of?: string;
+  optional?: boolean;
+}
+
+export interface ToolInput {
+  name: string;
+  label: string;
+  geometry: "point" | "line" | "polygon" | "any" | "table";
+  optional?: boolean;
+}
+
+export interface ToolDef {
+  tool: string;
+  group: string;
+  title: string;
+  description: string;
+  inputs: ToolInput[];
+  params: ToolParam[];
+  /** Policy options the tool may ask for (invalid, boundary, collapse, duplicates, prefix). */
+  options: string[];
+}
+
+export type InputRef =
+  | { kind: "dataset"; id: string; revision?: number; name?: string }
+  | { kind: "public"; logicalId: string; version?: string }
+  | { kind: "step"; step: number };
+
+export interface AnalysisSpec {
+  tool: string;
+  options?: Record<string, unknown>;
+  [param: string]: unknown;
+}
+
+export interface JobErrorInfo {
+  code: string;
+  message: string;
+  action?: string;
+  retryable?: boolean;
+  param?: string;
+  choices?: Array<{ value: string; label: string }>;
+}
+
+export type JobState = "queued" | "running" | "cancel_requested" | "cancelled" | "failed" | "succeeded";
+
+export interface JobRecord {
+  id: string;
+  project: string;
+  chain: string | null;
+  step: number | null;
+  dependsOn: string[];
+  class: "interactive" | "slow";
+  state: JobState;
+  spec: AnalysisSpec;
+  progress: { done: number; total: number | null; stage: string };
+  error: JobErrorInfo | null;
+  result: {
+    outputs: string[];
+    outputName: string;
+    kind: string;
+    featureCount: number;
+    digest: string;
+    engine: string;
+    workingCrs: string;
+    stats: Record<string, unknown>;
+    warnings: string[];
+    seconds: number;
+  } | null;
+  generation: number;
+  attempts: number;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+export interface RecipeRecord {
+  id: string;
+  name: string;
+  definition: { steps: Array<{ spec: AnalysisSpec; class: string; dependsOn: number[] }>; maxParallel: number; engine: string; digests: Array<string | null> };
+  createdAt: string;
+}
+
+export interface Unresolved {
+  step: number;
+  input: string;
+  message: string;
+  key: string;
+  choices: Array<{ value: string; label: string }>;
+}
+
+export interface SubmitBody {
+  name?: string;
+  maxParallel?: number;
+  steps: Array<{ spec: AnalysisSpec; dependsOn?: number[] }>;
+}
+
+export interface ReplayResult {
+  unresolved?: Unresolved[];
+  chain?: { id: string };
+  jobs?: JobRecord[];
+  expectedDigests?: Array<string | null>;
+  sameEngine?: boolean;
+}
+
+export interface JobsApi {
+  tools(): Promise<ToolDef[]>;
+  submit(projectId: string, body: SubmitBody): Promise<{ chain: { id: string }; jobs: JobRecord[] }>;
+  list(projectId: string, limit?: number): Promise<JobRecord[]>;
+  get(id: string): Promise<JobRecord>;
+  cancel(id: string): Promise<JobRecord>;
+  retry(id: string): Promise<JobRecord>;
+  recipes(projectId: string): Promise<RecipeRecord[]>;
+  saveRecipe(projectId: string, name: string, chainId: string): Promise<RecipeRecord>;
+  replay(id: string, resolutions?: Record<string, string>): Promise<ReplayResult>;
+  deleteRecipe(id: string): Promise<void>;
+}
+
+export const JOB_ACTIVE: JobState[] = ["queued", "running", "cancel_requested"];
 
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;

@@ -14,6 +14,33 @@ pub struct Config {
     pub web: WebConfig,
     #[serde(default)]
     pub services: ServicesConfig,
+    #[serde(default)]
+    pub jobs: JobsConfig,
+}
+
+/// Analysis job runner (Phase 3).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct JobsConfig {
+    pub enabled: bool,
+    pub interactive_workers: usize,
+    pub slow_workers: usize,
+    pub lease_secs: u64,
+    pub cancel_grace_secs: u64,
+    pub scratch_budget_mb: u64,
+}
+
+impl Default for JobsConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            interactive_workers: 2,
+            slow_workers: 1,
+            lease_secs: 30,
+            cancel_grace_secs: 5,
+            scratch_budget_mb: 4096,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

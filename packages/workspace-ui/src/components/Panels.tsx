@@ -73,38 +73,6 @@ export function BrowsePanel({ ws }: { ws: Workspace }) {
   );
 }
 
-const TOOLS = [
-  { group: "Common tasks", items: ["Buffer", "Clip", "Spatial join", "Dissolve"] },
-  { group: "Raster", items: ["Raster calculator", "Zonal statistics", "Spectral index"] },
-  { group: "Location", items: ["Route", "Service area", "Nearest facility"] },
-];
-
-/** Prototype of the Analyze module for navigation testing; tools arrive in Phases 3–6. */
-export function AnalyzePanel({ ws }: { ws: Workspace }) {
-  const [q, setQ] = useState("");
-  return (
-    <section className="panel" aria-label="Analyze">
-      <PanelHead ws={ws} title="Analyze" />
-      <input type="search" placeholder="Search all tools" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search tools" />
-      {TOOLS.map((g) => (
-        <div key={g.group}>
-          <h3>{g.group}</h3>
-          <ul className="tool-list">
-            {g.items.filter((t) => t.toLowerCase().includes(q.toLowerCase())).map((t) => (
-              <li key={t}>
-                <button type="button" className="btn wide" disabled title="Prototype: available in a later release">
-                  {t}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-      <p className="muted">Prototype. Measurement, selection and elevation sampling are in the map toolbar.</p>
-    </section>
-  );
-}
-
 export function BookmarksPanel({ ws }: { ws: Workspace }) {
   const bookmarks = useWs(ws, (s) => s.doc.bookmarks);
   const mapApi = useWs(ws, (s) => s.mapApi);

@@ -11,18 +11,18 @@
       "ok": true,
       "result": {
         "valhalla": "3.9.3",
-        "startup_ms": 6.1685
+        "startup_ms": 6.3452
       },
-      "spawn_to_ready_ms": 23.6
+      "spawn_to_ready_ms": 23.7
     },
     "delft": {
       "id": "ready",
       "ok": true,
       "result": {
         "valhalla": "3.9.3",
-        "startup_ms": 7.3884
+        "startup_ms": 7.2909
       },
-      "spawn_to_ready_ms": 24.2
+      "spawn_to_ready_ms": 22.5
     }
   },
   "passed": true,
@@ -162,7 +162,7 @@
           800.0
         ]
       ],
-      "elapsed_ms": 0.7366
+      "elapsed_ms": 0.9384
     },
     {
       "case": "optimized_route_preserves_endpoints",
@@ -237,34 +237,34 @@
       "passed": true,
       "distance_m": 1080.0,
       "straight_line_m": 684.6,
-      "warm_p50_ms": 1.3712,
-      "warm_p95_ms": 1.699
+      "warm_p50_ms": 1.3578,
+      "warm_p95_ms": 1.818
     },
     {
       "case": "delft_route_pedestrian",
       "passed": true,
       "distance_m": 973.0,
       "straight_line_m": 684.6,
-      "warm_p50_ms": 1.7079,
-      "warm_p95_ms": 1.9527
+      "warm_p50_ms": 1.5691,
+      "warm_p95_ms": 1.819
     },
     {
       "case": "delft_route_bicycle",
       "passed": true,
       "distance_m": 1108.0,
       "straight_line_m": 684.6,
-      "warm_p50_ms": 1.5309,
-      "warm_p95_ms": 1.7522
+      "warm_p50_ms": 1.4225,
+      "warm_p95_ms": 1.793
     },
     {
       "case": "delft_matrix_3x3",
       "passed": true,
-      "elapsed_ms": 5.3834
+      "elapsed_ms": 4.6573
     },
     {
       "case": "delft_isochrone_walk_5min",
       "passed": true,
-      "elapsed_ms": 1.7573
+      "elapsed_ms": 1.6262
     }
   ]
 }

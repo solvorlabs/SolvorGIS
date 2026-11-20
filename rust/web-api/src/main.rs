@@ -5,8 +5,16 @@ use std::net::SocketAddr;
 
 use solvor_web_api::{Config, build_state, router};
 
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
+fn main() -> anyhow::Result<()> {
+    // `--analysis-worker <dir>`: run one staged analysis job and exit (the job runner starts this
+    // executable as an isolated worker process).
+    if let Some(code) = solvor_workspace_data::jobs::worker::maybe_worker() {
+        std::process::exit(code);
+    }
+    tokio::runtime::Builder::new_multi_thread().enable_all().build()?.block_on(serve())
+}
+
+async fn serve() -> anyhow::Result<()> {
     let (cfg, _dir) = Config::load()?;
     let addr: SocketAddr = cfg.api.bind.parse()?;
     let env = cfg.environment.clone();

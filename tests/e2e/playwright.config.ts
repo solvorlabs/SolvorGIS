@@ -21,6 +21,8 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
+    // A stuck action fails with its own message instead of running into the test timeout.
+    actionTimeout: 30_000,
   },
   projects: [
     { name: "web", testMatch: /(^|[/\\])web\.spec\.ts$/ },
@@ -28,5 +30,8 @@ export default defineConfig({
     // Phase 2 (tests/phase2/exit_gate.py)
     { name: "web-phase2", testMatch: /phase2-web\.spec\.ts$/ },
     { name: "desktop-phase2", testMatch: /phase2-desktop\.spec\.ts$/ },
+    // Phase 3 (tests/phase3/exit_gate.py)
+    { name: "web-phase3", testMatch: /phase3-web\.spec\.ts$/ },
+    { name: "desktop-phase3", testMatch: /phase3-desktop\.spec\.ts$/ },
   ],
 });
