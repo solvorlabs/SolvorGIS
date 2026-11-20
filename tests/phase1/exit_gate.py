@@ -150,6 +150,14 @@ def diagnose_launch(proc: subprocess.Popen, prefix: Path) -> dict:
     info["processes"] = [line[:400] for line in r.stdout.splitlines() if line.strip()][:20]
     if r.stderr.strip():
         info["diagnostic_errors"] = r.stderr.strip()[:500]
+    try:
+        tail = prefix.with_suffix(".log").read_text(encoding="utf-8", errors="replace").splitlines()[-40:]
+    except OSError:
+        tail = []
+    info["app_log_tail"] = tail
+    # Also in the job log, so CI failures can be read without downloading artifacts.
+    print("=== desktop launch diagnostics ===", flush=True)
+    print(json.dumps(info, indent=1), flush=True)
     return info
 
 

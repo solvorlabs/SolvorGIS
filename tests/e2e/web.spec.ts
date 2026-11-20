@@ -125,7 +125,7 @@ test("MAP-03: identify, popup, highlight and exact selection (box, polygon, free
   await page.goto(projectUrl);
   await jumpTo(page, [4.3585, 52.0116], 17);
   // Identify a building: popup + matching highlight + details table with the same id
-  const p = await featurePoint(page, "-fill");
+  const p = await featurePoint(page, "-fill", "buildings");
   await page.mouse.click(p.x, p.y);
   const popup = page.getByTestId("feature-popup");
   await expect(popup).toContainText(`ID ${p.id}`);

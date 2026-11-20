@@ -18,7 +18,7 @@ type MapLike = {
   project(p: [number, number]): { x: number; y: number };
   unproject(p: [number, number]): { lng: number; lat: number };
   queryRenderedFeatures(a?: unknown, b?: unknown): Array<{ id?: number; layer: { id: string }; geometry: { type: string; coordinates: unknown } }>;
-  getStyle(): { layers: Array<{ id: string; source?: string; paint?: Record<string, unknown>; layout?: Record<string, unknown> }>; sources: Record<string, unknown> };
+  getStyle(): { layers: Array<{ id: string; source?: string; "source-layer"?: string; paint?: Record<string, unknown>; layout?: Record<string, unknown> }>; sources: Record<string, unknown> };
   getCanvas(): HTMLCanvasElement;
   jumpTo(o: unknown): void;
 };
@@ -41,11 +41,16 @@ export async function jumpTo(page: Page, center: [number, number], zoom: number)
 }
 
 /** Viewport pixel (page coordinates) of a rendered feature whose hit-test returns that same feature. */
-export async function featurePoint(page: Page, layerSuffix: string): Promise<{ x: number; y: number; id: number }> {
+/** A screen point on exactly one rendered feature of a `*<layerSuffix>` layer, optionally of
+ * one vector-tile source layer (e.g. "buildings", so an identify task is not met by water). */
+export async function featurePoint(page: Page, layerSuffix: string, sourceLayer?: string): Promise<{ x: number; y: number; id: number }> {
   const box = await page.locator(MAP).boundingBox();
-  const hit = await page.locator(MAP).evaluate((el, suffix) => {
+  const hit = await page.locator(MAP).evaluate((el, [suffix, srcLayer]) => {
     const m = (el as unknown as { __map: MapLike }).__map;
-    const layers = m.getStyle().layers.filter((l) => l.id.startsWith("u-") && l.id.endsWith(suffix)).map((l) => l.id);
+    const layers = m
+      .getStyle()
+      .layers.filter((l) => l.id.startsWith("u-") && l.id.endsWith(suffix as string) && (!srcLayer || l["source-layer"] === srcLayer))
+      .map((l) => l.id);
     const canvas = m.getCanvas();
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -54,7 +59,7 @@ export async function featurePoint(page: Page, layerSuffix: string): Promise<{ x
         const p: [number, number] = [w * gx, h * gy];
         const fs = m.queryRenderedFeatures(p, { layers });
         const f = fs[0];
-        if (f && typeof f.id === "number" && f.layer.id.endsWith(suffix)) {
+        if (f && typeof f.id === "number" && f.layer.id.endsWith(suffix as string)) {
           // make sure nothing queryable sits above it at this pixel
           // Identify uses a ±4 px tolerance box: only accept points where that box holds just this feature.
           const qs = m.getStyle().layers.filter((l) => l.id.startsWith("u-") && (l.id.endsWith("-fill") || l.id.endsWith("-line") || l.id.endsWith("-circle"))).map((l) => l.id);
@@ -64,7 +69,7 @@ export async function featurePoint(page: Page, layerSuffix: string): Promise<{ x
       }
     }
     return null;
-  }, layerSuffix);
+  }, [layerSuffix, sourceLayer ?? ""] as const);
   expect(hit, `no rendered feature for *${layerSuffix}`).not.toBeNull();
   return { x: (box?.x ?? 0) + (hit?.x ?? 0), y: (box?.y ?? 0) + (hit?.y ?? 0), id: hit?.id ?? -1 };
 }

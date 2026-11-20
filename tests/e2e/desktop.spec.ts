@@ -42,7 +42,7 @@ test("@session1 offline first launch, inspect, exact selection, edit, measure, t
 
   // Identify from local tiles
   await jumpTo(page, [4.3585, 52.0116], 17);
-  const p = await featurePoint(page, "-fill");
+  const p = await featurePoint(page, "-fill", "buildings");
   await page.mouse.click(p.x, p.y);
   await expect(page.getByTestId("feature-popup")).toContainText(`ID ${p.id}`);
 
