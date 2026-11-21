@@ -35,6 +35,7 @@ TARGETS = {
     "exit-gate-phase2": "Phase 2 exit gate: imports per driver, services, editing, packages with interrupted download",
     "exit-gate-phase3": "Phase 3 exit gate: analysis chain vs an independent oracle on web and desktop, cancel/retry trial",
     "exit-gate-phase5": "Phase 5 exit gate: contours, profile, hillshade/slope and drainage vs oracles; 3D offline; parity",
+    "exit-gate-phase6": "Phase 6 exit gate: products, search, routing oracles, catchment population vs WorldPop; offline desktop; parity",
     "exit-gate-phase4": "Phase 4 exit gate: STAC online/offline, cloud-masked NDVI, change, stations, zonal vs oracles; web/desktop parity",
     "cargo": "Run cargo with the native GDAL/Cairo environment (e.g. `cargo build -p solvor-gis-engine`)",
 }
@@ -115,6 +116,8 @@ def main() -> None:
         sh([sys.executable, "tests/phase2/exit_gate.py", *rest], env=native_env())
     elif target == "exit-gate-phase5":
         sh([sys.executable, "tests/phase5/exit_gate.py", *rest], env=native_env())
+    elif target == "exit-gate-phase6":
+        sh([sys.executable, "tests/phase6/exit_gate.py", *rest], env=native_env())
     elif target == "exit-gate-phase4":
         sh([sys.executable, "tests/phase4/exit_gate.py", *rest], env=native_env())
     elif target == "exit-gate-phase3":

@@ -13,6 +13,8 @@ import { MapView } from "./components/MapView";
 import { AnalyzePanel } from "./components/AnalyzePanel";
 import { GeorefPanel, ImageryPanel, RasterPopup, TimeBar } from "./components/Imagery";
 import { TerrainPanel } from "./components/Terrain";
+import { DirectionsPanel } from "./components/Directions";
+import { PopulationPanel } from "./components/Population";
 import { BookmarksPanel, BrowsePanel, SharePanel } from "./components/Panels";
 import { refreshJobs } from "./analysis";
 import { type Panel, type Workspace as WorkspaceStore, createWorkspace, startAutosave, useWs } from "./store";
@@ -32,7 +34,7 @@ export interface WorkspaceProps {
   onOpenProject?: (id: string) => void;
 }
 
-const PANEL_KEYS: Record<string, Panel | "layers"> = { "1": "browse", "2": "layers", "3": "inspect", "4": "analyze", "5": "share", "6": "add-data", "7": "offline" };
+const PANEL_KEYS: Record<string, Panel | "layers"> = { "1": "browse", "2": "layers", "3": "inspect", "4": "analyze", "5": "share", "6": "add-data", "7": "offline", "8": "imagery", "9": "terrain", "0": "directions" };
 
 function useKeyboard(ws: WorkspaceStore) {
   useEffect(() => {
@@ -112,6 +114,8 @@ export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl, onOpenPr
             {panel === "imagery" && <ImageryPanel ws={ws} />}
             {panel === "georef" && <GeorefPanel ws={ws} />}
             {panel === "terrain" && <TerrainPanel ws={ws} />}
+            {panel === "directions" && <DirectionsPanel ws={ws} />}
+            {panel === "population" && <PopulationPanel ws={ws} />}
           </div>
         )}
       </main>

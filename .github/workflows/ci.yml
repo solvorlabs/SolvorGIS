@@ -50,7 +50,7 @@ jobs:
 
   phase1:
     name: phase 1 exit gate (windows)
-    needs: test
+    needs: [test, graphs]
     runs-on: windows-2025
     timeout-minutes: 120
     steps:
@@ -87,7 +87,7 @@ jobs:
 
   phase2:
     name: phase 2 exit gate (windows)
-    needs: test
+    needs: [test, graphs]
     runs-on: windows-2025
     timeout-minutes: 150
     steps:
@@ -127,7 +127,7 @@ jobs:
 
   phase3:
     name: phase 3 exit gate (windows)
-    needs: test
+    needs: [test, graphs]
     runs-on: windows-2025
     timeout-minutes: 150
     steps:
@@ -166,7 +166,7 @@ jobs:
 
   phase4:
     name: phase 4 exit gate (windows)
-    needs: test
+    needs: [test, graphs]
     runs-on: windows-2025
     timeout-minutes: 150
     steps:
@@ -201,7 +201,7 @@ jobs:
 
   phase5:
     name: phase 5 exit gate (windows)
-    needs: test
+    needs: [test, graphs]
     runs-on: windows-2025
     timeout-minutes: 150
     steps:
@@ -234,6 +234,49 @@ jobs:
             tests/proof-output/e2e
           if-no-files-found: warn
 
+  phase6:
+    name: phase 6 exit gate (windows)
+    needs: [test, graphs, routing]
+    runs-on: windows-2025
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/dataset
+        with:
+          signing-key: ${{ secrets.DATASET_SIGNING_KEY }}
+      - uses: ./.github/actions/webview2
+      - uses: actions/download-artifact@v8
+        with:
+          name: graphs
+          path: .build/graphs
+      - uses: actions/download-artifact@v8
+        with:
+          name: routing-worker-windows-2025
+          path: workers/routing/dist
+      - name: Cache PostgreSQL/PostGIS downloads (pinned)
+        uses: actions/cache@v6
+        with:
+          path: ~/.solvor-build/downloads/postgis
+          key: postgis-${{ hashFiles('infra/postgis-native.pin.json') }}
+      - name: PostGIS (native)
+        run: pixi run python scripts/postgis_native.py start
+      - name: Search, routing (Phase 0 oracle through the routing client) and population engine
+        run: pixi run python scripts/solvor.py cargo test --locked -p solvor-workspace-data --test location
+      - name: Exit gate (products, search, routing oracles, catchment population; offline desktop; parity)
+        env:
+          SOLVOR_EXIT_GATE_DB: native
+        run: pixi run exit-gate-phase6
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: phase6-evidence
+          path: |
+            docs/evidence/phase6
+            tests/proof-output/phase6
+            tests/proof-output/e2e
+          if-no-files-found: warn
+
   graphs:
     name: routing graphs (linux container)
     runs-on: ubuntu-24.04
@@ -246,6 +289,9 @@ jobs:
           locked: true
           cache: true
       - run: pixi run python pipelines/public-data/build_graphs.py
+      # Phase 6: the data set's routing graph (region + boundary buffer), reused by the Windows
+      # data set builds, which cannot run the Linux container.
+      - run: pixi run python pipelines/public-data/build_graphs.py --region
       - uses: actions/upload-artifact@v7
         with:
           name: graphs
@@ -281,6 +327,10 @@ jobs:
         with:
           name: routing-evidence-${{ matrix.os }}
           path: docs/evidence/phase0/routing-proof.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: routing-worker-${{ matrix.os }}
+          path: workers/routing/dist
 
   # The size and hydrology-pack proofs measure Windows packaging (self-extracting tool pack,
   # native bundle); Linux packaging is not implemented yet, so this job is Windows-only.

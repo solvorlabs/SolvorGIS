@@ -21,6 +21,15 @@ runs:
           .build/datasets
           pipelines/public-data/dataset-signing-key.pub
         key: dataset-${{ runner.os }}-${{ hashFiles('pipelines/public-data/dataset.pin.json', 'pipelines/public-data/build_dataset.py') }}
+    # Phase 6: the routing graph is built in the Linux `graphs` job (container); the build
+    # reuses it when its OSM data digest matches the routing cut.
+    - name: Region routing graph (from the graphs job)
+      if: steps.cache.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/download-artifact@v8
+      with:
+        name: graphs
+        path: .build/graphs
     - name: Build data set (pinned inputs, network)
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash

@@ -16,6 +16,19 @@ fn select(name: &str, label: &str, options: &[(&str, &str)], default: Option<&st
            "default": default})
 }
 
+fn modes() -> Value {
+    select("mode", "Travel mode", &[("car", "Car"), ("walk", "Walk"), ("bike", "Bicycle")], Some("car"))
+}
+
+fn objectives() -> Value {
+    select(
+        "objective",
+        "Optimise for",
+        &[("fastest", "Fastest (static travel time)"), ("shortest", "Shortest distance")],
+        Some("fastest"),
+    )
+}
+
 /// The catalogue (stable order: overlay, joins and proximity, clustering and density, imagery,
 /// raster).
 pub fn catalogue() -> Value {
@@ -203,6 +216,32 @@ fn raster_catalogue() -> Vec<Value> {
          "inputs": [raster("input", "DEM")],
          "params": [{"name": "thresholdCells", "label": "Upstream cells to start a stream", "type": "integer", "default": 200}],
          "options": ["verticalUnits", rs]}),
+        json!({"tool": "isochrone", "group": "Routing", "title": "Drive-time areas (isochrones)", "description": "Areas reachable within travel times or distances from one origin, on the packaged road graph. Contoured on a grid: an approximation, labelled as such.",
+         "inputs": [],
+         "params": [{"name": "origin", "label": "Origin", "type": "point"}, modes(), json!({"name": "contours", "label": "Contours (minutes, or km with 'by distance')", "type": "numbers", "default": [5, 10, 15]}),
+                    json!({"name": "byDistance", "label": "By distance instead of time", "type": "boolean", "default": false})],
+         "options": []}),
+        json!({"tool": "serviceArea", "group": "Routing", "title": "Service area", "description": "Exact reachable roads within travel times or distances (edge expansion). Give a footprint buffer to get catchment polygons for population estimates.",
+         "inputs": [],
+         "params": [{"name": "origin", "label": "Origin", "type": "point"}, modes(), json!({"name": "contours", "label": "Contours (minutes, or km with 'by distance')", "type": "numbers", "default": [5, 10]}),
+                    json!({"name": "byDistance", "label": "By distance instead of time", "type": "boolean", "default": false}),
+                    num("footprintM", "Footprint buffer (empty: road lines only)", "m", Value::Null)],
+         "options": []}),
+        json!({"tool": "odMatrix", "group": "Routing", "title": "Origin–destination matrix", "description": "Travel time and distance from every origin to every destination (exact, up to 250 × 250 per job, in input order; unreachable cells are marked).",
+         "inputs": [input("origins", "Origins", "any"), input("destinations", "Destinations", "any")],
+         "params": [modes(), objectives(), json!({"name": "labelField", "label": "Name field (optional)", "type": "field", "of": "origins", "optional": true})],
+         "options": []}),
+        json!({"tool": "population", "group": "Population", "title": "Population in areas", "description": "Estimated residents inside each polygon (WorldPop; cells on an edge count with the share of their area inside). Works on buffers and service-area footprints.",
+         "inputs": [input("zones", "Areas", "polygon")],
+         "params": [json!({"name": "year", "label": "Year (empty: the product's default)", "type": "integer", "default": null}),
+                    json!({"name": "fields", "label": "Fields (comma-separated: total, female, male, age_0_14, age_15_64, age_65_plus)", "type": "bands", "default": "total"})],
+         "options": []}),
+        json!({"tool": "populationMap", "group": "Population", "title": "Population map", "description": "WorldPop people per cell or per km² for a year and field, as a raster layer.",
+         "inputs": [],
+         "params": [json!({"name": "year", "label": "Year (empty: the product's default)", "type": "integer", "default": null}),
+                    select("field", "Field", &[("total", "Total population"), ("female", "Female"), ("male", "Male"), ("age_0_14", "Age 0–14"), ("age_15_64", "Age 15–64"), ("age_65_plus", "Age 65 and over")], Some("total")),
+                    select("style", "Style", &[("count", "People per cell"), ("density", "People per km²")], Some("count"))],
+         "options": []}),
         json!({"tool": "mosaic", "group": "Raster", "title": "Mosaic", "description": "Join rasters on one grid; overlaps use the chosen rule.",
          "inputs": [rasters("inputs", "Rasters", 2)],
          "params": [select("method", "Where rasters overlap", &[("first", "First raster wins"), ("last", "Last raster wins"), ("min", "Minimum"), ("max", "Maximum"), ("mean", "Mean")], Some("first"))],

@@ -1,6 +1,13 @@
 """Build Valhalla graph tiles on Linux (pinned container) from pinned OSM fixtures.
 
-    pixi run python pipelines/public-data/build_graphs.py
+    pixi run python pipelines/public-data/build_graphs.py            # Phase 0 oracle graphs
+    pixi run python pipelines/public-data/build_graphs.py --region   # the data set's region graph
+
+`--region` cuts the pinned regional extract to the data set bounds plus the routing boundary
+buffer (dataset.pin.json `routing.bufferM`) exactly as build_dataset.py does, and builds
+.build/graphs/region-<id>/ with `graph-input.json` recording the OSM data digest of that cut.
+build_dataset.py reuses this graph when the digests match (Windows CI runners cannot run the
+Linux container) and otherwise runs the container itself.
 
 For each input (synthetic oracle network, Delft extract) this runs the pinned
 ghcr.io/valhalla/valhalla image to produce a tile directory and a single-file tile
@@ -53,7 +60,7 @@ def build(name: str, src: Path) -> dict:
     extract = work / "tiles.tar"
     return {
         "name": name,
-        "input": str(src.relative_to(ROOT)),
+        "input": str(src.relative_to(ROOT)) if src.is_relative_to(ROOT) else src.name,
         "input_sha256": sha256_file(src),
         "builder_image": PIN["graph_builder_image"],
         "builder_version": version,
@@ -66,7 +73,50 @@ def build(name: str, src: Path) -> dict:
     }
 
 
+def routing_bbox(pin: dict) -> list[float]:
+    """Data set bounds grown by the routing boundary buffer (metres → degrees at the centre)."""
+    import math
+
+    w, s_, e, n = pin["bbox"]
+    buf = float(pin.get("routing", {}).get("bufferM", 0))
+    lat = math.radians((s_ + n) / 2)
+    dlat = buf / 110_574.0
+    dlon = buf / (111_320.0 * math.cos(lat))
+    return [round(w - dlon, 6), round(s_ - dlat, 6), round(e + dlon, 6), round(n + dlat, 6)]
+
+
+def region_clip(pin: dict, src: Path, out: Path) -> Path:
+    """The buffered regional cut used for the routing graph (complete ways, no relations needed
+    beyond turn restrictions, which osmium keeps with -s complete_ways)."""
+    w, s_, e, n = routing_bbox(pin)
+    subprocess.run(["osmium", "extract", "--overwrite", "-s", "complete_ways", "-b", f"{w},{s_},{e},{n}",
+                    "-o", str(out), str(src)], check=True)
+    return out
+
+
+def build_region(pin: dict, src: Path) -> dict:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from build_dataset import osm_data_sha256  # noqa: E402
+
+    tmp = OUT / f"region-{pin['id']}-input"
+    tmp.mkdir(parents=True, exist_ok=True)
+    clip = region_clip(pin, src, tmp / f"{pin['id']}-routing.osm.pbf")
+    result = build(f"region-{pin['id']}", clip)
+    result["osm_data_sha256"] = osm_data_sha256(clip)
+    result["routing_bbox"] = routing_bbox(pin)
+    write_json(OUT / f"region-{pin['id']}" / "graph-input.json", result)
+    shutil.rmtree(tmp, ignore_errors=True)
+    return result
+
+
 def main() -> None:
+    if "--region" in sys.argv:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from build_dataset import DOWNLOADS, PIN as DPIN, fetch  # noqa: E402
+
+        src = fetch(DPIN["osm"]["url"], DOWNLOADS / DPIN["osm"]["file"])
+        print(json.dumps(build_region(DPIN, src), indent=1))
+        return
     results = [build(n, p) for n, p in INPUTS.items()]
     write_json(OUT / "graphs-manifest.json", {"graphs": results})
     write_json(ROOT / "docs" / "evidence" / "phase0" / "graph-build.json", {"graphs": results})

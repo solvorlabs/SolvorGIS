@@ -280,6 +280,10 @@ export interface PackageRequest {
   project: unknown;
   userLayers: string[];
   includeImagery: boolean;
+  /** Phase 6 whole-region products (default: included). */
+  includeSearch?: boolean;
+  includeRouting?: boolean;
+  includePopulation?: boolean;
 }
 
 export interface EstimateEntry {
@@ -428,6 +432,174 @@ export interface UserDataApi {
   jobs?: JobsApi;
   /** Phase 4: imagery, pixel values, time, weather, georeferencing. */
   eo?: EoApi;
+  /** Phase 6: place search, coordinates and routing. */
+  location?: LocationApi;
+}
+
+// ------------------------------------------------------------------ Phase 6: search, routing, population
+
+export type TravelMode = "car" | "walk" | "bike";
+export type Objective = "fastest" | "shortest";
+
+export interface LocationInfo {
+  datasetId: string;
+  datasetVersion: string;
+  region: string;
+  search: { region: string; bbox: [number, number, number, number]; osmRevision: string; osmTimestamp: string } | null;
+  routing: {
+    region: string;
+    bbox: [number, number, number, number];
+    bufferM: number;
+    osmRevision: string;
+    osmTimestamp: string;
+    valhalla: string;
+    modes: TravelMode[];
+    objectives: Objective[];
+    timeModel: string;
+    limits: { stops: number; optimizeStops: number; exactOptimizeFree: number; matrixSide: number; matrixChunk: number };
+  } | null;
+  population: {
+    logicalId: string;
+    product: string;
+    units: string;
+    licence: string;
+    attribution: string;
+    resolution: string;
+    defaultYear: number;
+    years: Array<{ year: number; fields: Array<{ id: string; label: string }> }>;
+  } | null;
+  missing: Array<{ product: string; reason: string }>;
+}
+
+export interface SearchHit {
+  id: number;
+  kind: "place" | "poi" | "address" | "street" | "admin";
+  class: string;
+  category: string;
+  name: string;
+  label: string;
+  context: string;
+  matched: string;
+  matchQuality: number;
+  score: number;
+  partial?: string;
+  aliases: Array<{ key: string; value: string }>;
+  street?: string;
+  housenumber?: string;
+  postcode?: string;
+  city?: string;
+  lon: number;
+  lat: number;
+  bbox: [number, number, number, number];
+  distanceM?: number;
+  feature?: { layer: string; id: number };
+  provenance: { source: string; licence: string; osmType: string; osmId: number; url: string; revision: string; timestamp: string; datasetVersion: string };
+}
+
+export interface SearchResult {
+  query: string;
+  parsed: { words: string[]; housenumber?: string; postcode?: string; category?: string };
+  hits: SearchHit[];
+  coverage: { region: string; bbox: [number, number, number, number]; inside?: boolean };
+  message?: string;
+}
+
+export interface ReverseResult {
+  lon: number;
+  lat: number;
+  coverage: { region: string; bbox: [number, number, number, number]; inside?: boolean };
+  admin: Array<{ id: number; name: string; level: number; category: string; bbox: [number, number, number, number]; feature?: { layer: string; id: number } }>;
+  nearest: Array<SearchHit & { distance: number; units: string }>;
+  rankedBy: string;
+  radiusM: number;
+  category?: string;
+  message?: string;
+}
+
+export interface CoordCandidate {
+  lon: number;
+  lat: number;
+  format: string;
+  interpretation: string;
+  conversion?: string;
+  shiftM?: number;
+  display: { decimal: string; dms: string; utm: string };
+}
+
+export interface CoordParse {
+  input: string;
+  candidates: CoordCandidate[];
+  ambiguous: boolean;
+  note?: string;
+}
+
+export interface RouteStop {
+  lon: number;
+  lat: number;
+  name?: string;
+}
+
+export interface RouteLeg {
+  from: number;
+  to: number;
+  reachable: boolean;
+  distanceM?: number;
+  timeS?: number;
+  minutes?: number;
+  shape: Array<[number, number]>;
+  reason?: string;
+}
+
+export interface RouteResult {
+  mode: TravelMode;
+  objective: Objective;
+  costing: string;
+  timeModel: string;
+  legs: RouteLeg[];
+  reachable: boolean;
+  distanceM: number;
+  timeS: number;
+  minutes: number;
+  unreachableLegs: number;
+  data: { source: string; osmRevision: string; osmTimestamp: string; graphVersion: string; valhalla: string; region: string };
+  warnings: string[];
+}
+
+export interface OptimizeResult {
+  order: number[];
+  method: "exact" | "heuristic";
+  methodNote: string;
+  metric: "seconds" | "metres";
+  costBefore: number;
+  costAfter: number;
+  improved: boolean;
+  route: RouteResult;
+}
+
+export interface LocationApi {
+  info(projectId: string): Promise<LocationInfo>;
+  search(projectId: string, q: { q: string; near?: [number, number]; limit?: number; kinds?: string[]; radiusM?: number }): Promise<SearchResult>;
+  reverse(
+    projectId: string,
+    q: { lon: number; lat: number; kinds?: string[]; category?: string; radiusM?: number; limit?: number; units?: "m" | "km" | "mi"; by?: "route"; mode?: TravelMode; objective?: Objective },
+  ): Promise<ReverseResult>;
+  coordinates(text: string, datum?: "wgs84" | "etrs89" | "ed50"): Promise<CoordParse | null>;
+  route(projectId: string, req: { stops: RouteStop[]; mode: TravelMode; objective: Objective }): Promise<RouteResult>;
+  optimize(projectId: string, req: { stops: RouteStop[]; mode: TravelMode; objective: Objective; keepFirst: boolean; keepLast: boolean }): Promise<OptimizeResult>;
+}
+
+/** "12 min" / "1 h 05 min". */
+export function formatMinutes(min: number): string {
+  if (!Number.isFinite(min)) return "—";
+  if (min < 60) return `${min < 10 ? min.toFixed(1) : Math.round(min)} min`;
+  const h = Math.floor(min / 60);
+  return `${h} h ${String(Math.round(min - h * 60)).padStart(2, "0")} min`;
+}
+
+/** "850 m" / "12.4 km". */
+export function formatDistance(m: number): string {
+  if (!Number.isFinite(m)) return "—";
+  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10_000 ? 2 : 1)} km`;
 }
 
 // ------------------------------------------------------------------ Phase 4: imagery, time, weather

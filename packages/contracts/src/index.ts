@@ -26,7 +26,7 @@ export type { LayerSource, ServiceSource, TimeSlider } from "../generated/projec
 export type { DatasetRevision } from "../generated/dataset-revision";
 export type { SolvorError } from "../generated/error";
 export type { FixtureManifest } from "../generated/fixture-manifest";
-export type { DataSetCatalog, CatalogDataset, TileSource, Basemap } from "../generated/catalog";
+export type { DataSetCatalog, CatalogDataset, TileSource, Basemap, Products, ProductCoverage } from "../generated/catalog";
 export type { FeatureQuery } from "../generated/feature-query";
 export type { PublicMap } from "../generated/publication";
 

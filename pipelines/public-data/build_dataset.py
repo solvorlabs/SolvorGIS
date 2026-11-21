@@ -11,9 +11,23 @@ Output: .build/datasets/<id>/<version>/ with
   elevation/dem.tif           Copernicus DEM COG for elevation samples
   glyphs/<font>/<range>.pbf   SDF glyphs (Noto Sans, OFL)
   sprites/solvor[@2x].png/json
+  search/search-<region>.sqlite   place-search index (FTS5 + R-tree), Phase 6
+  routing/graph-<region>.tar      Valhalla tile extract (region + boundary buffer), Phase 6
+  routing/valhalla.json           Valhalla configuration template for the routing worker
+  population/worldpop_<year>_<field>.tif  WorldPop clips (people per 100 m cell), Phase 6
   catalog.json                catalog with digests, Ed25519-signed
 Feature IDs encode OSM type: node id*10+1, way id*10+2, relation id*10+3.
 The pinned upstream inputs live in pipelines/public-data/dataset.pin.json.
+
+Phase 6 makes this a versioned OSM preprocessing job with three independently downloadable
+products (catalog `products`): map tiles, the search index and the routing graph. The extract's
+replication timestamp is validated against the pin, the routing graph covers the region plus a
+documented boundary buffer, and each product's manifest (OSM revision, schema or builder
+version, digest) is checked before the data set is signed and promoted.
+
+    --routing-graph DIR   reuse a graph built by build_graphs.py --region (CI: Windows runners
+                          cannot run the Linux container); used only when its OSM data digest
+                          matches this build's routing cut.
 """
 
 from __future__ import annotations
@@ -95,6 +109,180 @@ def osm_data_sha256(path: Path) -> str:
         while chunk := f.read(1 << 20):
             h.update(chunk)
     return h.hexdigest()
+
+
+def osm_timestamps(pbf: Path) -> dict:
+    """Header replication timestamp and newest object timestamp of an OSM PBF (osmium)."""
+    out = subprocess.run(["osmium", "fileinfo", "-e", "-j", str(pbf)], check=True, capture_output=True,
+                         text=True).stdout
+    info = json.loads(out)
+    opts = info.get("header", {}).get("option", {})
+    return {"replication": opts.get("osmosis_replication_timestamp") or opts.get("timestamp"),
+            "newest": info.get("data", {}).get("timestamp", {}).get("last"),
+            "oldest": info.get("data", {}).get("timestamp", {}).get("first")}
+
+
+def validate_timestamp(ts: dict, pinned_date: str) -> str:
+    """The extract must be the pinned snapshot: replication date within a day of the pin, and no
+    object newer than the replication time. Returns the snapshot timestamp (ISO, UTC)."""
+    snap = ts.get("replication") or ts.get("newest")
+    if not snap:
+        raise SystemExit("OSM extract has no timestamp: refusing an undated snapshot")
+    day = dt.date.fromisoformat(snap[:10])
+    pin = dt.date.fromisoformat(pinned_date[:10])
+    if abs((day - pin).days) > 1:
+        raise SystemExit(f"OSM extract timestamp {snap} does not match the pinned snapshot date {pinned_date}")
+    if ts.get("replication") and ts.get("newest") and ts["newest"] > ts["replication"]:
+        raise SystemExit(f"OSM extract has objects ({ts['newest']}) newer than its replication time "
+                         f"{ts['replication']}")
+    return snap
+
+
+def location_index_exe() -> Path:
+    name = "solvor-location-index.exe" if sys.platform == "win32" else "solvor-location-index"
+    exe = ROOT / "target" / "release" / name
+    if not exe.exists():
+        subprocess.run(["cargo", "build", "--release", "-p", "solvor-workspace-data", "--bin",
+                        "solvor-location-index"], check=True, cwd=ROOT)
+    return exe
+
+
+def build_search(clip: Path, out: Path, snapshot: str, source_sha: str) -> dict:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    w, s_, e, n = PIN["bbox"]
+    res = subprocess.run([str(location_index_exe()), "build", "--pbf", str(clip), "--out", str(out),
+                          "--region", PIN["title"], "--bbox", f"{w},{s_},{e},{n}",
+                          "--revision", PIN["osm"]["revisionId"], "--timestamp", snapshot, "--sha256", source_sha],
+                         check=True, capture_output=True, text=True, encoding="utf-8")
+    return json.loads(res.stdout.strip().splitlines()[-1])
+
+
+def build_routing(rclip: Path, out_dir: Path, prebuilt: Path | None) -> dict:
+    """Valhalla tile extract for the buffered cut: a matching prebuilt graph, else the pinned
+    Linux container (Docker)."""
+    import tarfile
+
+    sys.path.insert(0, str(HERE))
+    import build_graphs  # noqa: E402
+
+    digest = osm_data_sha256(rclip)
+    src_dir = None
+    info: dict = {}
+    if prebuilt and (prebuilt / "graph-input.json").exists():
+        meta = json.loads((prebuilt / "graph-input.json").read_text(encoding="utf-8"))
+        if meta.get("osm_data_sha256") == digest:
+            src_dir, info = prebuilt, meta
+            print(f"  reusing prebuilt graph {prebuilt} (OSM data {digest[:12]})", flush=True)
+        else:
+            print(f"  prebuilt graph does not match this cut ({str(meta.get('osm_data_sha256', ''))[:12]} != "
+                  f"{digest[:12]}); rebuilding", flush=True)
+    if src_dir is None:
+        info = build_graphs.build(f"region-{PIN['id']}", rclip)
+        info["osm_data_sha256"] = digest
+        src_dir = build_graphs.OUT / f"region-{PIN['id']}"
+        write_json(src_dir / "graph-input.json", info)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tar = out_dir / f"graph-{PIN['id'].removeprefix('solvor-')}.tar"
+    shutil.copy2(src_dir / "tiles.tar", tar)
+    cfg = json.loads((src_dir / "valhalla.json").read_text(encoding="utf-8"))
+    # Paths are set by the routing worker host at run time; keep the template path-free.
+    for k in ("tile_dir", "tile_extract", "admin", "timezone", "traffic_extract"):
+        cfg.get("mjolnir", {}).pop(k, None)
+    (out_dir / "valhalla.json").write_text(json.dumps(cfg, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    with tarfile.open(tar) as t:
+        tiles = [m for m in t.getmembers() if m.name.endswith(".gph")]
+    return {"tiles": len(tiles), "builder": info.get("builder_image"), "builderVersion": info.get("builder_version"),
+            "osmDataSha256": digest, "sha256": sha256_file(tar), "bytes": tar.stat().st_size}
+
+
+def worldpop(out_dir: Path, bbox: list[float]) -> dict:
+    """Clip every pinned WorldPop field to `bbox` (whole cells, native 3 arc-second grid).
+    Fields summed from several upstream files are summed per cell; `minus` subtracts other
+    fields (age 15-64 = female + male - 0-14 - 65+, all from the same age-sex product)."""
+    wp = PIN["worldpop"]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    pinned = wp.setdefault("sha256", {})
+    changed = False
+    w, s_, e, n = bbox
+    years = []
+    cache: dict = {}
+    for year, fields in sorted(wp["years"].items(), key=lambda kv: -int(kv[0])):
+        flist = []
+        for fid, spec in fields.items():
+            arr = None
+            ref = None
+            for url in spec["sum"]:
+                local = fetch(url, DOWNLOADS / "worldpop" / url.rsplit("/", 1)[1])
+                d = sha256_file(local)
+                if pinned.get(url) and pinned[url] != d:
+                    raise SystemExit(f"WorldPop file {url} does not match its pinned digest")
+                if not pinned.get(url):
+                    pinned[url] = d
+                    changed = True
+                ds = gdal.Translate("", str(local), format="MEM", projWin=(w, n, e, s_))
+                b = ds.GetRasterBand(1)
+                a = b.ReadAsArray().astype("float64")
+                nd = b.GetNoDataValue()
+                if nd is not None:
+                    a[a == nd] = np.nan
+                arr = a if arr is None else arr + a
+                ref = ref or ds
+            for other in spec.get("minus", []):
+                arr = arr - cache[f"{year}/{other}"]
+            arr = np.where(np.isnan(arr), np.nan, np.maximum(arr, 0.0))
+            cache[f"{year}/{fid}"] = arr
+            path = out_dir / f"worldpop_{year}_{fid}.tif"
+            drv = gdal.GetDriverByName("GTiff")
+            o = drv.Create(str(path), ref.RasterXSize, ref.RasterYSize, 1, gdal.GDT_Float32,
+                           options=["COMPRESS=DEFLATE", "PREDICTOR=3", "TILED=YES"])
+            o.SetGeoTransform(ref.GetGeoTransform())
+            o.SetProjection(ref.GetProjection())
+            ob = o.GetRasterBand(1)
+            ob.SetNoDataValue(-99999.0)
+            ob.WriteArray(np.where(np.isnan(arr), -99999.0, arr).astype("float32"))
+            ob.SetUnitType("people")
+            ob.SetDescription(f"{spec['label']} {year} (people per cell)")
+            o.SetMetadataItem("SOLVOR_SOURCE", ";".join(u.rsplit("/", 1)[1] for u in spec["sum"]))
+            o.FlushCache()
+            o = None
+            source = " + ".join(u.rsplit("/", 1)[1] for u in spec["sum"])
+            source += "".join(f" - {m}" for m in spec.get("minus", []))
+            flist.append({"id": fid, "label": spec["label"], "path": f"population/{path.name}", "source": source,
+                          "total": round(float(np.nansum(arr)), 3)})
+        years.append({"year": int(year), "fields": flist})
+    if changed:
+        pin = json.loads((HERE / "dataset.pin.json").read_text(encoding="utf-8"))
+        pin["worldpop"]["sha256"] = pinned
+        (HERE / "dataset.pin.json").write_text(json.dumps(pin, indent=2) + "\n", encoding="utf-8")
+    return {"years": years, "bbox": bbox}
+
+
+def verify_products(stage: Path, products: dict) -> None:
+    """Promotion check: every product's manifest must match what is on disk."""
+    import sqlite3
+    import tarfile
+
+    s_ = products["search"]
+    con = sqlite3.connect(stage / s_["path"])
+    meta = dict(con.execute("SELECT key, value FROM meta").fetchall())
+    con.close()
+    if meta.get("osm_revision") != s_["osmRevision"] or int(meta.get("schema_version", 0)) != s_["schemaVersion"]:
+        raise SystemExit(f"search index manifest mismatch: {meta}")
+    if meta.get("osm_timestamp") != s_["osmTimestamp"]:
+        raise SystemExit("search index was built from another OSM snapshot")
+    r = products["routing"]
+    tar = stage / r["path"]
+    if sha256_file(tar) != r["sha256"]:
+        raise SystemExit("routing graph digest does not match its manifest")
+    with tarfile.open(tar) as t:
+        if not any(m.name.endswith(".gph") for m in t.getmembers()):
+            raise SystemExit("routing graph has no tiles")
+    pinned_tag = json.loads((ROOT / "workers" / "routing" / "valhalla.pin.json").read_text())["tag"]
+    if pinned_tag not in (r.get("builder") or "") and pinned_tag not in (r.get("builderVersion") or ""):
+        raise SystemExit(f"routing graph was not built with the pinned Valhalla {pinned_tag}: {r.get('builder')}")
+    for f in products["tiles"]["files"]:
+        if not (stage / f).exists():
+            raise SystemExit(f"tiles product file {f} is missing")
 
 
 def fetch(url: str, dest: Path) -> Path:
@@ -442,7 +630,12 @@ def sign(catalog: dict) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--keep-work", action="store_true")
+    ap.add_argument("--routing-graph", type=Path, default=None,
+                    help="prebuilt region graph directory (build_graphs.py --region)")
     args = ap.parse_args()
+    if args.routing_graph is None:
+        default = ROOT / ".build" / "graphs" / f"region-{PIN['id']}"
+        args.routing_graph = default if default.exists() else None
     region = "delft"
     work = BUILD_ROOT / "dataset-work" / PIN["id"]
     stage = work / "stage"
@@ -463,6 +656,8 @@ def main() -> None:
         pin["osm"]["sha256"] = pinned or digest
         pin["osm"]["dataSha256"] = data_digest
         (HERE / "dataset.pin.json").write_text(json.dumps(pin, indent=2) + "\n", encoding="utf-8")
+    snapshot = validate_timestamp(osm_timestamps(src), PIN["osm"]["timestamp"])
+    print(f"  OSM snapshot {snapshot}", flush=True)
     clip = work / f"{region}.osm.pbf"
     w, s, e, n = PIN["bbox"]
     # types=multipolygon,boundary: complete administrative boundary relations, not only multipolygons.
@@ -482,6 +677,21 @@ def main() -> None:
     print("[glyphs, sprites]", flush=True)
     glyphs(stage / "glyphs")
     sprites(stage / "sprites")
+    print("[search index]", flush=True)
+    search_rel = f"search/search-{region}.sqlite"
+    search_stats = build_search(clip, stage / search_rel, snapshot, data_digest)
+    print("  ", search_stats, flush=True)
+    print("[routing graph]", flush=True)
+    sys.path.insert(0, str(HERE))
+    import build_graphs  # noqa: E402
+
+    rbbox = build_graphs.routing_bbox(PIN)
+    rclip = work / f"{region}-routing.osm.pbf"
+    build_graphs.region_clip(PIN, src, rclip)
+    graph = build_routing(rclip, stage / "routing", args.routing_graph)
+    print("  ", graph, flush=True)
+    print("[population]", flush=True)
+    pop = worldpop(stage / "population", rbbox)
 
     files = sorted(p for p in stage.rglob("*") if p.is_file())
     entries = [{"path": p.relative_to(stage).as_posix(), "bytes": p.stat().st_size, "sha256": sha256_file(p)}
@@ -491,6 +701,25 @@ def main() -> None:
     version = f"{today:%Y.%m.%d}-{content}"
     size = {e["path"]: e["bytes"] for e in entries}
     osm_bytes = size[f"osm-{region}.pmtiles"] + size[f"features/osm-{region}.gpkg"]
+    sha = {e["path"]: e["sha256"] for e in entries}
+    graph_rel = f"routing/graph-{region}.tar"
+    osm_cov = {"region": PIN["title"], "bbox": PIN["bbox"], "bufferM": 0}
+    products = {
+        "tiles": {"kind": "tiles", "version": version, "osmRevision": PIN["osm"]["revisionId"],
+                  "osmTimestamp": snapshot, "files": [f"osm-{region}.pmtiles", f"features/osm-{region}.gpkg"],
+                  "bytes": osm_bytes, "licence": "ODbL-1.0", "attribution": OSM_ATTR, "coverage": osm_cov},
+        "search": {"kind": "search", "path": search_rel, "version": version,
+                   "schemaVersion": search_stats["schemaVersion"], "osmRevision": PIN["osm"]["revisionId"],
+                   "osmTimestamp": snapshot, "bytes": size[search_rel], "sha256": sha[search_rel],
+                   "entries": search_stats["total"], "licence": "ODbL-1.0", "attribution": OSM_ATTR,
+                   "coverage": osm_cov},
+        "routing": {"kind": "routing", "path": graph_rel, "config": "routing/valhalla.json", "version": version,
+                    "osmRevision": PIN["osm"]["revisionId"], "osmTimestamp": snapshot, "bytes": size[graph_rel],
+                    "sha256": sha[graph_rel], "builder": graph["builder"],
+                    "builderVersion": graph.get("builderVersion") or "", "tiles": graph["tiles"],
+                    "costings": PIN["routing"]["costings"], "licence": "ODbL-1.0", "attribution": OSM_ATTR,
+                    "coverage": {"region": PIN["title"], "bbox": rbbox, "bufferM": PIN["routing"]["bufferM"]}},
+    }
 
     def vec(logical, layer, title, gtype, desc, attrs, title_attr, style):
         count, bounds = layer_info(gpkg, layer)
@@ -547,6 +776,21 @@ def main() -> None:
          "licence": "Copernicus DEM licence", "attribution": DEM_ATTR, "bounds": PIN["bbox"], "timestamp": "2021",
          "resolution": "1 arc-second (≈30 m)", "crs": "EPSG:4326", "bytes": size["elevation/dem.tif"],
          "raster": {"path": "elevation/dem.tif", "units": "m", "verticalDatum": "EGM2008"}},
+        {"logicalId": "worldpop.population", "revisionId": PIN["worldpop"]["revisionId"],
+         "title": "Population (WorldPop)", "provider": "WorldPop, University of Southampton", "kind": "population",
+         "description": "Modelled residents per 100 m cell for "
+                        + ", ".join(str(y["year"]) for y in pop["years"])
+                        + "; total, female, male and age groups where the product has them.",
+         "licence": PIN["worldpop"]["licence"], "attribution": PIN["worldpop"]["attribution"], "bounds": rbbox,
+         "timestamp": str(PIN["worldpop"]["defaultYear"]), "resolution": "3 arc-seconds (about 100 m)",
+         "crs": "EPSG:4326",
+         "bytes": sum(size[f["path"]] for y in pop["years"] for f in y["fields"]),
+         "raster": {"path": next(f["path"] for y in pop["years"] if y["year"] == PIN["worldpop"]["defaultYear"]
+                                 for f in y["fields"] if f["id"] == "total"), "units": "people per cell"},
+         "population": {"product": PIN["worldpop"]["product"], "units": "people",
+                        "defaultYear": PIN["worldpop"]["defaultYear"],
+                        "years": [{"year": y["year"], "fields": [{k: f[k] for k in ("id", "label", "path", "source")}
+                                                                    for f in y["fields"]]} for y in pop["years"]]}},
     ]
     catalog = {
         "schemaVersion": 1, "id": PIN["id"], "version": version,
@@ -570,12 +814,14 @@ def main() -> None:
             {"id": "terrain", "title": "Terrain", "description": "Copernicus DEM hillshade with water and roads"},
         ],
         "datasets": datasets,
+        "products": products,
         "files": entries,
     }
     sys.path.insert(0, str(ROOT / "rust"))
     errors = validate_catalog(catalog)
     if errors:
         raise SystemExit("catalog invalid: " + "; ".join(errors))
+    verify_products(stage, products)
     sign(catalog)
     out = ROOT / ".build" / "datasets" / PIN["id"] / version
     if out.exists():
@@ -586,6 +832,9 @@ def main() -> None:
     (out.parent / "current").write_text(version + "\n", encoding="utf-8")
     report = {"version": version, "counts": counts, "imagery": img, "dem": dem,
               "total_bytes": sum(e["bytes"] for e in entries), "files": len(entries)}
+    report6 = {"version": version, "osmSnapshot": snapshot, "products": products, "search": search_stats,
+               "routing": graph, "population": pop}
+    write_json(ROOT / "docs" / "evidence" / "phase6" / "dataset-build.json", report6)
     write_json(ROOT / "docs" / "evidence" / "phase1" / "dataset-build.json", report)
     if not args.keep_work:
         shutil.rmtree(work / "stage", ignore_errors=True)

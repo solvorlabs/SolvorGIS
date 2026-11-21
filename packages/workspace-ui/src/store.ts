@@ -12,7 +12,7 @@ import type { DatasetRecord, PackageProgress, JobRecord, PixelValues } from "./d
 import type { UserLayerInfo } from "./style";
 import { ConflictError, type Transport } from "./transport";
 
-export type Panel = "browse" | "layers" | "inspect" | "analyze" | "share" | "bookmarks" | "add-data" | "offline" | "details" | "imagery" | "georef" | "terrain";
+export type Panel = "browse" | "layers" | "inspect" | "analyze" | "share" | "bookmarks" | "add-data" | "offline" | "details" | "imagery" | "georef" | "terrain" | "directions" | "population";
 export type Mode =
   | "inspect"
   | "select-box"
@@ -141,6 +141,22 @@ export interface WorkspaceState {
   pick: ((p: LngLat) => void) | null;
   /** Phase 5: the 3D scene (transient; GPU resources are dropped when it is switched off). */
   view3d: View3d;
+  /** Phase 6: route, stops and the last chosen place drawn on the map (transient). */
+  overlay: RouteOverlay;
+  /** Phase 6: stops of the Directions panel (search results and map clicks add to it). */
+  routeStops: Array<PlaceRef | null>;
+}
+
+export interface PlaceRef {
+  lon: number;
+  lat: number;
+  label: string;
+}
+
+export interface RouteOverlay {
+  stops: PlaceRef[];
+  legs: Array<{ shape: Array<[number, number]>; reachable: boolean }>;
+  place: PlaceRef | null;
 }
 
 export interface View3d {
@@ -206,6 +222,8 @@ export function createWorkspace(init: {
     rasterValues: null,
     pick: null,
     view3d: { enabled: false, source: null, exaggeration: 1.5, buildings: true },
+    overlay: { stops: [], legs: [], place: null },
+    routeStops: [null, null],
     update(fn) {
       const next = fn(get().doc);
       if (next === get().doc) return;

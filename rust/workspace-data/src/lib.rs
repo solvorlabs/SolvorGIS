@@ -16,6 +16,7 @@ pub mod geom;
 pub mod gpkgblob;
 pub mod import;
 pub mod jobs;
+pub mod location;
 pub mod model;
 pub mod net;
 pub mod package;

@@ -9,6 +9,8 @@
 //!   GET  /api/v1/catalog                   (no auth)
 //!   POST /api/v1/query | /api/v1/features | /api/v1/elevation   (engine; auth)
 //!   /api/v1/tools, /projects/{id}/jobs, /jobs/{id}, /chains/{id}, recipes (Phase 3, see `jobs`)
+//!   /projects/{id}/location/{info,search,reverse}, /location/coordinates,
+//!   /projects/{id}/routing/{route,optimize}            (Phase 6, see `location`)
 //!   GET  /data/{path}                      (public data set files, HTTP Range)
 //!   GET  /*                                (web app, SPA fallback)
 //! Every mutating /api request must carry `X-Solvor-Request: 1` (CSRF guard; no CORS is
@@ -21,6 +23,7 @@ pub mod engine_routes;
 pub mod eo;
 pub mod error;
 pub mod jobs;
+pub mod location;
 pub mod projects;
 pub mod publish;
 pub mod userdata;
@@ -49,6 +52,8 @@ pub struct AppState {
     pub db: sqlx::PgPool,
     pub dataset: Arc<DataSet>,
     pub jobs: jobs::Jobs,
+    /// Phase 6: search index, routing worker and population product of the data set.
+    pub location: solvor_workspace_data::location::ServiceCache,
 }
 
 impl AppState {
@@ -56,7 +61,7 @@ impl AppState {
     /// Must be called inside a Tokio runtime.
     pub fn new(config: Config, db: sqlx::PgPool, dataset: Arc<DataSet>) -> anyhow::Result<Shared> {
         let jobs = jobs::Jobs::start(&config, &db, &dataset)?;
-        Ok(Arc::new(AppState { config, db, dataset, jobs }))
+        Ok(Arc::new(AppState { config, db, dataset, jobs, location: Default::default() }))
     }
 }
 
@@ -166,6 +171,13 @@ pub fn router(state: Shared) -> Router {
         .route("/projects/{pid}/elevation/sources", get(eo::terrain_sources))
         .route("/projects/{pid}/elevation/profile", post(eo::terrain_profile))
         .route("/projects/{pid}/elevation/terrain/{source}/{z}/{x}/{y}", get(eo::terrain_tile))
+        // Phase 6: search, coordinates and routing.
+        .route("/projects/{pid}/location/info", get(location::info))
+        .route("/projects/{pid}/location/search", get(location::search))
+        .route("/projects/{pid}/location/reverse", get(location::reverse))
+        .route("/location/coordinates", post(location::coordinates))
+        .route("/projects/{pid}/routing/route", post(location::route))
+        .route("/projects/{pid}/routing/optimize", post(location::optimize))
         .layer(RequestBodyLimitLayer::new(2 * 1024 * 1024))
         .fallback(|| async { error::ApiError::new(StatusCode::NOT_FOUND, "not_found", "no such API route") });
 

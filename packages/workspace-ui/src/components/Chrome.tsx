@@ -13,13 +13,14 @@ const NAV: Array<{ id: Panel; label: string; key: string }> = [
   { id: "offline", label: "Offline", key: "7" },
   { id: "imagery", label: "Imagery", key: "8" },
   { id: "terrain", label: "Terrain", key: "9" },
+  { id: "directions", label: "Directions", key: "0" },
 ];
 
 const SAVE_TEXT = { saved: "Saved", dirty: "Unsaved changes", saving: "Saving…", error: "Save failed", conflict: "Conflict" } as const;
 
 interface Command {
   id: string;
-  category: "Locations" | "Actions" | "Tools" | "Layers" | "Bookmarks" | "Basemaps";
+  category: "Places" | "Coordinates" | "Locations" | "Actions" | "Tools" | "Layers" | "Bookmarks" | "Basemaps";
   label: string;
   hint?: string;
   run: () => void;
@@ -38,6 +39,7 @@ export function useCommands(ws: Workspace, query: string): Command[] {
     }
     for (const n of NAV) out.push({ id: `panel-${n.id}`, category: "Actions", label: `Open ${n.label}`, hint: `Alt+${n.key}`, run: () => ws.setState({ panel: n.id === "layers" ? null : n.id, layersOpen: n.id === "layers" ? true : ws.getState().layersOpen }) });
     out.push({ id: "panel-bookmarks", category: "Actions", label: "Open Bookmarks", run: () => ws.setState({ panel: "bookmarks" }) });
+    out.push({ id: "panel-population", category: "Actions", label: "Open Population", run: () => ws.setState({ panel: "population" }) });
     out.push({ id: "north", category: "Actions", label: "Reset map to north", run: () => mapApi?.resetNorth() });
     for (const m of Object.keys(MODE_LABEL) as Mode[]) out.push({ id: `mode-${m}`, category: "Tools", label: MODE_LABEL[m], run: () => ws.getState().setMode(m) });
     for (const b of ["street", "satellite", "terrain"] as const) out.push({ id: `bm-${b}`, category: "Basemaps", label: `${b[0]?.toUpperCase()}${b.slice(1)} basemap`, run: () => ws.getState().update((d) => ({ ...d, basemap: b })) });
@@ -50,12 +52,84 @@ export function useCommands(ws: Workspace, query: string): Command[] {
   }, [query, doc, mapApi, ws]);
 }
 
+/** Phase 6: place search and coordinate parsing on the host (debounced; stale answers dropped). */
+function usePlaces(ws: Workspace, query: string): { commands: Command[]; message: string | null } {
+  const api = useWs(ws, (s) => s.transport.data?.location);
+  const projectId = useWs(ws, (s) => s.projectId);
+  const [res, setRes] = useState<{ commands: Command[]; message: string | null }>({ commands: [], message: null });
+  const seq = useRef(0);
+  useEffect(() => {
+    const q = query.trim();
+    if (!api || q.length < 2) {
+      setRes({ commands: [], message: null });
+      return;
+    }
+    const n = ++seq.current;
+    const t = setTimeout(() => {
+      const b = ws.getState().mapApi?.bounds();
+      const near: [number, number] | undefined = b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : undefined;
+      const coords = /\d/.test(q) ? api.coordinates(q).catch(() => null) : Promise.resolve(null);
+      void Promise.all([api.search(projectId, { q, near, limit: 6 }).catch(() => null), coords]).then(([r, c]) => {
+        if (n !== seq.current) return;
+        const out: Command[] = [];
+        const mark = (lon: number, lat: number, label: string) => ws.setState({ overlay: { ...ws.getState().overlay, place: { lon, lat, label } } });
+        for (const [i, cand] of (c?.candidates ?? []).entries()) {
+          out.push({
+            id: `coord-${i}`,
+            category: "Coordinates",
+            label: `Go to ${cand.display.decimal}`,
+            hint: `${cand.interpretation}${cand.conversion ? ` · ${cand.conversion}` : ""} · ${cand.display.utm}`,
+            run: () => {
+              mark(cand.lon, cand.lat, cand.display.decimal);
+              ws.getState().mapApi?.flyTo([cand.lon, cand.lat], Math.max(15, ws.getState().zoom));
+            },
+          });
+        }
+        for (const h of r?.hits ?? []) {
+          out.push({
+            id: `place-${h.id}`,
+            category: "Places",
+            label: h.label,
+            hint: `${h.category}${h.partial ? ` · ${h.partial}` : ""}`,
+            run: () => {
+              mark(h.lon, h.lat, h.name);
+              const wide = h.bbox[2] - h.bbox[0] > 0.002 || h.bbox[3] - h.bbox[1] > 0.002;
+              if (wide && (h.kind === "admin" || h.kind === "street" || h.kind === "place")) ws.getState().mapApi?.fitBounds(h.bbox);
+              else ws.getState().mapApi?.flyTo([h.lon, h.lat], Math.max(17, ws.getState().zoom));
+              ws.getState().announce(`${h.label} (${h.category})`);
+            },
+          });
+        }
+        const top = r?.hits?.[0];
+        if (top) {
+          out.push({
+            id: "route-to-top",
+            category: "Places",
+            label: `Directions to ${top.name}`,
+            run: () => {
+              const stops = [...ws.getState().routeStops];
+              stops[stops.length - 1] = { lon: top.lon, lat: top.lat, label: top.name };
+              ws.setState({ routeStops: stops, panel: "directions" });
+            },
+          });
+        }
+        setRes({ commands: out, message: out.length === 0 ? (r?.message ?? null) : null });
+      });
+    }, 180);
+    return () => clearTimeout(t);
+  }, [api, projectId, query, ws]);
+  return res;
+}
+
 function SearchBox({ ws }: { ws: Workspace }) {
   const open = useWs(ws, (s) => s.commandOpen);
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  const commands = useCommands(ws, q);
+  const local = useCommands(ws, q);
+  const places = usePlaces(ws, q);
+  // Host coordinate parsing replaces the local one when it answered.
+  const commands = places.commands.some((c) => c.category === "Coordinates") ? [...places.commands, ...local.filter((c) => c.category !== "Locations")] : [...places.commands, ...local];
   useEffect(() => {
     if (open) input.current?.focus();
   }, [open]);
@@ -75,8 +149,8 @@ function SearchBox({ ws }: { ws: Workspace }) {
         ref={input}
         type="search"
         value={q}
-        placeholder="Search tools, layers, coordinates (Ctrl+K)"
-        aria-label="Search tools, layers and coordinates"
+        placeholder="Search places, addresses, coordinates, tools (Ctrl+K)"
+        aria-label="Search places, addresses, coordinates, tools and layers"
         aria-controls="command-results"
         aria-activedescendant={open ? `cmd-${active}` : undefined}
         onFocus={() => ws.setState({ commandOpen: true })}
@@ -100,7 +174,7 @@ function SearchBox({ ws }: { ws: Workspace }) {
         <div id="command-results" className="command-results" role="listbox">
           {Object.entries(grouped).map(([cat, cs]) => (
             <div key={cat} role="group" aria-label={cat}>
-              <div className={`command-cat ${cat === "Locations" ? "loc" : ""}`}>{cat}</div>
+              <div className={`command-cat ${cat === "Locations" || cat === "Places" || cat === "Coordinates" ? "loc" : ""}`}>{cat}</div>
               {cs.map((c) => {
                 index++;
                 const i = index;
@@ -113,7 +187,8 @@ function SearchBox({ ws }: { ws: Workspace }) {
               })}
             </div>
           ))}
-          {commands.length === 0 && <div className="command muted">No matches. Try coordinates like 52.0116, 4.3571</div>}
+          {commands.length === 0 && <div className="command muted">{places.message ?? "No matches. Try a place, an address or coordinates like 52.0116, 4.3571"}</div>}
+          {commands.length > 0 && places.message && <div className="command muted">{places.message}</div>}
         </div>
       )}
     </div>

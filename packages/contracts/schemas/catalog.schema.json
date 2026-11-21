@@ -4,126 +4,645 @@
   "title": "DataSetCatalog",
   "description": "Manifest of one immutable published public data set: tile sources, glyphs, sprites, queryable feature stores and browseable datasets. Paths are relative to the data set root.",
   "type": "object",
-  "required": ["schemaVersion", "id", "version", "createdAt", "region", "sources", "glyphs", "sprite", "basemaps", "datasets", "files"],
+  "required": [
+    "schemaVersion",
+    "id",
+    "version",
+    "createdAt",
+    "region",
+    "sources",
+    "glyphs",
+    "sprite",
+    "basemaps",
+    "datasets",
+    "files"
+  ],
   "additionalProperties": false,
   "properties": {
-    "schemaVersion": { "type": "integer", "minimum": 1, "maximum": 1 },
-    "id": { "type": "string", "minLength": 1 },
-    "version": { "type": "string", "minLength": 1 },
-    "createdAt": { "type": "string", "format": "date-time" },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
     "region": {
       "type": "object",
-      "required": ["name", "bbox", "center", "zoom"],
+      "required": [
+        "name",
+        "bbox",
+        "center",
+        "zoom"
+      ],
       "additionalProperties": false,
       "properties": {
-        "name": { "type": "string" },
-        "bbox": { "$ref": "common.schema.json#/definitions/Bbox" },
-        "center": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
-        "zoom": { "type": "number" }
+        "name": {
+          "type": "string"
+        },
+        "bbox": {
+          "$ref": "common.schema.json#/definitions/Bbox"
+        },
+        "center": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "zoom": {
+          "type": "number"
+        }
       }
     },
     "sources": {
       "type": "object",
-      "additionalProperties": { "$ref": "#/definitions/TileSource" }
+      "additionalProperties": {
+        "$ref": "#/definitions/TileSource"
+      }
     },
-    "glyphs": { "type": "string", "description": "Template, e.g. glyphs/{fontstack}/{range}.pbf" },
-    "sprite": { "type": "string", "description": "Sprite base path without extension, e.g. sprites/solvor" },
-    "basemaps": { "type": "array", "items": { "$ref": "#/definitions/Basemap" } },
-    "datasets": { "type": "array", "items": { "$ref": "#/definitions/CatalogDataset" } },
-    "files": { "type": "array", "items": { "$ref": "#/definitions/FileEntry" } },
-    "signature": { "$ref": "fixture-manifest.schema.json#/definitions/Signature" }
+    "glyphs": {
+      "type": "string",
+      "description": "Template, e.g. glyphs/{fontstack}/{range}.pbf"
+    },
+    "sprite": {
+      "type": "string",
+      "description": "Sprite base path without extension, e.g. sprites/solvor"
+    },
+    "basemaps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Basemap"
+      }
+    },
+    "datasets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/CatalogDataset"
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/FileEntry"
+      }
+    },
+    "signature": {
+      "$ref": "fixture-manifest.schema.json#/definitions/Signature"
+    },
+    "products": {
+      "$ref": "#/definitions/Products"
+    }
   },
   "definitions": {
     "TileSource": {
       "type": "object",
-      "required": ["path", "type", "minzoom", "maxzoom", "attribution"],
+      "required": [
+        "path",
+        "type",
+        "minzoom",
+        "maxzoom",
+        "attribution"
+      ],
       "additionalProperties": false,
       "properties": {
-        "path": { "type": "string" },
-        "type": { "type": "string", "enum": ["vector", "raster", "raster-dem"] },
-        "minzoom": { "type": "integer", "minimum": 0, "maximum": 24 },
-        "maxzoom": { "type": "integer", "minimum": 0, "maximum": 24 },
-        "tileSize": { "type": "integer", "enum": [256, 512] },
-        "attribution": { "type": "string" }
+        "path": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "vector",
+            "raster",
+            "raster-dem"
+          ]
+        },
+        "minzoom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "maxzoom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "tileSize": {
+          "type": "integer",
+          "enum": [
+            256,
+            512
+          ]
+        },
+        "attribution": {
+          "type": "string"
+        }
       }
     },
     "Basemap": {
       "type": "object",
-      "required": ["id", "title", "description"],
+      "required": [
+        "id",
+        "title",
+        "description"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string", "enum": ["street", "satellite", "terrain"] },
-        "title": { "type": "string" },
-        "description": { "type": "string" }
+        "id": {
+          "type": "string",
+          "enum": [
+            "street",
+            "satellite",
+            "terrain"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
       }
     },
     "AttributeInfo": {
       "type": "object",
-      "required": ["name", "type"],
+      "required": [
+        "name",
+        "type"
+      ],
       "additionalProperties": false,
       "properties": {
-        "name": { "type": "string" },
-        "type": { "type": "string", "enum": ["string", "integer", "real"] },
-        "label": { "type": "string" }
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "string",
+            "integer",
+            "real"
+          ]
+        },
+        "label": {
+          "type": "string"
+        }
       }
     },
     "CatalogDataset": {
       "type": "object",
-      "required": ["logicalId", "revisionId", "title", "provider", "kind", "description", "licence", "attribution", "bounds", "timestamp", "bytes", "crs"],
+      "required": [
+        "logicalId",
+        "revisionId",
+        "title",
+        "provider",
+        "kind",
+        "description",
+        "licence",
+        "attribution",
+        "bounds",
+        "timestamp",
+        "bytes",
+        "crs"
+      ],
       "additionalProperties": false,
       "properties": {
-        "logicalId": { "type": "string", "minLength": 1 },
-        "revisionId": { "type": "string", "minLength": 1 },
-        "title": { "type": "string" },
-        "provider": { "type": "string" },
-        "kind": { "type": "string", "enum": ["vector", "raster", "elevation"] },
-        "geometryType": { "type": "string", "enum": ["point", "line", "polygon"] },
-        "description": { "type": "string" },
-        "licence": { "type": "string" },
-        "attribution": { "type": "string" },
-        "bounds": { "$ref": "common.schema.json#/definitions/Bbox" },
-        "timestamp": { "type": "string" },
-        "resolution": { "type": "string" },
-        "crs": { "type": "string" },
-        "bytes": { "type": "integer", "minimum": 0 },
-        "featureCount": { "type": "integer", "minimum": 0 },
+        "logicalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revisionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "vector",
+            "raster",
+            "elevation",
+            "population"
+          ]
+        },
+        "geometryType": {
+          "type": "string",
+          "enum": [
+            "point",
+            "line",
+            "polygon"
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "licence": {
+          "type": "string"
+        },
+        "attribution": {
+          "type": "string"
+        },
+        "bounds": {
+          "$ref": "common.schema.json#/definitions/Bbox"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "resolution": {
+          "type": "string"
+        },
+        "crs": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "featureCount": {
+          "type": "integer",
+          "minimum": 0
+        },
         "tiles": {
           "type": "object",
-          "required": ["source"],
+          "required": [
+            "source"
+          ],
           "additionalProperties": false,
           "properties": {
-            "source": { "type": "string" },
-            "sourceLayer": { "type": "string" },
-            "minzoom": { "type": "integer" },
-            "maxzoom": { "type": "integer" }
+            "source": {
+              "type": "string"
+            },
+            "sourceLayer": {
+              "type": "string"
+            },
+            "minzoom": {
+              "type": "integer"
+            },
+            "maxzoom": {
+              "type": "integer"
+            }
           }
         },
         "features": {
           "type": "object",
           "description": "Indexed feature store for exact queries; feature IDs equal the vector tile feature IDs.",
-          "required": ["path", "layer"],
+          "required": [
+            "path",
+            "layer"
+          ],
           "additionalProperties": false,
-          "properties": { "path": { "type": "string" }, "layer": { "type": "string" } }
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "layer": {
+              "type": "string"
+            }
+          }
         },
         "raster": {
           "type": "object",
-          "required": ["path"],
+          "required": [
+            "path"
+          ],
           "additionalProperties": false,
-          "properties": { "path": { "type": "string" }, "units": { "type": "string" }, "verticalDatum": { "type": "string" } }
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "units": {
+              "type": "string"
+            },
+            "verticalDatum": {
+              "type": "string"
+            }
+          }
         },
-        "attributes": { "type": "array", "items": { "$ref": "#/definitions/AttributeInfo" } },
-        "titleAttribute": { "type": "string" },
-        "defaultStyle": { "$ref": "project.schema.json#/definitions/LayerStyle" }
+        "attributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AttributeInfo"
+          }
+        },
+        "titleAttribute": {
+          "type": "string"
+        },
+        "defaultStyle": {
+          "$ref": "project.schema.json#/definitions/LayerStyle"
+        },
+        "population": {
+          "type": "object",
+          "description": "Population product: years and the fields present in the downloaded product (Phase 6).",
+          "required": [
+            "product",
+            "units",
+            "defaultYear",
+            "years"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "product": {
+              "type": "string"
+            },
+            "units": {
+              "type": "string"
+            },
+            "defaultYear": {
+              "type": "integer"
+            },
+            "years": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "year",
+                  "fields"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "year": {
+                    "type": "integer"
+                  },
+                  "fields": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "label",
+                        "path"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9_]+$"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "FileEntry": {
       "type": "object",
-      "required": ["path", "bytes", "sha256"],
+      "required": [
+        "path",
+        "bytes",
+        "sha256"
+      ],
       "additionalProperties": false,
       "properties": {
-        "path": { "type": "string" },
-        "bytes": { "type": "integer", "minimum": 0 },
-        "sha256": { "$ref": "common.schema.json#/definitions/Sha256" }
+        "path": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "$ref": "common.schema.json#/definitions/Sha256"
+        }
+      }
+    },
+    "ProductCoverage": {
+      "type": "object",
+      "required": [
+        "region",
+        "bbox",
+        "bufferM"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "region": {
+          "type": "string"
+        },
+        "bbox": {
+          "$ref": "common.schema.json#/definitions/Bbox"
+        },
+        "bufferM": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "Products": {
+      "type": "object",
+      "description": "Independently downloadable outputs of the OSM preprocessing job (Phase 6): map tiles, the search index and the routing graph. Each records the OSM revision and snapshot time it was built from; hosts refuse a product whose manifest does not match the file.",
+      "additionalProperties": false,
+      "properties": {
+        "tiles": {
+          "type": "object",
+          "required": [
+            "kind",
+            "version",
+            "osmRevision",
+            "osmTimestamp",
+            "files",
+            "bytes",
+            "coverage"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "tiles",
+                "search",
+                "routing"
+              ]
+            },
+            "version": {
+              "type": "string"
+            },
+            "osmRevision": {
+              "type": "string"
+            },
+            "osmTimestamp": {
+              "type": "string"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "licence": {
+              "type": "string"
+            },
+            "attribution": {
+              "type": "string"
+            },
+            "coverage": {
+              "$ref": "#/definitions/ProductCoverage"
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "search": {
+          "type": "object",
+          "required": [
+            "kind",
+            "path",
+            "version",
+            "schemaVersion",
+            "osmRevision",
+            "osmTimestamp",
+            "bytes",
+            "sha256",
+            "coverage"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "tiles",
+                "search",
+                "routing"
+              ]
+            },
+            "version": {
+              "type": "string"
+            },
+            "osmRevision": {
+              "type": "string"
+            },
+            "osmTimestamp": {
+              "type": "string"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "licence": {
+              "type": "string"
+            },
+            "attribution": {
+              "type": "string"
+            },
+            "coverage": {
+              "$ref": "#/definitions/ProductCoverage"
+            },
+            "path": {
+              "type": "string"
+            },
+            "schemaVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "$ref": "common.schema.json#/definitions/Sha256"
+            },
+            "entries": {
+              "type": "integer"
+            }
+          }
+        },
+        "routing": {
+          "type": "object",
+          "required": [
+            "kind",
+            "path",
+            "config",
+            "version",
+            "osmRevision",
+            "osmTimestamp",
+            "bytes",
+            "sha256",
+            "builder",
+            "coverage"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "tiles",
+                "search",
+                "routing"
+              ]
+            },
+            "version": {
+              "type": "string"
+            },
+            "osmRevision": {
+              "type": "string"
+            },
+            "osmTimestamp": {
+              "type": "string"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "licence": {
+              "type": "string"
+            },
+            "attribution": {
+              "type": "string"
+            },
+            "coverage": {
+              "$ref": "#/definitions/ProductCoverage"
+            },
+            "path": {
+              "type": "string"
+            },
+            "config": {
+              "type": "string"
+            },
+            "sha256": {
+              "$ref": "common.schema.json#/definitions/Sha256"
+            },
+            "builder": {
+              "type": "string"
+            },
+            "builderVersion": {
+              "type": "string"
+            },
+            "tiles": {
+              "type": "integer"
+            },
+            "costings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
       }
     }
   }

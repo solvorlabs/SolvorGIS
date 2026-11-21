@@ -76,6 +76,17 @@ def config_override() -> Path:
     for p in sorted(ds.rglob("*")):
         if p.is_file():
             resources[p.as_posix()] = f"data/{ds.parent.name}/{ds.name}/{p.relative_to(ds).as_posix()}"
+    # Phase 6: the routing worker and its DLLs, in their own folder so its runtime libraries
+    # cannot shadow the app's (`routing::worker_exe` looks in <install dir>/routing/).
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from toolenv import target_triple  # noqa: E402
+
+    worker_bin = ROOT / "workers" / "routing" / "dist" / target_triple() / "bin"
+    if not worker_bin.exists():
+        raise SystemExit(f"routing worker not built ({worker_bin}): pixi run -e routing python workers/routing/build.py")
+    for p in sorted(worker_bin.iterdir()):
+        if p.is_file():
+            resources[p.as_posix()] = f"routing/{p.name}"
     cfg = {"bundle": {"resources": resources, "windows": {"signCommand": {
         "cmd": sys.executable, "args": [str(ROOT / "apps" / "desktop" / "sign_windows.py"), "%1"]}}}}
     out = BUILD_ROOT / "tauri-package-override.json"
@@ -151,6 +162,7 @@ def main() -> int:
             "gdal_dll_next_to_exe": (install_dir / "gdal.dll").exists(),
             "proj_db_bundled": (install_dir / "native" / "share" / "proj" / "proj.db").exists(),
             "dataset_bundled": (install_dir / "data" / dataset_root().parent.name / dataset_root().name / "catalog.json").exists(),
+            "routing_worker_bundled": (install_dir / "routing" / "solvor-routing-worker.exe").exists(),
             "exe_signature": signature(exe),
         }
         inputs = shell_proof.write_inputs()

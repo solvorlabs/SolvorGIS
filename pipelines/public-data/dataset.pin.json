@@ -57,5 +57,98 @@
       "1024-1279",
       "8192-8447"
     ]
+  },
+  "routing": {
+    "bufferM": 2000,
+    "costings": [
+      "auto",
+      "pedestrian",
+      "bicycle"
+    ]
+  },
+  "worldpop": {
+    "release": "R2025A",
+    "product": "WorldPop Global2 R2025A, constrained, 100 m",
+    "revisionId": "worldpop-global2-r2025a-nld",
+    "licence": "CC-BY-4.0",
+    "attribution": "WorldPop (www.worldpop.org), University of Southampton. CC BY 4.0",
+    "defaultYear": 2025,
+    "years": {
+      "2025": {
+        "total": {
+          "label": "Total population",
+          "sum": [
+            "https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_pop_2025_CN_100m_R2025A_v1.tif"
+          ]
+        },
+        "female": {
+          "label": "Female",
+          "sum": [
+            "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_T_F_2025_CN_100m_R2025A_v1.tif"
+          ]
+        },
+        "male": {
+          "label": "Male",
+          "sum": [
+            "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_T_M_2025_CN_100m_R2025A_v1.tif"
+          ]
+        },
+        "age_0_14": {
+          "label": "Age 0\u201314",
+          "sum": [
+            "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_00_2025_CN_100m_R2025A_v1.tif",
+            "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_01_2025_CN_100m_R2025A_v1.tif",
+            "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_05_2025_CN_100m_R2025A_v1.tif",
+            "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_10_2025_CN_100m_R2025A_v1.tif"
+          ]
+        },
+        "age_65_plus": {
+          "label": "Age 65 and over",
+          "sum": [
+            "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_65_2025_CN_100m_R2025A_v1.tif",
+            "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_70_2025_CN_100m_R2025A_v1.tif",
+            "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_75_2025_CN_100m_R2025A_v1.tif",
+            "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_80_2025_CN_100m_R2025A_v1.tif",
+            "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_85_2025_CN_100m_R2025A_v1.tif",
+            "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_90_2025_CN_100m_R2025A_v1.tif"
+          ]
+        },
+        "age_15_64": {
+          "label": "Age 15\u201364",
+          "sum": [
+            "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_T_F_2025_CN_100m_R2025A_v1.tif",
+            "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_T_M_2025_CN_100m_R2025A_v1.tif"
+          ],
+          "minus": [
+            "age_0_14",
+            "age_65_plus"
+          ]
+        }
+      },
+      "2020": {
+        "total": {
+          "label": "Total population",
+          "sum": [
+            "https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2020/NLD/v1/100m/constrained/nld_pop_2020_CN_100m_R2025A_v1.tif"
+          ]
+        }
+      }
+    },
+    "sha256": {
+      "https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_pop_2025_CN_100m_R2025A_v1.tif": "ed234b15b0ac1c2fff2296bc76dbd38b3caf0111b94a760bbe67586235e798c1",
+      "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_T_F_2025_CN_100m_R2025A_v1.tif": "b05622a635345c98f4f9ff9ac675fcecb2f324d6004910874c4bae5de9348507",
+      "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_T_M_2025_CN_100m_R2025A_v1.tif": "8fa807eef84fc245c9d8fd4958e41703a70b6fc3c46390f79fc51849c8b406a4",
+      "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_00_2025_CN_100m_R2025A_v1.tif": "2a774f5c9818f4bc0f9f2b8970739d32b15645b2b69325fe15075b830a155c1c",
+      "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_01_2025_CN_100m_R2025A_v1.tif": "c8817d2a0fa95fdfabe8275f150bdf729a973f7cd90edaa75b6ee56587babbfd",
+      "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_05_2025_CN_100m_R2025A_v1.tif": "295d832ef5e238495104cc116207862e7d302e29f33cf9413315cd9135541100",
+      "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_10_2025_CN_100m_R2025A_v1.tif": "7606ba8da74af2be32c50972c962c54e57b1134cd7ffeb5b873d7e5dac3d8688",
+      "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_65_2025_CN_100m_R2025A_v1.tif": "6a071fed247e0d5c2d3a9a5f8ad2e9be439af4b98ce6fb440fc95299a3c5a129",
+      "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_70_2025_CN_100m_R2025A_v1.tif": "b85de123cd13b002ba0d856cca8e2e6e7749aea136112a5efc779d2ceede9dec",
+      "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_75_2025_CN_100m_R2025A_v1.tif": "5219c492b5398693df7363532ad9fb074aa3e7288b2da550dfbbc8494beaf328",
+      "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_80_2025_CN_100m_R2025A_v1.tif": "d73b42015316af8fc33805f51c603bdcd701be9b1e1b218f84be2550a5376eea",
+      "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_85_2025_CN_100m_R2025A_v1.tif": "f8b37d914c33719ef34cd0d871aec80033d47eb57a3dbff7f86b49b08042d33e",
+      "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/NLD/v1/100m/constrained/nld_t_90_2025_CN_100m_R2025A_v1.tif": "9143eea4bc691e4e799626b59e7f1a72caf8b26f26ebb4cec3f87ceed8d6e9b8",
+      "https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2020/NLD/v1/100m/constrained/nld_pop_2020_CN_100m_R2025A_v1.tif": "6325f1486add76d61cfe944736e116f24b4b9c8a2555d83a6eb67462508bfe13"
+    }
   }
 }

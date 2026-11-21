@@ -105,6 +105,7 @@ fn polygons(dir: &Path, name: &str, epsg: u32, wkts: &[&str]) -> LayerFile {
 fn go(dir: &Path, v: Value, inputs: &[(&str, &LayerFile)]) -> Result<RunOutput, JobError> {
     let spec: AnalysisSpec = serde_json::from_value(v).unwrap();
     let job = WorkerJob {
+        resources: Default::default(),
         spec,
         inputs: inputs.iter().map(|(k, v)| (k.to_string(), (*v).clone())).collect(),
         output_dir: dir.join(format!("out-{}", ulid::Ulid::generate())),

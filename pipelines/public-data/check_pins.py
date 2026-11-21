@@ -25,6 +25,10 @@ def urls() -> list[str]:
     g = PIN["glyphs"]
     font = g["fonts"][0].replace(" ", "%20")
     out.append(f"{g['repository']}/{g['commit']}/fonts/{font}/{g['ranges'][0]}.pbf")
+    # Phase 6: WorldPop population inputs.
+    for fields in PIN.get("worldpop", {}).get("years", {}).values():
+        for spec in fields.values():
+            out.extend(u for u in spec["sum"] if u not in out)
     return out
 
 

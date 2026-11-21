@@ -1,5 +1,5 @@
 {
-  "version": "2026.11.20-978b3e36",
+  "version": "2026.11.22-6680e4c4",
   "counts": {
     "buildings": 94538,
     "roads": 26359,
@@ -24,6 +24,6 @@
       397
     ]
   },
-  "total_bytes": 55092239,
-  "files": 23
+  "total_bytes": 120953099,
+  "files": 33
 }

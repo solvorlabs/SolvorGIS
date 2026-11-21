@@ -163,6 +163,27 @@ const DRAW_LAYERS: LayerSpecification[] = [
   { id: "draw-points", type: "circle", source: "draw", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 4.5, "circle-color": "#ffffff", "circle-stroke-color": "#1f6feb", "circle-stroke-width": 2 } },
 ];
 
+/** Phase 6: route legs (unreachable legs dashed), numbered stops and the chosen place. */
+const ROUTE_LAYERS: LayerSpecification[] = [
+  { id: "route-casing", type: "line", source: "route", filter: ["==", ["get", "role"], "leg"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 8, "line-opacity": 0.9 } },
+  { id: "route-line", type: "line", source: "route", filter: ["all", ["==", ["get", "role"], "leg"], ["==", ["get", "reachable"], true]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#6a3fd1", "line-width": 5 } },
+  { id: "route-gap", type: "line", source: "route", filter: ["all", ["==", ["get", "role"], "leg"], ["==", ["get", "reachable"], false]], paint: { "line-color": "#c62828", "line-width": 3, "line-dasharray": [1.5, 1.5] } },
+  { id: "route-place", type: "circle", source: "route", filter: ["==", ["get", "role"], "place"], paint: { "circle-radius": 9, "circle-color": "#e8590c", "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5 } },
+  { id: "route-stops", type: "circle", source: "route", filter: ["==", ["get", "role"], "stop"], paint: { "circle-radius": 10, "circle-color": "#6a3fd1", "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } },
+  { id: "route-stop-labels", type: "symbol", source: "route", filter: ["==", ["get", "role"], "stop"], layout: { "text-field": ["get", "n"], "text-font": FONT_REGULAR, "text-size": 11, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#ffffff" } },
+];
+
+/** GeoJSON for the route overlay source. */
+export function routeFeatures(o: { stops: Array<{ lon: number; lat: number; label: string }>; legs: Array<{ shape: Array<[number, number]>; reachable: boolean }>; place: { lon: number; lat: number; label: string } | null }): GeoJSON.FeatureCollection {
+  const features: GeoJSON.Feature[] = [];
+  for (const l of o.legs) {
+    if (l.shape.length > 1) features.push({ type: "Feature", properties: { role: "leg", reachable: l.reachable }, geometry: { type: "LineString", coordinates: l.shape } });
+  }
+  o.stops.forEach((s, i) => features.push({ type: "Feature", properties: { role: "stop", n: String(i + 1), label: s.label }, geometry: { type: "Point", coordinates: [s.lon, s.lat] } }));
+  if (o.place) features.push({ type: "Feature", properties: { role: "place", label: o.place.label }, geometry: { type: "Point", coordinates: [o.place.lon, o.place.lat] } });
+  return { type: "FeatureCollection", features };
+}
+
 const PALETTE = ["#d1495b", "#2e86ab", "#3c9d5d", "#8e5fb5", "#e08e0b", "#00798c", "#c45ab3", "#6c757d"];
 
 function colorFor(id: string): string {
@@ -329,11 +350,12 @@ export function compileStyle(catalog: DataSetCatalog, doc: ProjectDocument, t: T
     layers.push(...specs);
     infos.push(info);
   }
-  layers.push(...DRAW_LAYERS, ...EDIT_LAYERS);
+  layers.push(...ROUTE_LAYERS, ...DRAW_LAYERS, ...EDIT_LAYERS);
   const allSources: Record<string, SourceSpecification> = {
     ...sources(catalog, t),
     ...extra,
     draw: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+    route: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
     edit: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
   };
   // A package catalog may lack a source (no tiles in its area): drop the layers that use it

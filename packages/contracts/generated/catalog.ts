@@ -41,6 +41,7 @@ export interface DataSetCatalog {
   datasets: CatalogDataset[];
   files: FileEntry[];
   signature?: Signature;
+  products?: Products;
 }
 export interface TileSource {
   path: string;
@@ -60,7 +61,7 @@ export interface CatalogDataset {
   revisionId: string;
   title: string;
   provider: string;
-  kind: "vector" | "raster" | "elevation";
+  kind: "vector" | "raster" | "elevation" | "population";
   geometryType?: "point" | "line" | "polygon";
   description: string;
   licence: string;
@@ -92,6 +93,59 @@ export interface CatalogDataset {
   attributes?: AttributeInfo[];
   titleAttribute?: string;
   defaultStyle?: LayerStyle;
+  /**
+   * Population product: years and the fields present in the downloaded product (Phase 6).
+   */
+  population?: {
+    product: string;
+    units: string;
+    defaultYear: number;
+    /**
+     * @minItems 1
+     */
+    years: [
+      {
+        year: number;
+        /**
+         * @minItems 1
+         */
+        fields: [
+          {
+            id: string;
+            label: string;
+            path: string;
+            source?: string;
+          },
+          ...{
+            id: string;
+            label: string;
+            path: string;
+            source?: string;
+          }[]
+        ];
+      },
+      ...{
+        year: number;
+        /**
+         * @minItems 1
+         */
+        fields: [
+          {
+            id: string;
+            label: string;
+            path: string;
+            source?: string;
+          },
+          ...{
+            id: string;
+            label: string;
+            path: string;
+            source?: string;
+          }[]
+        ];
+      }[]
+    ];
+  };
 }
 export interface AttributeInfo {
   name: string;
@@ -138,4 +192,56 @@ export interface Signature {
   algorithm: "ed25519";
   publicKey: string;
   value: string;
+}
+/**
+ * Independently downloadable outputs of the OSM preprocessing job (Phase 6): map tiles, the search index and the routing graph. Each records the OSM revision and snapshot time it was built from; hosts refuse a product whose manifest does not match the file.
+ */
+export interface Products {
+  tiles?: {
+    kind: "tiles" | "search" | "routing";
+    version: string;
+    osmRevision: string;
+    osmTimestamp: string;
+    bytes: number;
+    licence?: string;
+    attribution?: string;
+    coverage: ProductCoverage;
+    files: string[];
+  };
+  search?: {
+    kind: "tiles" | "search" | "routing";
+    version: string;
+    osmRevision: string;
+    osmTimestamp: string;
+    bytes: number;
+    licence?: string;
+    attribution?: string;
+    coverage: ProductCoverage;
+    path: string;
+    schemaVersion: number;
+    sha256: string;
+    entries?: number;
+  };
+  routing?: {
+    kind: "tiles" | "search" | "routing";
+    version: string;
+    osmRevision: string;
+    osmTimestamp: string;
+    bytes: number;
+    licence?: string;
+    attribution?: string;
+    coverage: ProductCoverage;
+    path: string;
+    config: string;
+    sha256: string;
+    builder: string;
+    builderVersion?: string;
+    tiles?: number;
+    costings?: string[];
+  };
+}
+export interface ProductCoverage {
+  region: string;
+  bbox: Bbox;
+  bufferM: number;
 }

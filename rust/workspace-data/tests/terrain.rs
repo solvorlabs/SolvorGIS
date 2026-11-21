@@ -44,6 +44,7 @@ fn dem(dir: &Path, name: &str, w: usize, h: usize, unit: &str, f: impl Fn(usize,
 fn go(dir: &Path, v: Value, input: &LayerFile) -> Result<RunOutput, JobError> {
     let spec: AnalysisSpec = serde_json::from_value(v).unwrap();
     let job = WorkerJob {
+        resources: Default::default(),
         spec,
         inputs: [("input".to_string(), input.clone())].into(),
         output_dir: dir.join(format!("out-{}", ulid::Ulid::generate())),

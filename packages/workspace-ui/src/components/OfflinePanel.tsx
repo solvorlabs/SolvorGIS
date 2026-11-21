@@ -21,12 +21,15 @@ function usePackageRequest(ws: Workspace) {
   const [name, setName] = useState(doc.name);
   const [imagery, setImagery] = useState(true);
   const [layers, setLayers] = useState(true);
+  const [search, setSearch] = useState(true);
+  const [routing, setRouting] = useState(true);
+  const [population, setPopulation] = useState(true);
   const req = (): PackageRequest => {
     const b = ws.getState().mapApi?.bounds() ?? ws.getState().catalog.region.bbox as [number, number, number, number];
     const userIds: string[] = [];
     const walk = (ns: typeof doc.layerTree) => ns.forEach((n) => (n.kind === "layer" ? n.source.userDatasetId && datasets[n.source.userDatasetId] && userIds.push(n.source.userDatasetId) : walk(n.children)));
     walk(doc.layerTree);
-    return { name, bbox: b, minZoom, maxZoom, project: ws.getState().doc, userLayers: layers ? userIds : [], includeImagery: imagery };
+    return { name, bbox: b, minZoom, maxZoom, project: ws.getState().doc, userLayers: layers ? userIds : [], includeImagery: imagery, includeSearch: search, includeRouting: routing, includePopulation: population };
   };
   const form = (
     <div className="pkg-form">
@@ -52,6 +55,18 @@ function usePackageRequest(ws: Workspace) {
       <label className="check">
         <input type="checkbox" checked={layers} onChange={(e) => setLayers(e.target.checked)} />
         Include this project's own layers
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={search} onChange={(e) => setSearch(e.target.checked)} />
+        Place search index (whole region)
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={routing} onChange={(e) => setRouting(e.target.checked)} />
+        Routing graph (whole region)
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={population} onChange={(e) => setPopulation(e.target.checked)} />
+        Population (WorldPop)
       </label>
     </div>
   );

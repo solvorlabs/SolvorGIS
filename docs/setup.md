@@ -338,7 +338,83 @@ Both cover the 3D scene: local terrain tiles, extrusions, mapped and estimated h
 frame times, memory before, during and after 3D, and the resources dropped on leaving. Results go
 to `docs/evidence/phase5/exit-gate.json`.
 
-## 9. Root targets
+## 9. Phase 6: search, routing and demographics
+
+**Data set products** ([0021](decisions/0021-search-routing-demographics.md)). The data set
+build now also writes:
+- the place-search index (`search/search-delft.sqlite`, built by the Rust binary
+  `solvor-location-index`);
+- the routing graph (`routing/graph-delft.tar` and `routing/valhalla.json`);
+- WorldPop population rasters (`population/worldpop_<year>_<field>.tif`).
+
+The routing graph needs the pinned Valhalla Linux container, so **Docker Desktop must be running**
+for a data set build on Windows. As an alternative, build the graph on Linux first and let the
+data set build reuse it:
+
+```powershell
+pixi run python pipelines/public-data/build_graphs.py --region
+```
+
+```powershell
+pixi run dataset
+```
+
+The first build downloads 14 WorldPop files of about 18.5 MB each (the server has no range
+reads). Their digests are then pinned in `dataset.pin.json`.
+
+**Routing worker.** Desktop and hosted routing need the worker built once (section 3):
+
+```powershell
+pixi run -e routing python workers/routing/build.py
+```
+
+The hosts look for the worker in this order:
+1. `SOLVOR_ROUTING_WORKER`;
+2. next to the executable, or in its `routing/` folder (installed desktop);
+3. `workers/routing/dist/<target>/bin` (development).
+
+**Using it.**
+- The top search box finds places, addresses, streets, categories and coordinates.
+- **Directions** (Alt+0) holds the stops (search, coordinates or a map click), the mode, the
+  fastest or shortest objective and the stop-order optimizer. The same panel shows unreachable
+  legs, the data age, the route's elevation profile and reachable areas with a WorldPop estimate.
+- **Population** (command search, or *Map population…* in Browse Data) chooses a year, a field
+  and count or density.
+- The Analyze panel lists *Origin–destination matrix*, *Drive-time areas*, *Service area*,
+  *Population in areas* and *Population map*.
+
+**Tests.**
+- `rust/workspace-data/tests/location.rs`:
+  - search, reverse lookup and coverage messages on an index built from the OSM fixture;
+  - the Phase 0 restriction oracle through the routing client: fastest vs shortest, one-way,
+    turn restriction, walk vs bike, unreachable leg, coverage error, matrix, optimizer and
+    service area. These cases are skipped when the worker or graph is missing.
+  - WorldPop count preservation, fields and maps.
+- Unit tests cover normalization, coordinate parsing (including datums and ambiguity) and the
+  optimizer (against brute force).
+
+**Exit gate.**
+
+```powershell
+pixi run exit-gate-phase6 --db native     # --skip-build reuses the last build; --web-only skips the desktop
+```
+
+The gate first checks the product manifests against the files: snapshot time, digests, Valhalla
+pin, coverage and licences. It then runs the restrictive-route fixtures through the routing
+client.
+
+It builds its oracles from the data set with OGR, GDAL, PROJ and NumPy:
+- the building that carries an address;
+- the administrative areas containing a point;
+- coordinate formats and the ED50 shift;
+- one-way street segments;
+- the DEM along the route;
+- WorldPop totals inside the exported catchment.
+
+Finally it runs `web-phase6` and one desktop session with networking blocked
+(`desktop-phase6`). Results go to `docs/evidence/phase6/exit-gate.json`.
+
+## 10. Root targets
 
 `pixi task list` prints them. `pixi run python scripts/solvor.py help` gives the same list
 with details.
@@ -361,7 +437,7 @@ with details.
 | `pixi run exit-gate-phase4` | Phase 4 exit gate (STAC online/offline, cloud-masked NDVI, change, stations and zonal vs oracles; web/desktop parity) |
 | `pixi run python scripts/solvor.py cargo …` | cargo with the native GDAL/Cairo environment |
 
-## 10. Environments and configuration
+## 11. Environments and configuration
 
 - `config/{development,staging,production}.toml` hold hosted API settings. `SOLVOR_ENV`
   selects one. Secrets are never committed; each file names the variable that supplies them.
@@ -371,7 +447,7 @@ with details.
   Boost/Protobuf build dependencies for Valhalla), `hydrology` (GRASS 8.5 tool pack), `pack`
   (pixi-pack), and the `size-*` environments used for dependency-size measurements.
 
-## 11. Troubleshooting
+## 12. Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |

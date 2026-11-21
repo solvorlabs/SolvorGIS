@@ -5,7 +5,7 @@ import { ensureMapLibre } from "../maplibre";
 import { circlePolygon, runSelection } from "../selection";
 import { type Workspace, useWs } from "../store";
 import { attachEditing, commitSketch, snappedPoint } from "../editing";
-import { compileStyle, datasetOf } from "../style";
+import { compileStyle, datasetOf, routeFeatures } from "../style";
 import { loadEditTarget, runEdit } from "../userdata";
 import { FeaturePopup } from "./FeaturePopup";
 
@@ -32,6 +32,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
   const popup = useWs(ws, (s) => s.popup);
   const datasets = useWs(ws, (s) => s.datasets);
   const view3d = useWs(ws, (s) => s.view3d);
+  const overlay = useWs(ws, (s) => s.overlay);
   const units = doc.coordinatePreferences?.distanceUnits ?? "metric";
 
   // --- create the map once -------------------------------------------------
@@ -400,6 +401,22 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       map.setMaxPitch(0);
     }
   }, [view3d.enabled]);
+
+  // --- Phase 6 route overlay: re-applied after every restyle (a diffed style resets source data)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const apply = () => {
+      const src = map.getSource("route") as { setData?: (d: unknown) => void } | undefined;
+      src?.setData?.(routeFeatures(ws.getState().overlay));
+    };
+    if (map.isStyleLoaded()) apply();
+    else map.once("idle", apply);
+    map.on("styledata", apply);
+    return () => {
+      map.off("styledata", apply);
+    };
+  }, [overlay, ws]);
 
   // --- selection highlight via feature-state ---------------------------------
   const highlighted = useRef<Array<{ source: string; sourceLayer?: string; id: number }>>([]);

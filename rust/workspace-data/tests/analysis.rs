@@ -65,6 +65,7 @@ fn spec(v: Value) -> AnalysisSpec {
 #[allow(clippy::result_large_err)] // mirrors the engine's failure-only error type
 fn go(dir: &Path, s: AnalysisSpec, inputs: &[(&str, &LayerFile)]) -> Result<RunOutput, JobError> {
     let job = WorkerJob {
+        resources: Default::default(),
         spec: s,
         inputs: inputs.iter().map(|(k, v)| (k.to_string(), (*v).clone())).collect(),
         output_dir: dir.join(format!("out-{}", ulid::Ulid::generate())),

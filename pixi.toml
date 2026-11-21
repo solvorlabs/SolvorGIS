@@ -138,6 +138,9 @@ description = "Phase 4 exit gate: STAC online/offline, cloud-masked NDVI, change
 
 [tasks.exit-gate-phase5]
 cmd = "python scripts/solvor.py exit-gate-phase5"
+
+[tasks.exit-gate-phase6]
+cmd = "python scripts/solvor.py exit-gate-phase6"
 description = "Phase 5 exit gate: contours, profile, hillshade/slope and drainage vs oracles; 3D terrain and buildings offline; web/desktop parity"
 
 [tasks.exit-gate-phase2]

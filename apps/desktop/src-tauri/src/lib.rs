@@ -9,6 +9,7 @@
 
 mod eo;
 mod jobs;
+mod location;
 mod memory;
 mod packs;
 mod tiles;
@@ -254,6 +255,12 @@ pub fn run() {
             eo::time_frames,
             eo::terrain_sources,
             eo::terrain_profile,
+            location::location_info,
+            location::location_search,
+            location::location_reverse,
+            location::location_coordinates,
+            location::routing_route,
+            location::routing_optimize,
         ])
         .setup(move |app| {
             // Per-user workspace (projects, blobs, packs, cache, scratch) and the public data set.

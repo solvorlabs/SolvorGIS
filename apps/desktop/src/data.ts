@@ -89,6 +89,14 @@ export function localData(base: string): UserDataApi {
       profile: (projectId, body) => call("terrain_profile", { projectId, body }),
       terrainTileUrl: (projectId, source) => `${base}/terrain/${projectId || "-"}/${encodeURIComponent(source)}/{z}/{x}/{y}.png`,
     },
+    location: {
+      info: () => call("location_info"),
+      search: (_projectId, q) => call("location_search", { body: q }),
+      reverse: (_projectId, q) => call("location_reverse", { body: q }),
+      coordinates: (text, datum) => call("location_coordinates", { body: { text, datum: datum ?? "wgs84" } }),
+      route: (_projectId, req) => call("routing_route", { body: req }),
+      optimize: (_projectId, req) => call("routing_optimize", { body: req }),
+    },
     packages: {
       fetch: (url) => call("pkg_fetch", { url }),
       download: (url) => call("pkg_download", { url }),

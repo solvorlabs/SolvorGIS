@@ -308,3 +308,19 @@ ol.lineage li { margin-bottom: 8px; }
 /* Phase 5: terrain panel */
 .legend { list-style: none; padding: 0; margin: 4px 0; display: grid; gap: 4px; font-size: 12px; }
 .legend .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -2px; border: 1px solid var(--line); }
+
+/* Phase 6: directions, place inputs, population */
+.place-input { position: relative; }
+.place-input .suggestions { position: absolute; left: 0; right: 0; top: 100%; margin: 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); z-index: 30; max-height: 260px; overflow: auto; }
+.place-input .suggestions li { padding: 6px 8px; cursor: pointer; }
+.place-input .suggestions li.active, .place-input .suggestions li:hover { background: var(--surface-2); }
+.stops { margin: 0; padding-left: 18px; }
+.stop { display: flex; gap: 6px; align-items: flex-start; }
+.stop .place-input { flex: 1; }
+.stop-tools { display: flex; flex-direction: column; gap: 2px; padding-top: 18px; }
+.route-result { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
+.legs { padding-left: 18px; }
+.legs li.unreachable { color: #c62828; }
+.reach { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+.small { font-size: 0.85em; }
+.job-note { border-top: 1px solid var(--line); margin-top: 6px; }

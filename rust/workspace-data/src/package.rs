@@ -51,6 +51,14 @@ pub struct PackageRequest {
     pub user_layers: Vec<String>,
     #[serde(default = "yes")]
     pub include_imagery: bool,
+    /// Phase 6 products: the place-search index, the routing graph and the population rasters.
+    /// They cover the whole region and are copied whole (not cut to the area).
+    #[serde(default = "yes")]
+    pub include_search: bool,
+    #[serde(default = "yes")]
+    pub include_routing: bool,
+    #[serde(default = "yes")]
+    pub include_population: bool,
 }
 
 fn yes() -> bool {
@@ -189,6 +197,51 @@ fn feature_stores(ds: &DataSet) -> Vec<(String, Vec<String>)> {
     m.into_iter().collect()
 }
 
+fn intersects(a: [f64; 4], b: &Value) -> bool {
+    let b: Vec<f64> = b.as_array().map(|v| v.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
+    b.len() == 4 && a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1]
+}
+
+/// Whole-region product files to carry: (catalog path, role). Only products whose coverage
+/// meets the area are included (one region today; per-region selection when there are more).
+fn location_files(ds: &DataSet, r: &PackageRequest) -> Vec<(String, &'static str)> {
+    let mut out = Vec::new();
+    let products = &ds.catalog["products"];
+    if r.include_search
+        && let Some(p) = products.get("search")
+        && intersects(r.bbox, &p["coverage"]["bbox"])
+        && let Some(path) = p["path"].as_str()
+    {
+        out.push((path.to_string(), "search"));
+    }
+    if r.include_routing
+        && let Some(p) = products.get("routing")
+        && intersects(r.bbox, &p["coverage"]["bbox"])
+    {
+        for k in ["path", "config"] {
+            if let Some(path) = p[k].as_str() {
+                out.push((path.to_string(), "routing"));
+            }
+        }
+    }
+    if r.include_population {
+        for d in ds.catalog["datasets"].as_array().into_iter().flatten().filter(|d| d["kind"] == "population")
+        {
+            if !intersects(r.bbox, &d["bounds"]) {
+                continue;
+            }
+            for y in d["population"]["years"].as_array().into_iter().flatten() {
+                for f in y["fields"].as_array().into_iter().flatten() {
+                    if let Some(path) = f["path"].as_str() {
+                        out.push((path.to_string(), "population"));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
 fn elevation_path(ds: &DataSet) -> Option<String> {
     ds.catalog["datasets"].as_array()?.iter().find(|d| d["kind"] == "elevation")?["raster"]["path"]
         .as_str()
@@ -276,6 +329,24 @@ pub fn estimate(ds: &DataSet, store: Option<&dyn FeatureStore>, r: &PackageReque
                 tiles: None,
             });
         }
+    }
+    let loc = location_files(ds, r);
+    for (rel, role) in &loc {
+        if let Some((_, len, _)) = ds.file(rel) {
+            entries.push(EstimateEntry {
+                path: rel.clone(),
+                role: (*role).into(),
+                bytes: len,
+                exact: true,
+                tiles: None,
+            });
+        }
+    }
+    if loc.iter().any(|(_, r)| *r != "population") {
+        warnings.push(format!(
+            "The search index and routing graph cover the whole region ({}) and are copied whole, not cut to the area.",
+            ds.catalog["region"]["name"].as_str().unwrap_or("region")
+        ));
     }
     if let Some(st) = store {
         for id in &r.user_layers {
@@ -435,6 +506,29 @@ fn build_inner(
         let tmp = work.join("static.bin");
         fs::copy(&path, &tmp)?;
         put(&rel, &tmp, "style", &mut entries)?;
+    }
+    // Whole-region products (search, routing, population) are copied byte for byte, so their
+    // manifests (digests, OSM revision) stay valid in the package.
+    let loc = location_files(ds, r);
+    for (rel, role) in &loc {
+        let (path, ..) = ds.file(rel).ok_or_else(|| anyhow!("{rel} missing"))?;
+        let tmp = work.join("product.bin");
+        fs::copy(&path, &tmp)?;
+        put(rel, &tmp, role, &mut entries)?;
+    }
+    let carried = |role: &str| loc.iter().any(|(_, r)| *r == role);
+    if let Some(p) = catalog.get_mut("products").and_then(Value::as_object_mut) {
+        if !carried("search") {
+            p.remove("search");
+        }
+        if !carried("routing") {
+            p.remove("routing");
+        }
+    }
+    if !carried("population")
+        && let Some(ds_list) = catalog.get_mut("datasets").and_then(Value::as_array_mut)
+    {
+        ds_list.retain(|d| d["kind"] != "population");
     }
     let mut user_layers = Vec::new();
     if let Some(st) = store {

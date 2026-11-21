@@ -195,6 +195,11 @@ fn execute(jobs: &dyn JobStore, host: &dyn JobHost, cfg: &RunnerConfig, job: Job
         Outcome::Succeeded(r) => r.outputs.clone(),
         _ => vec![],
     };
+    // Scratch goes before the terminal state is written, so anyone who sees a finished job also
+    // sees its staging gone (failed staging is kept for inspection and collected later).
+    if !failed {
+        remove_staging(&dir);
+    }
     let committed = jobs.finish(&job.id, token, outcome).unwrap_or(false);
     if !committed && succeeded {
         // Fenced out: undo the registration so no orphan result remains.
@@ -204,15 +209,49 @@ fn execute(jobs: &dyn JobStore, host: &dyn JobHost, cfg: &RunnerConfig, job: Job
             }
         }
     }
-    if !failed {
-        let _ = std::fs::remove_dir_all(&dir);
-        if let Some(parent) = dir.parent() {
-            let _ = std::fs::remove_dir(parent); // only when no other generation remains
-        }
-    }
     if let Ok(Some(j)) = jobs.get_any(&job.id) {
         host.changed(&j);
     }
+}
+
+/// Remove a generation's staging directory, and the job's directory when no other generation
+/// remains. Windows can refuse a delete briefly while a closing handle or a scanner still holds a
+/// file, so it retries for a short while.
+fn remove_staging(dir: &Path) {
+    for attempt in 0..20 {
+        match std::fs::remove_dir_all(dir) {
+            Ok(()) => break,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => break,
+            Err(_) if attempt < 19 => std::thread::sleep(Duration::from_millis(100)),
+            Err(_) => {}
+        }
+    }
+    if let Some(parent) = dir.parent() {
+        let _ = std::fs::remove_dir(parent); // only when no other generation remains
+    }
+}
+
+/// Routing graph and population product for tools that need them (Phase 6).
+fn resolve_resources(host: &dyn JobHost, job: &JobRecord) -> Result<crate::location::Resources, JobError> {
+    let mut res = crate::location::Resources::default();
+    let tool = &job.spec.tool;
+    if !tool.needs_routing() && !tool.needs_population() {
+        return Ok(res);
+    }
+    let public = host.public(&job.owner, &job.project).map_err(|e| JobError::from_anyhow(&e))?;
+    if tool.needs_routing() {
+        res.routing = Some(public.routing().ok_or_else(|| {
+            JobError::new("offline_coverage", "the routing graph is not installed on this device")
+                .action("Download a package or data set that includes the routing graph.")
+        })?);
+    }
+    if tool.needs_population() {
+        res.population = Some(public.population().ok_or_else(|| {
+            JobError::new("offline_coverage", "the population product is not installed on this device")
+                .action("Download a package or data set that includes WorldPop population.")
+        })?);
+    }
+    Ok(res)
 }
 
 /// Resolve inputs to files: snapshots of user datasets (at the pinned revision), public layers
@@ -379,11 +418,16 @@ fn run_job(
         Ok(i) => i,
         Err(e) => return Ok(Some(Outcome::Failed(e))),
     };
+    let resources = match resolve_resources(host, job) {
+        Ok(r) => r,
+        Err(e) => return Ok(Some(Outcome::Failed(e))),
+    };
     let wj = WorkerJob {
         spec: job.spec.clone(),
         inputs,
         output_dir: dir.join("out"),
         scratch_budget: cfg.scratch_budget,
+        resources,
     };
     std::fs::write(dir.join(JOB_FILE), serde_json::to_vec_pretty(&wj)?)?;
     let status = match supervise(jobs, host, cfg, job, token, dir)? {
@@ -664,6 +708,35 @@ fn output_name(job: &JobRecord, wj: &WorkerJob) -> String {
         .and_then(|(n, _)| wj.inputs.get(*n))
         .map(|l| l.label.clone())
         .unwrap_or(primary);
+    let list = |c: &[f64]| c.iter().map(|v| format!("{v}")).collect::<Vec<_>>().join(", ");
+    match &job.spec.tool {
+        analysis::ToolSpec::Isochrone { contours, mode, by_distance, .. } => {
+            return format!(
+                "Isochrones {} {} ({})",
+                list(contours),
+                if *by_distance { "km" } else { "min" },
+                mode.label()
+            );
+        }
+        analysis::ToolSpec::ServiceArea { contours, mode, by_distance, footprint_m, .. } => {
+            let kind = if footprint_m.is_some() { "Catchment" } else { "Service area" };
+            return format!(
+                "{kind} {} {} ({})",
+                list(contours),
+                if *by_distance { "km" } else { "min" },
+                mode.label()
+            );
+        }
+        analysis::ToolSpec::PopulationMap { year, field, style } => {
+            let y = year.map(|y| y.to_string()).unwrap_or_default();
+            let s = match style {
+                crate::location::population::PopStyle::Count => "per cell",
+                crate::location::population::PopStyle::Density => "per km²",
+            };
+            return format!("Population {field} {y} ({s})").replace("  ", " ");
+        }
+        _ => {}
+    }
     let tool = match &job.spec.tool {
         analysis::ToolSpec::Buffer { distance_m, .. } => format!("Buffer {distance_m} m"),
         analysis::ToolSpec::Kde { bandwidth_m, .. } => format!("Density ({bandwidth_m} m)"),
@@ -680,6 +753,8 @@ fn output_name(job: &JobRecord, wj: &WorkerJob) -> String {
             "proximity" => "Proximity",
             "centroid" => "Centroids",
             "dbscan" => "Clusters",
+            "odMatrix" => "Travel matrix",
+            "population" => "Population",
             other => other,
         }
         .to_string(),

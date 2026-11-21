@@ -31,6 +31,7 @@ ipnet = "2"
 rstar = "0.12"
 geographiclib-rs = "0.2"
 memmap2 = "0.9"
+unicode-normalization = "0.1"
 solvor-gis-engine = { path = "../gis-engine" }
 solvor-contracts = { path = "../contracts" }
 sqlx = { version = "0.8", optional = true, default-features = false, features = ["runtime-tokio", "postgres", "json", "chrono"] }

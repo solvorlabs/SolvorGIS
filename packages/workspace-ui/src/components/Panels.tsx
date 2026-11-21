@@ -34,7 +34,7 @@ export function BrowsePanel({ ws }: { ws: Workspace }) {
           <li key={d.logicalId} className="catalog-item">
             <div className="catalog-title">
               <strong>{d.title}</strong>
-              <span className="badge">{d.kind === "raster" ? "Raster" : d.geometryType}</span>
+              <span className="badge">{d.kind === "raster" ? "Raster" : d.kind === "population" ? "Population" : d.geometryType}</span>
             </div>
             <p>{d.description}</p>
             <dl className="kv compact">
@@ -50,11 +50,16 @@ export function BrowsePanel({ ws }: { ws: Workspace }) {
                 className="btn primary"
                 disabled={readOnly}
                 onClick={() => {
+                  if (d.kind === "population") {
+                    // Year, field and count/density are chosen in the Population panel.
+                    ws.setState({ panel: "population" });
+                    return;
+                  }
                   ws.getState().setTree((t) => [newLayer(d), ...t]);
                   ws.getState().announce(`${d.title} added to the map.`);
                 }}
               >
-                Add to map
+                {d.kind === "population" ? "Map population…" : "Add to map"}
               </button>
               <button
                 type="button"

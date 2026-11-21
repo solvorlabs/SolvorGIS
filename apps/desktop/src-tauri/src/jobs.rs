@@ -45,6 +45,15 @@ impl PublicData for ActiveData {
     fn title(&self, logical_id: &str) -> Option<String> {
         self.0.title(logical_id)
     }
+    fn raster(&self, logical_id: &str) -> anyhow::Result<(PathBuf, String, Option<String>)> {
+        self.0.raster(logical_id)
+    }
+    fn routing(&self) -> Option<solvor_workspace_data::location::routing::RoutingGraph> {
+        self.0.routing()
+    }
+    fn population(&self) -> Option<solvor_workspace_data::location::population::PopulationProduct> {
+        self.0.population()
+    }
 }
 
 impl JobHost for Host {

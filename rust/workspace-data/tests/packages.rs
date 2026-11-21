@@ -97,6 +97,9 @@ fn request(name: &str) -> PackageRequest {
         project: json!({"name": name, "dataSet": {"id": "solvor-delft", "version": "x"}}),
         user_layers: vec![],
         include_imagery: true,
+        include_search: true,
+        include_routing: true,
+        include_population: true,
     }
 }
 

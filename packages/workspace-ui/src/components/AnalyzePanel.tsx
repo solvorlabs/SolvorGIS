@@ -108,7 +108,7 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
       .filter((d) => d.features && d.kind === "vector")
       .map((d) => ({ value: `pub:${d.logicalId}`, label: `${d.title} (public)`, geometry: geomKind(d.geometryType ?? ""), fields: (d.attributes ?? []).map((a) => ({ name: a.name, type: a.type })) }));
     const dems = catalog.datasets
-      .filter((d) => d.kind === "elevation")
+      .filter((d) => d.kind === "elevation" || d.kind === "population")
       .map((d) => ({ value: `pub:${d.logicalId}`, label: `${d.title} (public)`, geometry: "raster", fields: [] as Field[] }));
     return [...own, ...rasters, ...dems, ...pub];
   }, [datasets, catalog]);

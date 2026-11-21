@@ -39,3 +39,9 @@ Noto Sans (OFL-1.1) is embedded in exports. Data licences and attribution string
 `fixtures/manifest.json` and must appear in map attribution and exports. OSM and Overture are
 ODbL (share-alike applies to derived databases distributed in packs). Copernicus data carries
 attribution, WorldPop is CC BY 4.0, and NOAA and Natural Earth are public domain.
+
+Phase 6 products (decision 0021): the place-search index and the routing graph are derived
+databases of OSM and carry ODbL-1.0 with the OSM attribution in the catalogue. The WorldPop
+population rasters (Global2 R2025A) carry CC BY 4.0 with "WorldPop (www.worldpop.org),
+University of Southampton". The desktop installer ships the routing worker (Valhalla 3.9.3, MIT)
+in `routing/`.

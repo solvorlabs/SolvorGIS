@@ -23,6 +23,7 @@ pub mod density;
 pub mod geodesic;
 pub mod io;
 pub mod join;
+pub mod location;
 pub mod overlay;
 pub mod raster;
 pub mod terrain;
@@ -454,6 +455,62 @@ pub enum ToolSpec {
         #[serde(default)]
         memory_mb: Option<u64>,
     },
+    /// Origin–destination travel matrix over the routing graph (Phase 6).
+    OdMatrix {
+        origins: InputRef,
+        destinations: InputRef,
+        #[serde(default)]
+        mode: crate::location::routing::Mode,
+        #[serde(default)]
+        objective: crate::location::routing::Objective,
+        /// Field naming origins and destinations in the output (default: feature id).
+        #[serde(default)]
+        label_field: Option<String>,
+    },
+    /// Isochrone polygons (approximate contours) around one origin.
+    Isochrone {
+        /// [lon, lat]
+        origin: [f64; 2],
+        #[serde(default)]
+        mode: crate::location::routing::Mode,
+        /// Minutes (time) or kilometres (distance), ascending.
+        contours: Vec<f64>,
+        #[serde(default)]
+        by_distance: bool,
+    },
+    /// Exact service area: reachable road edges up to each contour, optionally as a footprint.
+    ServiceArea {
+        origin: [f64; 2],
+        #[serde(default)]
+        mode: crate::location::routing::Mode,
+        contours: Vec<f64>,
+        #[serde(default)]
+        by_distance: bool,
+        /// Buffer (m) turning reached edges into a polygon footprint per contour.
+        #[serde(default)]
+        footprint_m: Option<f64>,
+    },
+    /// Estimated population inside polygons (WorldPop, count-preserving rule).
+    Population {
+        zones: InputRef,
+        #[serde(default)]
+        year: Option<u32>,
+        #[serde(default)]
+        fields: Vec<String>,
+    },
+    /// WorldPop count or density map for a year and field.
+    PopulationMap {
+        #[serde(default)]
+        year: Option<u32>,
+        #[serde(default = "total_field")]
+        field: String,
+        #[serde(default)]
+        style: crate::location::population::PopStyle,
+    },
+}
+
+fn total_field() -> String {
+    "total".into()
 }
 
 fn default_azimuth() -> f64 {
@@ -601,6 +658,11 @@ impl ToolSpec {
             ToolSpec::FlowAccumulation { .. } => "flowAccumulation",
             ToolSpec::Watershed { .. } => "watershed",
             ToolSpec::Streams { .. } => "streams",
+            ToolSpec::OdMatrix { .. } => "odMatrix",
+            ToolSpec::Isochrone { .. } => "isochrone",
+            ToolSpec::ServiceArea { .. } => "serviceArea",
+            ToolSpec::Population { .. } => "population",
+            ToolSpec::PopulationMap { .. } => "populationMap",
         }
     }
 
@@ -631,7 +693,21 @@ impl ToolSpec {
                 | ToolSpec::Centroid { .. }
                 | ToolSpec::Dbscan { .. }
                 | ToolSpec::Kde { .. }
+                | ToolSpec::OdMatrix { .. }
+                | ToolSpec::Isochrone { .. }
+                | ToolSpec::ServiceArea { .. }
+                | ToolSpec::Population { .. }
         )
+    }
+
+    /// True for tools that need the routing graph.
+    pub fn needs_routing(&self) -> bool {
+        matches!(self, ToolSpec::OdMatrix { .. } | ToolSpec::Isochrone { .. } | ToolSpec::ServiceArea { .. })
+    }
+
+    /// True for tools that need the population product.
+    pub fn needs_population(&self) -> bool {
+        matches!(self, ToolSpec::Population { .. } | ToolSpec::PopulationMap { .. })
     }
 
     /// Named inputs, the primary input first.
@@ -705,6 +781,13 @@ impl ToolSpec {
             }
             ToolSpec::Zonal { zones, raster, .. } => vec![("zones", zones), ("raster", raster)],
             ToolSpec::Change { before, after, .. } => vec![("before", before), ("after", after)],
+            ToolSpec::OdMatrix { origins, destinations, .. } => {
+                vec![("origins", origins), ("destinations", destinations)]
+            }
+            ToolSpec::Population { zones, .. } => vec![("zones", zones)],
+            ToolSpec::Isochrone { .. } | ToolSpec::ServiceArea { .. } | ToolSpec::PopulationMap { .. } => {
+                vec![]
+            }
         }
     }
 
@@ -774,12 +857,17 @@ impl ToolSpec {
             }
             ToolSpec::Zonal { zones, raster, .. } => vec![zones, raster],
             ToolSpec::Change { before, after, .. } => vec![before, after],
+            ToolSpec::OdMatrix { origins, destinations, .. } => vec![origins, destinations],
+            ToolSpec::Population { zones, .. } => vec![zones],
+            ToolSpec::Isochrone { .. } | ToolSpec::ServiceArea { .. } | ToolSpec::PopulationMap { .. } => {
+                vec![]
+            }
         }
     }
 
     pub fn produces_raster(&self) -> bool {
         match self {
-            ToolSpec::Kde { .. } => true,
+            ToolSpec::Kde { .. } | ToolSpec::PopulationMap { .. } => true,
             ToolSpec::Zonal { .. }
             | ToolSpec::TimeSeries { .. }
             | ToolSpec::Contours { .. }
@@ -981,6 +1069,9 @@ pub struct WorkerJob {
     pub inputs: std::collections::BTreeMap<String, LayerFile>,
     pub output_dir: PathBuf,
     pub scratch_budget: u64,
+    /// Routing graph and population product, when the tool needs them.
+    #[serde(default)]
+    pub resources: crate::location::Resources,
 }
 
 /// Run an analysis on resolved inputs.
@@ -1083,6 +1174,46 @@ pub fn run(job: &WorkerJob, ctx: &mut Ctx) -> Result<RunOutput, JobError> {
             &job.output_dir,
             ctx,
         ),
+        ToolSpec::OdMatrix { mode, objective, label_field, .. } => location::od_matrix(
+            input("origins")?,
+            input("destinations")?,
+            *mode,
+            *objective,
+            label_field.as_deref(),
+            &job.resources,
+            o,
+            &job.output_dir,
+            ctx,
+        ),
+        ToolSpec::Isochrone { origin, mode, contours, by_distance } => {
+            location::isochrone(*origin, *mode, contours, *by_distance, &job.resources, &job.output_dir, ctx)
+        }
+        ToolSpec::ServiceArea { origin, mode, contours, by_distance, footprint_m } => location::service_area(
+            *origin,
+            *mode,
+            contours,
+            *by_distance,
+            *footprint_m,
+            &job.resources,
+            &job.output_dir,
+            ctx,
+        ),
+        ToolSpec::Population { year, fields, .. } => {
+            let product = location::population_product(&job.resources)?;
+            crate::location::population::estimate(
+                input("zones")?,
+                product,
+                *year,
+                fields,
+                o,
+                &job.output_dir,
+                ctx,
+            )
+        }
+        ToolSpec::PopulationMap { year, field, style } => {
+            let product = location::population_product(&job.resources)?;
+            crate::location::population::map(product, *year, field, *style, o.aoi, &job.output_dir, ctx)
+        }
         tool => run_raster(job, tool, ctx),
     };
     out(ctx, r)

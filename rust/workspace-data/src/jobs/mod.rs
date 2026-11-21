@@ -285,6 +285,14 @@ pub trait PublicData {
     fn raster(&self, logical_id: &str) -> Result<(std::path::PathBuf, String, Option<String>)> {
         bail!("{logical_id} is not a raster in the installed data set")
     }
+    /// The routing graph of the installed data set (Phase 6).
+    fn routing(&self) -> Option<crate::location::routing::RoutingGraph> {
+        None
+    }
+    /// The population product of the installed data set (Phase 6).
+    fn population(&self) -> Option<crate::location::population::PopulationProduct> {
+        None
+    }
 }
 
 impl PublicData for solvor_gis_engine::dataset::DataSet {
@@ -313,6 +321,12 @@ impl PublicData for solvor_gis_engine::dataset::DataSet {
         let (path, ..) =
             self.file(rel).ok_or_else(|| anyhow::anyhow!("{rel} is not available on this device"))?;
         Ok((path, self.version().to_string(), d["raster"]["units"].as_str().map(str::to_string)))
+    }
+    fn routing(&self) -> Option<crate::location::routing::RoutingGraph> {
+        crate::location::routing::graph_from_catalog(&self.catalog, &|rel| self.file(rel).map(|f| f.0))
+    }
+    fn population(&self) -> Option<crate::location::population::PopulationProduct> {
+        crate::location::population::product_from_catalog(&self.catalog, &|rel| self.file(rel).map(|f| f.0))
     }
 }
 
@@ -451,6 +465,14 @@ pub fn prepare(
             }
         }
     }
+    if spec.tool.needs_routing() && public.routing().is_none() {
+        return Err(JobError::new("offline_coverage", "the installed data set has no routing graph")
+            .action("Download a package or data set that includes the routing graph."));
+    }
+    if spec.tool.needs_population() && public.population().is_none() {
+        return Err(JobError::new("offline_coverage", "the installed data set has no population product")
+            .action("Download a package or data set that includes WorldPop population."));
+    }
     // A public DEM's documented vertical units are recorded in the spec (explicit and replayable).
     if spec.options.vertical_units.is_none() {
         spec.options.vertical_units = public_units;
@@ -476,7 +498,8 @@ pub fn prepare(
         _ => false,
     };
     // Rasters: more than 50 million band-cells go to the slow pool.
-    let class = if features > 50_000 || heavy_grid || cells > 50_000_000 {
+    let heavy_matrix = matches!(spec.tool, ToolSpec::OdMatrix { .. }) && features > 200;
+    let class = if features > 50_000 || heavy_grid || heavy_matrix || cells > 50_000_000 {
         JobClass::Slow
     } else {
         JobClass::Interactive

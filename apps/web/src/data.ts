@@ -125,6 +125,29 @@ export function hostedData(): UserDataApi {
       profile: (pid, req) => call("POST", `${P(pid)}/elevation/profile`, req),
       terrainTileUrl: (pid, source) => `${window.location.origin}/api/v1${P(pid)}/elevation/terrain/${encodeURIComponent(source)}/{z}/{x}/{y}.png`,
     },
+    location: {
+      info: (pid) => call("GET", `${P(pid)}/location/info`),
+      search: (pid, q) => {
+        const u = new URLSearchParams({ q: q.q });
+        if (q.near) u.set("near", `${q.near[0]},${q.near[1]}`);
+        if (q.limit) u.set("limit", String(q.limit));
+        if (q.kinds?.length) u.set("kinds", q.kinds.join(","));
+        if (q.radiusM) u.set("radiusM", String(q.radiusM));
+        return call("GET", `${P(pid)}/location/search?${u.toString()}`);
+      },
+      reverse: (pid, q) => {
+        const u = new URLSearchParams({ lon: String(q.lon), lat: String(q.lat) });
+        for (const k of ["category", "radiusM", "limit", "units", "by", "mode", "objective"] as const) {
+          const v = q[k];
+          if (v !== undefined && v !== null) u.set(k, String(v));
+        }
+        if (q.kinds?.length) u.set("kinds", q.kinds.join(","));
+        return call("GET", `${P(pid)}/location/reverse?${u.toString()}`);
+      },
+      coordinates: (text, datum) => call("POST", "/location/coordinates", { text, datum: datum ?? "wgs84" }),
+      route: (pid, req) => call("POST", `${P(pid)}/routing/route`, req),
+      optimize: (pid, req) => call("POST", `${P(pid)}/routing/optimize`, req),
+    },
     buildPackage: (pid, req) => call("POST", `${P(pid)}/packages`, req),
     listPackages: (pid) => call("GET", `${P(pid)}/packages`),
   };
