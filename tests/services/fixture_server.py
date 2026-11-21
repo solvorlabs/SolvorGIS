@@ -8,7 +8,11 @@ Prints "READY <port>" when listening. Endpoints:
   /wfs-gml             WFS capabilities offering only GML (unsupported format case)
   /ogcapi              OGC API Features (collection "points", max limit 500, next links)
   /rest/stations       JSON with ETag; POST /_admin/rest to change it; /rest/broken answers 500
-  /stac                STAC API with POST /stac/search (bbox, datetime, paging)
+  /stac                STAC API with POST /stac/search (bbox, datetime, cloud filter, paging); the
+                       Firenze Sentinel-2 items link the real fixture scenes (COGs under /files)
+  /ncei                NOAA NCEI Access Data Service (daily-summaries JSON) from the GHCN fixture
+  /openmeteo/forecast  Open-Meteo-shaped forecast (synthetic, deterministic; offline tests only)
+  /openmeteo/archive   Open-Meteo-shaped ERA5 reanalysis (synthetic, deterministic)
   /xyz/{z}/{x}/{y}.png raster tiles; /xyz-bad/... answers HTML
   /files/<name>        fixture files with byte ranges (dem.tif is a COG)
 """
@@ -37,7 +41,13 @@ FILES = {
     "dem_small.tif": FIX / "small" / "raster" / "dem_firenze_fiesole.tif",
     "delft.pmtiles": FIX / "small" / "tiles" / "delft.pmtiles",
     "tci.tif": FIX / "small" / "raster" / "s2_firenze_2025-06-13_tci.tif",
+    "s2_firenze_2025-06-13.tif": FIX / "small" / "raster" / "s2_firenze_2025-06-13.tif",
+    "s2_firenze_2025-08-22.tif": FIX / "small" / "raster" / "s2_firenze_2025-08-22.tif",
+    "s2_firenze_2025-09-19.tif": FIX / "small" / "raster" / "s2_firenze_2025-09-19.tif",
+    "s2_firenze_2025-06-13_tci.tif": FIX / "small" / "raster" / "s2_firenze_2025-06-13_tci.tif",
+    "s2_firenze_2025-09-19_tci.tif": FIX / "small" / "raster" / "s2_firenze_2025-09-19_tci.tif",
 }
+GHCN = FIX / "small" / "observations" / "ghcnd_NLM00006260_2025-06.csv"
 DEM = FIX / "small" / "raster" / "dem_firenze_fiesole.tif"
 LOCK = threading.Lock()
 
@@ -65,24 +75,93 @@ STATE = {
     ],
 }
 
+# The Firenze items are the real fixture scenes (acquisition time and scene cloud cover from the
+# fixture manifest); their "bands" asset is the 5-band COG (B02, B03, B04, B08, SCL).
+FIRENZE = [11.235, 43.760, 11.270, 43.780]
 STAC_ITEMS = [
-    {"id": "S2_20250613", "datetime": "2025-06-13T10:20:31Z", "cloud": 3.2, "bbox": [11.24, 43.76, 11.36, 43.84]},
-    {"id": "S2_20250919", "datetime": "2025-09-19T10:20:29Z", "cloud": 8.9, "bbox": [11.24, 43.76, 11.36, 43.84]},
-    {"id": "S2_20240501", "datetime": "2024-05-01T10:20:31Z", "cloud": 41.0, "bbox": [11.24, 43.76, 11.36, 43.84]},
-    {"id": "S2_LYON_20250613", "datetime": "2025-06-13T10:30:00Z", "cloud": 1.0, "bbox": [4.80, 45.70, 4.90, 45.80]},
+    {"id": "S2A_T32TPP_20250613T101730_L2A", "datetime": "2025-06-13T10:18:57.589Z", "cloud": 0.922953, "bbox": FIRENZE,
+     "platform": "sentinel-2a", "bands": "s2_firenze_2025-06-13.tif", "visual": "s2_firenze_2025-06-13_tci.tif"},
+    {"id": "S2A_T32TPP_20250822T101635_L2A", "datetime": "2025-08-22T10:18:57.038Z", "cloud": 32.303235, "bbox": FIRENZE,
+     "platform": "sentinel-2a", "bands": "s2_firenze_2025-08-22.tif"},
+    {"id": "S2C_T32TPP_20250919T101514_L2A", "datetime": "2025-09-19T10:18:55.778Z", "cloud": 0.001795, "bbox": FIRENZE,
+     "platform": "sentinel-2c", "bands": "s2_firenze_2025-09-19.tif", "visual": "s2_firenze_2025-09-19_tci.tif"},
+    {"id": "S2_20240501", "datetime": "2024-05-01T10:20:31Z", "cloud": 41.0, "bbox": [11.24, 43.76, 11.36, 43.84], "platform": "sentinel-2b"},
+    {"id": "S2_LYON_20250613", "datetime": "2025-06-13T10:30:00Z", "cloud": 1.0, "bbox": [4.80, 45.70, 4.90, 45.80], "platform": "sentinel-2a"},
 ]
+COG = "image/tiff; application=geotiff; profile=cloud-optimized"
 
 
 def stac_item(it: dict, base: str) -> dict:
     w, s, e, n = it["bbox"]
+    assets = {"dem": {"href": f"{base}/files/dem.tif", "type": COG, "title": "DEM (COG)"},
+              # Like CDSE: the full product needs an account.
+              "product": {"href": f"s3://eodata/Sentinel-2/MSI/L2A/{it['id']}.SAFE", "type": "application/zip", "title": "Full product (account needed)"}}
+    if it.get("bands"):
+        assets["bands"] = {"href": f"{base}/files/{it['bands']}", "type": COG, "roles": ["data"], "gsd": 10,
+                           "title": "B02, B03, B04, B08, SCL (10 m)"}
+    if it.get("visual"):
+        assets["visual"] = {"href": f"{base}/files/{it['visual']}", "type": COG, "roles": ["visual"], "title": "True colour (TCI)"}
     return {
         "type": "Feature", "stac_version": "1.0.0", "id": it["id"], "collection": "sentinel-2-fixture",
         "bbox": it["bbox"],
         "geometry": {"type": "Polygon", "coordinates": [[[w, s], [e, s], [e, n], [w, n], [w, s]]]},
-        "properties": {"datetime": it["datetime"], "eo:cloud_cover": it["cloud"], "platform": "sentinel-2"},
-        "assets": {"dem": {"href": f"{base}/files/dem.tif", "type": "image/tiff; application=geotiff; profile=cloud-optimized", "title": "DEM (COG)"}},
+        "properties": {"datetime": it["datetime"], "eo:cloud_cover": it["cloud"], "platform": it["platform"],
+                       "constellation": "sentinel-2", "instruments": ["msi"], "processing:level": "L2A",
+                       "grid:code": "MGRS-32TPP", "gsd": 10},
+        "assets": assets,
         "links": [{"rel": "self", "href": f"{base}/stac/items/{it['id']}"}],
     }
+
+
+def cloud_limit(body: dict) -> float | None:
+    """CQL2-JSON `eo:cloud_cover <= n` or the query extension's `lte`."""
+    f = body.get("filter")
+    if isinstance(f, dict) and f.get("op") in ("<=", "<") and f.get("args", [{}])[0].get("property") == "eo:cloud_cover":
+        return float(f["args"][1])
+    q = body.get("query", {}).get("eo:cloud_cover", {})
+    return float(q["lte"]) if "lte" in q else None
+
+
+def ncei(q: dict) -> list:
+    """daily-summaries records (values as stored, attributes "M,Q,S,TIME") from the GHCN fixture."""
+    stations = q.get("STATIONS", "").split(",")
+    start, end = q.get("STARTDATE", "0000-00-00"), q.get("ENDDATE", "9999-99-99")
+    types = [t for t in q.get("DATATYPES", "").split(",") if t]
+    by_date: dict[str, dict] = {}
+    for line in GHCN.read_text().splitlines()[1:]:
+        st, d, el, v, m, qf, sf, t = (line.split(",") + [""] * 8)[:8]
+        if st not in stations or (types and el not in types):
+            continue
+        day = f"{d[:4]}-{d[4:6]}-{d[6:]}"
+        if not (start <= day <= end):
+            continue
+        rec = by_date.setdefault(day, {"DATE": day, "STATION": st, "LATITUDE": "52.0989", "LONGITUDE": "5.1794",
+                                       "ELEVATION": "2.0", "NAME": "DE BILT, NL"})
+        rec[el] = f"{int(v):>5}"
+        rec[f"{el}_ATTRIBUTES"] = f"{m},{qf},{sf}" + (f",{t}" if t else "")
+    return [by_date[k] for k in sorted(by_date)]
+
+
+def open_meteo(q: dict, product: str) -> dict:
+    """Deterministic hourly series shaped like Open-Meteo (test data, not weather)."""
+    import datetime as dt
+    lat, lon = float(q.get("LATITUDE", 0)), float(q.get("LONGITUDE", 0))
+    if product == "archive":
+        d0 = dt.date.fromisoformat(q.get("START_DATE", "2025-06-01"))
+        d1 = dt.date.fromisoformat(q.get("END_DATE", "2025-06-02"))
+        hours = int(((d1 - d0).days + 1) * 24)
+    else:
+        d0 = dt.date(2025, 6, 13)
+        hours = int(q.get("FORECAST_DAYS", 2)) * 24
+    t0 = dt.datetime(d0.year, d0.month, d0.day)
+    times = [(t0 + dt.timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M") for h in range(hours)]
+    temp = [round(15 + 6 * math.sin((h - 9) / 24 * 2 * math.pi), 1) for h in range(hours)]
+    rain = [0.4 if h % 24 in (15, 16) else 0.0 for h in range(hours)]
+    if product == "archive" and hours > 30:
+        temp[30] = None  # one missing hour: shown as a gap
+    return {"latitude": lat, "longitude": lon, "elevation": 2.0, "generationtime_ms": 0.1, "utc_offset_seconds": 0,
+            "timezone": "GMT", "hourly_units": {"time": "iso8601", "temperature_2m": "°C", "precipitation": "mm"},
+            "hourly": {"time": times, "temperature_2m": temp, "precipitation": rain}}
 
 
 def mercator_bbox(z: int, x: int, y: int) -> tuple[float, float, float, float]:
@@ -257,7 +336,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, "<html>not a tile</html>", "text/html")
             z, x, y = map(int, m.groups()[1:])
             return self.send(200, render_png(mercator_bbox(z, x, y)), "image/png")
-        m = re.fullmatch(r"/files/([\w.]+)", p)
+        if p == "/ncei":
+            return self.send(200, json.dumps(ncei(q)))
+        if p in ("/openmeteo/forecast", "/openmeteo/archive"):
+            return self.send(200, json.dumps(open_meteo(q, p.rsplit("/", 1)[1])))
+        m = re.fullmatch(r"/files/([\w.\-]+)", p)
         if m and m.group(1) in FILES and FILES[m.group(1)].exists():
             return self.serve_file(FILES[m.group(1)])
         return self.send(404, json.dumps({"error": "not found"}))
@@ -287,11 +370,15 @@ class Handler(BaseHTTPRequestHandler):
             if "bbox" in body:
                 b = body["bbox"]
                 items = [i for i in items if not (i["bbox"][2] < b[0] or i["bbox"][0] > b[2] or i["bbox"][3] < b[1] or i["bbox"][1] > b[3])]
+            lim = cloud_limit(body)
+            if lim is not None:
+                items = [i for i in items if i["cloud"] <= lim]
             if "datetime" in body:
                 a, _, z = body["datetime"].partition("/")
                 if not z:
                     z = a
                 items = [i for i in items if (a in ("", "..") or i["datetime"] >= a) and (z in ("", "..") or i["datetime"] <= z)]
+            items = sorted(items, key=lambda i: i["datetime"])
             limit = int(body.get("limit", 10))
             token = int(body.get("token", 0))
             page = items[token:token + limit]

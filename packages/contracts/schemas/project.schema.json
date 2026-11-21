@@ -76,6 +76,9 @@
         "inspect-building",
         "done"
       ]
+    },
+    "time": {
+      "$ref": "#/definitions/TimeSlider"
     }
   },
   "definitions": {
@@ -224,6 +227,41 @@
         },
         "labels": {
           "type": "boolean"
+        },
+        "bands": {
+          "type": "array",
+          "description": "Raster display: one band (grey or ramp) or three (RGB), 1-based.",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          }
+        },
+        "stretch": {
+          "type": "array",
+          "description": "Raster display: [min, max] of stored values per shown band.",
+          "maxItems": 3,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "colormap": {
+          "type": "string",
+          "description": "Raster display ramp for one band.",
+          "enum": [
+            "gray",
+            "viridis",
+            "ndvi",
+            "rdbu",
+            "thermal"
+          ]
         }
       }
     },
@@ -453,6 +491,43 @@
         "sourceLayer": {
           "type": "string",
           "maxLength": 200
+        }
+      }
+    },
+    "TimeSlider": {
+      "type": "object",
+      "description": "Time slider state: the range shown and the current frame, in UTC. A frame is the half-open interval [start, end).",
+      "required": [
+        "start",
+        "end",
+        "step"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "end": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "step": {
+          "type": "string",
+          "enum": [
+            "hour",
+            "day",
+            "week",
+            "month",
+            "year"
+          ]
+        },
+        "frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "enabled": {
+          "type": "boolean"
         }
       }
     }

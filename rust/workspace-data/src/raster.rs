@@ -1,8 +1,11 @@
 //! Web Mercator PNG tiles rendered from imported rasters (COG/GeoTIFF/JPEG2000 → COG).
 //!
 //! GDAL warps the 256×256 tile window from the source (honouring NoData), then values are
-//! stretched with the per-band statistics recorded at import: one band → grey, three or more →
-//! RGB of bands 1–3. NoData and outside pixels are transparent.
+//! stretched for display: one band → grey or a colour ramp, three bands → RGB. Without a style
+//! the first three bands (or the only one) are stretched with the 2–98 % percentiles recorded at
+//! import. A [`RenderStyle`] picks bands (true colour, false colour, any order), the stretch per
+//! band and a ramp. Display styling never changes stored values: analysis and identify read the
+//! file, not the tiles. NoData and outside pixels are transparent.
 
 use std::{cell::RefCell, collections::HashMap, ffi::CString, path::Path, ptr};
 
@@ -25,13 +28,103 @@ pub fn close_all() {
     OPEN.with(|o| o.borrow_mut().clear());
 }
 
-fn warp_into(src: &Dataset, dst: &Dataset) -> Result<()> {
+/// Display style of a raster layer (tile URL query: `b=4,3,2&s=lo,hi;lo,hi;lo,hi&cm=ndvi`).
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct RenderStyle {
+    /// 1-based bands: one (grey/ramp) or three (RGB).
+    pub bands: Vec<usize>,
+    /// Stretch per shown band, in stored values.
+    pub stretch: Vec<[f64; 2]>,
+    /// Ramp for one band: gray | viridis | ndvi | rdbu | thermal.
+    pub colormap: Option<String>,
+}
+
+impl RenderStyle {
+    /// Parse `b`, `s` and `cm` query values; invalid parts are ignored.
+    pub fn parse(b: Option<&str>, s: Option<&str>, cm: Option<&str>) -> Self {
+        let bands: Vec<usize> = b
+            .map(|b| b.split(',').filter_map(|x| x.trim().parse().ok()).filter(|x| *x >= 1).collect())
+            .unwrap_or_default();
+        let stretch = s
+            .map(|s| {
+                s.split(';')
+                    .filter_map(|p| {
+                        let (a, b) = p.split_once(',')?;
+                        Some([a.trim().parse().ok()?, b.trim().parse().ok()?])
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        Self { bands, stretch, colormap: cm.filter(|c| !c.is_empty()).map(str::to_string) }
+    }
+}
+
+/// A named colour ramp: stops at positions 0–1.
+type Ramp = (&'static str, &'static [(f64, [u8; 3])]);
+
+const RAMPS: &[Ramp] = &[
+    ("gray", &[(0.0, [0, 0, 0]), (1.0, [255, 255, 255])]),
+    (
+        "viridis",
+        &[
+            (0.0, [68, 1, 84]),
+            (0.25, [59, 82, 139]),
+            (0.5, [33, 145, 140]),
+            (0.75, [94, 201, 98]),
+            (1.0, [253, 231, 37]),
+        ],
+    ),
+    (
+        "ndvi",
+        &[
+            (0.0, [140, 81, 10]),
+            (0.35, [223, 194, 125]),
+            (0.5, [246, 232, 195]),
+            (0.65, [128, 205, 120]),
+            (1.0, [0, 104, 55]),
+        ],
+    ),
+    (
+        "rdbu",
+        &[
+            (0.0, [178, 24, 43]),
+            (0.25, [239, 138, 98]),
+            (0.5, [247, 247, 247]),
+            (0.75, [103, 169, 207]),
+            (1.0, [33, 102, 172]),
+        ],
+    ),
+    (
+        "thermal",
+        &[
+            (0.0, [49, 54, 149]),
+            (0.25, [116, 173, 209]),
+            (0.5, [255, 255, 191]),
+            (0.75, [244, 109, 67]),
+            (1.0, [165, 0, 38]),
+        ],
+    ),
+];
+
+/// Colour of a ramp at t ∈ [0, 1].
+pub fn ramp(name: &str, t: f64) -> [u8; 3] {
+    let stops = RAMPS.iter().find(|r| r.0 == name).map(|r| r.1).unwrap_or(RAMPS[0].1);
+    let t = t.clamp(0.0, 1.0);
+    for w in stops.windows(2) {
+        let ((a, ca), (b, cb)) = (w[0], w[1]);
+        if t <= b {
+            let f = if b > a { (t - a) / (b - a) } else { 0.0 };
+            return [0, 1, 2].map(|i| (ca[i] as f64 + (cb[i] as f64 - ca[i] as f64) * f).round() as u8);
+        }
+    }
+    stops[stops.len() - 1].1
+}
+
+fn warp_into(src: &Dataset, dst: &Dataset, bands: &[usize]) -> Result<()> {
     let mut args: Vec<String> =
         ["-r", "bilinear", "-dstnodata", "nan", "-wo", "INIT_DEST=NO_DATA", "-q"].map(String::from).to_vec();
-    if src.raster_count() != dst.raster_count() {
-        for b in 1..=dst.raster_count() {
-            args.extend(["-srcband".into(), b.to_string(), "-dstband".into(), b.to_string()]);
-        }
+    for (i, b) in bands.iter().enumerate() {
+        args.extend(["-srcband".into(), b.to_string(), "-dstband".into(), (i + 1).to_string()]);
     }
     let cargs: Vec<CString> =
         args.iter().map(|a| CString::new(a.as_str())).collect::<std::result::Result<_, _>>()?;
@@ -54,18 +147,39 @@ fn warp_into(src: &Dataset, dst: &Dataset) -> Result<()> {
     Ok(())
 }
 
-/// Render tile z/x/y; None when the tile has no data.
+/// Render tile z/x/y with the default style; None when the tile has no data.
 pub fn render_tile(cog: &Path, info: &RasterInfo, z: u8, x: u32, y: u32) -> Result<Option<Vec<u8>>> {
+    render_tile_styled(cog, info, z, x, y, &RenderStyle::default())
+}
+
+/// Render tile z/x/y with a display style; None when the tile has no data.
+pub fn render_tile_styled(
+    cog: &Path,
+    info: &RasterInfo,
+    z: u8,
+    x: u32,
+    y: u32,
+    style: &RenderStyle,
+) -> Result<Option<Vec<u8>>> {
     if z > 24 || x >= (1 << z) || y >= (1 << z) {
         bail!("tile out of range");
     }
     let res = 2.0 * ORIGIN / (256.0 * (1u64 << z) as f64);
     let minx = -ORIGIN + x as f64 * 256.0 * res;
     let maxy = ORIGIN - y as f64 * 256.0 * res;
-    let bands = info.bands.clamp(1, 3);
-    let use_rgb = info.bands >= 3;
+    let chosen: Vec<usize> = if style.bands.len() == 1 || style.bands.len() == 3 {
+        if let Some(b) = style.bands.iter().find(|b| **b > info.bands) {
+            bail!("band {b} does not exist ({} bands)", info.bands);
+        }
+        style.bands.clone()
+    } else if info.bands >= 3 {
+        vec![1, 2, 3]
+    } else {
+        vec![1]
+    };
+    let use_rgb = chosen.len() == 3;
     let mem = DriverManager::get_driver_by_name("MEM")?;
-    let mut dst = mem.create_with_band_type::<f32, _>("", 256, 256, if use_rgb { 3 } else { 1 })?;
+    let mut dst = mem.create_with_band_type::<f32, _>("", 256, 256, chosen.len())?;
     dst.set_geo_transform(&[minx, res, 0.0, maxy, 0.0, -res])?;
     dst.set_spatial_ref(&SpatialRef::from_epsg(3857)?)?;
     for b in 1..=dst.raster_count() {
@@ -79,15 +193,28 @@ pub fn render_tile(cog: &Path, info: &RasterInfo, z: u8, x: u32, y: u32) -> Resu
         if !open.contains_key(&key) {
             open.insert(key.clone(), Dataset::open(cog).with_context(|| format!("open {}", cog.display()))?);
         }
-        warp_into(&open[&key], &dst)
+        warp_into(&open[&key], &dst, &chosen)
     })?;
     let n = 256 * 256;
     let mut planes: Vec<Vec<f32>> = Vec::new();
     for b in 1..=(if use_rgb { 3 } else { 1 }) {
         planes.push(dst.rasterband(b)?.read_as::<f32>((0, 0), (256, 256), (256, 256), None)?.data().to_vec());
     }
-    let stats: Vec<[f64; 2]> =
-        (0..bands).map(|i| info.stats.get(i).copied().unwrap_or([0.0, 255.0])).collect();
+    let stats: Vec<[f64; 2]> = chosen
+        .iter()
+        .enumerate()
+        .map(|(i, b)| {
+            style.stretch.get(i).copied().filter(|s| s[1] > s[0]).unwrap_or_else(|| {
+                info.percentiles
+                    .get(b - 1)
+                    .copied()
+                    .filter(|p| p[1] > p[0])
+                    .or(info.stats.get(b - 1).copied())
+                    .unwrap_or([0.0, 255.0])
+            })
+        })
+        .collect();
+    let cm = style.colormap.as_deref().filter(|_| !use_rgb);
     let mut rgba = vec![0u8; n * 4];
     let mut any = false;
     for i in 0..n {
@@ -107,6 +234,11 @@ pub fn render_tile(cog: &Path, info: &RasterInfo, z: u8, x: u32, y: u32) -> Resu
         };
         let (r, g, b) = if use_rgb {
             (st(0, vals[0]), st(1, vals[1]), st(2, vals[2]))
+        } else if let Some(name) = cm {
+            let [lo, hi] = stats[0];
+            let t = if hi > lo { (vals[0] as f64 - lo) / (hi - lo) } else { 0.5 };
+            let c = ramp(name, t);
+            (c[0], c[1], c[2])
         } else {
             let v = st(0, vals[0]);
             (v, v, v)

@@ -132,6 +132,10 @@ description = "Phase 1 exit gate: hosted web and offline desktop end-to-end test
 cmd = "python scripts/solvor.py exit-gate-phase3"
 description = "Phase 3 exit gate: reference analysis chain vs an independent oracle (web + desktop), cancel/retry trial"
 
+[tasks.exit-gate-phase4]
+cmd = "python scripts/solvor.py exit-gate-phase4"
+description = "Phase 4 exit gate: STAC online/offline, cloud-masked NDVI, change, stations and zonal vs independent oracles; web/desktop parity"
+
 [tasks.exit-gate-phase2]
 cmd = "python scripts/solvor.py exit-gate-phase2"
 description = "Phase 2 exit gate: one import per driver, services, editing, offline package download/resume/edit"

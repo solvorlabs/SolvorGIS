@@ -8,11 +8,11 @@ import type { DataSetCatalog, FeatureQuery, LayerNode, ProjectDocument } from "@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { useStore } from "zustand";
 import type { LngLat } from "./geo";
-import type { DatasetRecord, PackageProgress, JobRecord } from "./data";
+import type { DatasetRecord, PackageProgress, JobRecord, PixelValues } from "./data";
 import type { UserLayerInfo } from "./style";
 import { ConflictError, type Transport } from "./transport";
 
-export type Panel = "browse" | "layers" | "inspect" | "analyze" | "share" | "bookmarks" | "add-data" | "offline" | "details";
+export type Panel = "browse" | "layers" | "inspect" | "analyze" | "share" | "bookmarks" | "add-data" | "offline" | "details" | "imagery" | "georef";
 export type Mode =
   | "inspect"
   | "select-box"
@@ -133,6 +133,12 @@ export interface WorkspaceState {
    * added to the map when they finish (submitted in this session). */
   jobs: JobRecord[];
   trackedJobs: string[];
+  /** Phase 4: time-enabled layers without data in the current frame. */
+  timeGaps: string[];
+  /** Pixel values at a clicked point of a raster layer (identify reads the file, not the tiles). */
+  rasterValues: { lngLat: LngLat; layerName: string; datasetId: string; values: PixelValues } | null;
+  /** When set, the next map click goes here instead of identify (e.g. a control point). */
+  pick: ((p: LngLat) => void) | null;
 }
 
 export interface WorkspaceActions {
@@ -186,6 +192,9 @@ export function createWorkspace(init: {
     packageProgress: {},
     jobs: [],
     trackedJobs: [],
+    timeGaps: [],
+    rasterValues: null,
+    pick: null,
     update(fn) {
       const next = fn(get().doc);
       if (next === get().doc) return;
@@ -211,6 +220,8 @@ export function createWorkspace(init: {
     escape() {
       const s = get();
       if (s.commandOpen) return set({ commandOpen: false }), true;
+      if (s.pick) return set({ pick: null }), true;
+      if (s.rasterValues) return set({ rasterValues: null }), true;
       if (s.mode !== "inspect") {
         set({ mode: "inspect", measure: { points: [], done: false } });
         if (s.mode.startsWith("edit-")) {

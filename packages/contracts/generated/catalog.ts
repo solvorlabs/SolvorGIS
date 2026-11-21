@@ -107,6 +107,27 @@ export interface LayerStyle {
   width?: number;
   radius?: number;
   labels?: boolean;
+  /**
+   * Raster display: one band (grey or ramp) or three (RGB), 1-based.
+   *
+   * @minItems 1
+   * @maxItems 3
+   */
+  bands?: [number] | [number, number] | [number, number, number];
+  /**
+   * Raster display: [min, max] of stored values per shown band.
+   *
+   * @maxItems 3
+   */
+  stretch?:
+    | []
+    | [[number, number]]
+    | [[number, number], [number, number]]
+    | [[number, number], [number, number], [number, number]];
+  /**
+   * Raster display ramp for one band.
+   */
+  colormap?: "gray" | "viridis" | "ndvi" | "rdbu" | "thermal";
 }
 export interface FileEntry {
   path: string;

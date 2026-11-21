@@ -56,10 +56,10 @@ impl UserData {
         }
         GpkgStore::open(dir.join("data.gpkg"))
     }
-    fn uploads(&self) -> PathBuf {
+    pub(crate) fn uploads(&self) -> PathBuf {
         self.root.join("scratch").join("uploads")
     }
-    fn policy(&self) -> anyhow::Result<NetPolicy> {
+    pub(crate) fn policy(&self) -> anyhow::Result<NetPolicy> {
         if self.offline {
             anyhow::bail!(
                 "working offline: network services are not available; use data on this device or an installed package"
@@ -496,6 +496,7 @@ pub async fn svc_add(ud: U<'_>, project_id: String, body: Value) -> Res<Value> {
             "ogcapi" => json!({"dataset": ogcapi::snapshot(&st, url, body["collection"].as_str().ok_or_else(|| anyhow::anyhow!("choose a collection"))?, name, bbox, &p)?}),
             "rest" => json!({"dataset": rest::snapshot(&st, url, serde_json::from_value(body["mapping"].clone()).unwrap_or_default(), name, &p)?}),
             "stac" => json!({"dataset": stac::snapshot(&st, url, serde_json::from_value(body["query"].clone()).unwrap_or_default(), name, &p)?}),
+            "ncei" | "openmeteo" => crate::eo::weather_snapshot(&st, &body, &p)?,
             k => anyhow::bail!("unknown service type '{k}'"),
         })
     })
@@ -510,7 +511,8 @@ pub async fn svc_stac_search(ud: U<'_>, body: Value) -> Res<Value> {
         let url = body["url"].as_str().ok_or_else(|| anyhow::anyhow!("url missing"))?;
         let q: stac::StacQuery = serde_json::from_value(body["query"].clone()).unwrap_or_default();
         let (items, pages) = stac::search(url, &q, &p)?;
-        Ok(json!({"items": items, "pages": pages}))
+        let footprints: Vec<Value> = items.iter().map(stac::footprint).collect();
+        Ok(json!({"items": items, "footprints": footprints, "pages": pages}))
     })
     .await
 }
@@ -878,13 +880,39 @@ pub fn serve(ud: &UserData, rest: &str, query: Option<&str>) -> http::Response<V
             let (Ok(z), Ok(x), Ok(y)) = parsed else {
                 return respond(400, "text/plain", b"bad tile".to_vec());
             };
+            let q = |k: &str| {
+                query
+                    .and_then(|q| q.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}=")[..])))
+                    .map(percent_decode)
+            };
+            let style = raster::RenderStyle::parse(q("b").as_deref(), q("s").as_deref(), q("cm").as_deref());
             match ud.store(pid).and_then(|st| {
                 let rec = st.get(id)?;
                 let info = rec.raster.ok_or_else(|| anyhow::anyhow!("not a raster layer"))?;
-                raster::render_tile(&ud.blobs.path(&info.sha256)?, &info, z, x, y)
+                raster::render_tile_styled(&ud.blobs.path(&info.sha256)?, &info, z, x, y, &style)
             }) {
                 Ok(Some(png)) => respond(200, "image/png", png),
                 Ok(None) => respond(204, "image/png", vec![]),
+                Err(e) => respond(400, "text/plain", format!("{e:#}").into_bytes()),
+            }
+        }
+        [pid, id, "pixels.png"] => {
+            let max = query
+                .and_then(|q| q.split('&').find_map(|kv| kv.strip_prefix("max=")))
+                .and_then(|v| v.parse::<usize>().ok())
+                .unwrap_or(1024)
+                .min(4096);
+            match ud
+                .store(pid)
+                .and_then(|st| solvor_workspace_data::eo::pixel_preview(&st.get(id)?, &ud.blobs, max))
+            {
+                Ok((png, scale, size)) => crate::cors(http::Response::builder().status(200))
+                    .header("Content-Type", "image/png")
+                    .header("x-solvor-scale", scale.to_string())
+                    .header("x-solvor-size", format!("{},{}", size[0], size[1]))
+                    .header("Access-Control-Expose-Headers", "x-solvor-scale, x-solvor-size")
+                    .body(png)
+                    .unwrap(),
                 Err(e) => respond(400, "text/plain", format!("{e:#}").into_bytes()),
             }
         }

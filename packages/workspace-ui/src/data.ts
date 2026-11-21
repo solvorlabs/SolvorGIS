@@ -29,6 +29,25 @@ export interface RasterInfo {
   nodata: number | null;
   resolution: [number, number];
   stats: [number, number][];
+  /** Band descriptions (B04, SCL, ST_B10…); empty strings when the file has none. */
+  bandNames?: string[];
+  /** Per band [scale, offset] from stored to physical values. */
+  scaleOffset?: [number, number][];
+  /** Per band [2 %, 98 %] percentiles of stored values (default display stretch). */
+  percentiles?: [number, number][];
+  unit?: string;
+}
+
+/** Validity time of a dataset, in UTC (decision 0019). */
+export interface TimeInfo {
+  start?: string;
+  end?: string;
+  /** Row start-time field; `endField` the exclusive row end. */
+  field?: string;
+  endField?: string;
+  product: "observation" | "forecast" | "reanalysis" | "imagery" | "derived";
+  issued?: string;
+  label?: string;
 }
 
 export interface RefreshState {
@@ -44,7 +63,7 @@ export interface RefreshState {
 }
 
 export interface SourceDef {
-  kind: "wfs" | "ogcapi" | "rest" | "stac";
+  kind: "wfs" | "ogcapi" | "rest" | "stac" | "ncei" | "openmeteo";
   url: string;
   params: Record<string, unknown>;
   refresh: RefreshState;
@@ -66,6 +85,7 @@ export interface DatasetRecord {
   lineage: LineageStep[];
   source: SourceDef | null;
   raster: RasterInfo | null;
+  time?: TimeInfo | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -380,7 +400,7 @@ export interface UserDataApi {
   rename(projectId: string, id: string, name: string): Promise<DatasetRecord>;
   remove(projectId: string, id: string): Promise<void>;
   geojsonUrl(projectId: string, id: string, revision: number, filter?: string): string;
-  tileUrl(projectId: string, id: string, revision: number): string;
+  tileUrl(projectId: string, id: string, revision: number, style?: RasterStyleQuery): string;
   table(projectId: string, id: string, req: TableRequest): Promise<TablePage>;
   select(projectId: string, id: string, req: SelectRequest): Promise<SelectResult>;
   edit(projectId: string, id: string, req: EditRequest): Promise<EditOutcome>;
@@ -395,7 +415,7 @@ export interface UserDataApi {
   schedule(projectId: string, id: string, s: RefreshState): Promise<DatasetRecord>;
   capabilities(kind: ServiceKind, url: string): Promise<ServiceCapabilities>;
   addService(projectId: string, body: Record<string, unknown>): Promise<{ source?: ServiceSource; dataset?: DatasetRecord }>;
-  stacSearch(url: string, query: Record<string, unknown>): Promise<{ items: Array<Record<string, unknown>> }>;
+  stacSearch(url: string, query: Record<string, unknown>): Promise<{ items: Array<Record<string, unknown>>; footprints?: StacFootprint[]; pages?: number }>;
   estimate(projectId: string, req: PackageRequest): Promise<Estimate>;
   /** Hosted: build a package on the server for download by link or file. */
   buildPackage?(projectId: string, req: PackageRequest): Promise<HostedPackage>;
@@ -406,6 +426,115 @@ export interface UserDataApi {
   probePaths?(paths: string[]): Promise<ProbeResult>;
   /** Phase 3: analysis jobs, chains and recipes. */
   jobs?: JobsApi;
+  /** Phase 4: imagery, pixel values, time, weather, georeferencing. */
+  eo?: EoApi;
+}
+
+// ------------------------------------------------------------------ Phase 4: imagery, time, weather
+
+/** Display style of a raster layer as tile query values (never changes stored values). */
+export interface RasterStyleQuery {
+  bands?: number[];
+  stretch?: Array<[number, number]>;
+  colormap?: string;
+}
+
+export function rasterStyleQuery(s?: RasterStyleQuery): string {
+  if (!s) return "";
+  const q: string[] = [];
+  if (s.bands && (s.bands.length === 1 || s.bands.length === 3)) q.push(`b=${s.bands.join(",")}`);
+  if (s.stretch?.length) q.push(`s=${encodeURIComponent(s.stretch.map((p) => p.join(",")).join(";"))}`);
+  if (s.colormap) q.push(`cm=${encodeURIComponent(s.colormap)}`);
+  return q.length ? `&${q.join("&")}` : "";
+}
+
+/** A STAC item as a footprint (saved searches keep the same properties). */
+export interface StacFootprint {
+  type: "Feature";
+  id: string;
+  geometry: GeoJSON.Geometry | null;
+  properties: {
+    item_id: string;
+    collection?: string;
+    datetime?: string;
+    cloud_cover?: number | null;
+    platform?: string;
+    constellation?: string;
+    instruments?: string;
+    processing_level?: string;
+    tile?: string;
+    gsd?: number;
+    sun_elevation?: number;
+    orbit_state?: string;
+    /** JSON text: { key: { href, type, title, roles, gsd, account } }. */
+    assets: string;
+    self?: string;
+  };
+}
+
+export interface StacAsset {
+  key: string;
+  href: string;
+  type?: string;
+  title?: string;
+  roles?: string[];
+  account?: boolean;
+}
+
+export function stacAssets(f: StacFootprint): StacAsset[] {
+  try {
+    const m = JSON.parse(f.properties.assets || "{}") as Record<string, Omit<StacAsset, "key">>;
+    return Object.entries(m).map(([key, a]) => ({ key, ...a }));
+  } catch {
+    return [];
+  }
+}
+
+export interface PixelValues {
+  inside: boolean;
+  pixel?: [number, number];
+  bands?: Array<{ band: number; name: string; stored: number | null; value: number | null; nodata: boolean; unit: string }>;
+  time?: TimeInfo | null;
+}
+
+export interface Gcp {
+  id?: string;
+  pixel: number;
+  line: number;
+  x: number;
+  y: number;
+}
+
+export interface GeorefFit {
+  order: number;
+  points: number;
+  redundancy: number;
+  allowedOrders: number[];
+  condition: number;
+  residuals: Array<{ id: string; dx: number; dy: number; errorM: number; errorPx: number; looM: number | null }>;
+  rmseM: number;
+  rmsePx: number;
+  looRmseM: number | null;
+  pixelSizeM: number;
+  warnings: string[];
+}
+
+export interface WeatherStation {
+  id: string;
+  name?: string;
+  lon?: number;
+  lat?: number;
+}
+
+export interface EoApi {
+  value(projectId: string, id: string, lon: number, lat: number): Promise<PixelValues>;
+  setTime(projectId: string, id: string, time: TimeInfo | null): Promise<DatasetRecord>;
+  /** URL of a pixel-space PNG of a raster (georeferencing). */
+  pixelsUrl(projectId: string, id: string, max: number): string;
+  materialize(projectId: string, body: { href: string; item: Record<string, unknown>; asset?: string; aoi?: [number, number, number, number]; name?: string }): Promise<{ dataset: DatasetRecord }>;
+  offline(projectId: string, body: { datasetId: string; bbox?: [number, number, number, number]; datetime?: string; maxCloud?: number }): Promise<{ features: StacFootprint[]; matched: number }>;
+  importGhcn(projectId: string, file: File, station: WeatherStation, name?: string): Promise<{ dataset: DatasetRecord; summary: Record<string, unknown> }>;
+  georefFit(gcps: Gcp[], gcpCrs: string, order?: number): Promise<GeorefFit>;
 }
 
 // ------------------------------------------------------------------ Phase 3: analysis jobs
@@ -413,7 +542,7 @@ export interface UserDataApi {
 export interface ToolParam {
   name: string;
   label: string;
-  type: "number" | "integer" | "boolean" | "select" | "text" | "field" | "fields" | "aggregates";
+  type: "number" | "integer" | "boolean" | "select" | "text" | "field" | "fields" | "aggregates" | "bands" | "classes" | "numbers" | "point";
   unit?: string;
   default?: unknown;
   options?: Array<{ value: string; label: string }>;
@@ -425,8 +554,11 @@ export interface ToolParam {
 export interface ToolInput {
   name: string;
   label: string;
-  geometry: "point" | "line" | "polygon" | "any" | "table";
+  geometry: "point" | "line" | "polygon" | "any" | "table" | "raster";
   optional?: boolean;
+  /** A list of rasters (named a, b, c… in expressions). */
+  list?: boolean;
+  min?: number;
 }
 
 export interface ToolDef {

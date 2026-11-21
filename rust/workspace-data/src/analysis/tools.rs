@@ -16,11 +16,12 @@ fn select(name: &str, label: &str, options: &[(&str, &str)], default: Option<&st
            "default": default})
 }
 
-/// The catalogue (stable order: overlay, joins and proximity, clustering and density).
+/// The catalogue (stable order: overlay, joins and proximity, clustering and density, imagery,
+/// raster).
 pub fn catalogue() -> Value {
     let collapse = "collapse";
     let invalid = "invalid";
-    json!([
+    let vector = json!([
         {"tool": "buffer", "group": "Overlay", "title": "Buffer", "description": "Areas within a distance of each feature (metres).",
          "inputs": [input("input", "Layer", "any")],
          "params": [num("distanceM", "Distance", "m", json!(100)), num("segments", "Segments per quarter circle", "", json!(8)),
@@ -84,5 +85,99 @@ pub fn catalogue() -> Value {
                     select("kernel", "Kernel", &[("quartic", "Quartic"), ("gaussian", "Gaussian")], Some("quartic")),
                     json!({"name": "weightField", "label": "Weight field (optional)", "type": "field", "of": "input", "optional": true})],
          "options": [invalid]},
-    ])
+    ]);
+    let mut all = vector.as_array().cloned().unwrap_or_default();
+    all.extend(raster_catalogue());
+    Value::Array(all)
+}
+
+fn raster(name: &str, label: &str) -> Value {
+    json!({"name": name, "label": label, "geometry": "raster"})
+}
+
+fn rasters(name: &str, label: &str, min: usize) -> Value {
+    json!({"name": name, "label": label, "geometry": "raster", "list": true, "min": min})
+}
+
+const INDICES: &[(&str, &str)] = &[
+    ("ndvi", "NDVI (vegetation)"),
+    ("ndwi", "NDWI (open water, McFeeters)"),
+    ("mndwi", "MNDWI (water, with SWIR)"),
+    ("ndbi", "NDBI (built-up)"),
+    ("ndmi", "NDMI (moisture)"),
+    ("nbr", "NBR (burn ratio)"),
+    ("savi", "SAVI (soil-adjusted vegetation)"),
+    ("evi", "EVI (enhanced vegetation)"),
+];
+
+/// Raster, imagery and time-series tools (Phase 4).
+fn raster_catalogue() -> Vec<Value> {
+    let (rs, sc, invalid) = ("resampling", "scaling", "invalid");
+    vec![
+        json!({"tool": "index", "group": "Imagery", "title": "Spectral index", "description": "NDVI, NDWI and other indices from the sensor's bands, with the cloud mask from SCL or QA_PIXEL.",
+         "inputs": [raster("input", "Scene"), {"name": "qa", "label": "Quality layer (if separate)", "geometry": "raster", "optional": true}],
+         "params": [select("index", "Index", INDICES, Some("ndvi")),
+                    {"name": "cloudMask", "label": "Mask clouds and shadows", "type": "boolean", "default": true},
+                    select("sensor", "Sensor", &[("sentinel2", "Sentinel-2"), ("landsat", "Landsat 8/9"), ("generic", "Other (band names red, nir…)")], None)],
+         "options": [sc, rs]}),
+        json!({"tool": "cloudMask", "group": "Imagery", "title": "Cloud mask", "description": "Set cloud, shadow and cirrus pixels to NoData in every band (SCL or QA_PIXEL).",
+         "inputs": [raster("input", "Scene"), {"name": "qa", "label": "Quality layer (if separate)", "geometry": "raster", "optional": true}],
+         "params": [], "options": []}),
+        json!({"tool": "surfaceTemperature", "group": "Imagery", "title": "Land surface temperature", "description": "Landsat Collection 2 surface temperature (ST_B10) with scale/offset and the QA_PIXEL mask.",
+         "inputs": [raster("input", "Landsat scene"), {"name": "qa", "label": "QA_PIXEL layer (if separate)", "geometry": "raster", "optional": true}],
+         "params": [select("units", "Units", &[("kelvin", "Kelvin"), ("celsius", "°C"), ("fahrenheit", "°F")], Some("celsius")),
+                    {"name": "cloudMask", "label": "Mask clouds and shadows", "type": "boolean", "default": true}],
+         "options": [sc]}),
+        json!({"tool": "bands", "group": "Imagery", "title": "Band composite", "description": "Choose and order bands (e.g. B08,B04,B03 for false colour) into a new raster.",
+         "inputs": [raster("input", "Raster")],
+         "params": [{"name": "bands", "label": "Bands in order (names or numbers)", "type": "bands", "default": "B04,B03,B02"}],
+         "options": []}),
+        json!({"tool": "change", "group": "Imagery", "title": "Change between dates", "description": "Difference, ratio or percent change of two aligned rasters; cloud in one date is a gap, not a change.",
+         "inputs": [raster("before", "Before"), raster("after", "After")],
+         "params": [select("method", "Change", &[("difference", "After − before"), ("ratio", "After / before"), ("percent", "Percent change")], Some("difference")),
+                    num("threshold", "Change threshold for classes (optional)", "", Value::Null)],
+         "options": [rs]}),
+        json!({"tool": "timeSeries", "group": "Imagery", "title": "Time series", "description": "Value at a point (or zone mean) for each dated raster; missing dates stay gaps.",
+         "inputs": [rasters("inputs", "Dated rasters", 1), {"name": "zone", "label": "Zone (instead of a point)", "geometry": "polygon", "optional": true}],
+         "params": [{"name": "at", "label": "Point", "type": "point"},
+                    select("index", "Measure", &[("", "Band 1 value"), ("ndvi", "NDVI"), ("ndwi", "NDWI"), ("ndmi", "NDMI"), ("evi", "EVI")], Some("")),
+                    {"name": "from", "label": "From (UTC date, optional)", "type": "text"},
+                    {"name": "to", "label": "Until (exclusive, optional)", "type": "text"},
+                    num("maxInvalid", "Gap when more than this fraction is invalid", "0–1", Value::Null)],
+         "options": [sc]}),
+        json!({"tool": "rasterCalc", "group": "Raster", "title": "Raster calculator", "description": "Expression over rasters a, b, …: e.g. (a.B08 - a.B04) / (a.B08 + a.B04). NoData and division by zero give NoData.",
+         "inputs": [rasters("inputs", "Rasters (a, b, c…)", 1)],
+         "params": [{"name": "expression", "label": "Expression", "type": "text", "default": "a * 1"},
+                    {"name": "unit", "label": "Unit of the result (optional)", "type": "text"}],
+         "options": [rs]}),
+        json!({"tool": "reclassify", "group": "Raster", "title": "Reclassify", "description": "Class values from ranges (min ≤ value < max).",
+         "inputs": [raster("input", "Raster")],
+         "params": [{"name": "classes", "label": "Classes", "type": "classes", "default": [{"max": 0.2, "value": 1}, {"min": 0.2, "max": 0.5, "value": 2}, {"min": 0.5, "value": 3}]},
+                    select("unmatched", "Values outside every class", &[("nodata", "NoData"), ("keep", "Keep the value")], Some("nodata"))],
+         "options": []}),
+        json!({"tool": "weightedOverlay", "group": "Raster", "title": "Weighted overlay", "description": "Weighted sum of rasters; NoData in any input gives NoData.",
+         "inputs": [rasters("inputs", "Rasters", 2)],
+         "params": [{"name": "weights", "label": "Weights, in input order", "type": "numbers", "default": "0.5,0.5"},
+                    {"name": "normalize", "label": "Divide by the sum of the weights", "type": "boolean", "default": false}],
+         "options": [rs]}),
+        json!({"tool": "zonal", "group": "Raster", "title": "Zonal statistics", "description": "Count, sum, mean, min and max of a raster per polygon. Use the fractional rule for counts such as population.",
+         "inputs": [input("zones", "Zones", "polygon"), raster("raster", "Raster")],
+         "params": [select("rule", "Pixels in a zone", &[("fractional", "Weighted by the covered part of each pixel (counts, population)"), ("centre", "Pixel centre inside"), ("allTouched", "Every touched pixel")], None)],
+         "options": [invalid, "prefix"]}),
+        json!({"tool": "clipRaster", "group": "Raster", "title": "Clip or mask raster", "description": "Cut a raster to polygons (pixel centres inside) or mask them; NoData stays NoData.",
+         "inputs": [raster("input", "Raster"), {"name": "clip", "label": "Clip polygons", "geometry": "polygon", "optional": true}],
+         "params": [{"name": "crop", "label": "Cut the extent to the polygons", "type": "boolean", "default": true},
+                    {"name": "invert", "label": "Mask the inside instead", "type": "boolean", "default": false}],
+         "options": [invalid]}),
+        json!({"tool": "resample", "group": "Raster", "title": "Resample", "description": "New cell size or CRS with an explicit resampling method.",
+         "inputs": [raster("input", "Raster")],
+         "params": [num("cellSize", "Cell size", "CRS units", json!(20)),
+                    {"name": "crs", "label": "New CRS (optional, e.g. EPSG:3035)", "type": "text"},
+                    select("method", "Resampling", &[("nearest", "Nearest (classes)"), ("bilinear", "Bilinear"), ("cubic", "Cubic"), ("average", "Average"), ("mode", "Most common")], None)],
+         "options": []}),
+        json!({"tool": "mosaic", "group": "Raster", "title": "Mosaic", "description": "Join rasters on one grid; overlaps use the chosen rule.",
+         "inputs": [rasters("inputs", "Rasters", 2)],
+         "params": [select("method", "Where rasters overlap", &[("first", "First raster wins"), ("last", "Last raster wins"), ("min", "Minimum"), ("max", "Maximum"), ("mean", "Mean")], Some("first"))],
+         "options": [rs]}),
+    ]
 }

@@ -3,6 +3,7 @@ import { type ImportOptions, type ImportResult, type LayerProbe, type ProbeRepor
 import { type Workspace, useWs } from "../store";
 import { HostError } from "../transport";
 import { addUserLayer, upsertDataset } from "../userdata";
+import { WeatherImport } from "./Imagery";
 
 function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
@@ -447,6 +448,7 @@ export function AddDataPanel({ ws }: { ws: Workspace }) {
             </p>
           )}
           <ServiceConnect ws={ws} />
+          <WeatherImport ws={ws} />
         </>
       )}
       {pending && <ImportReview ws={ws} pending={pending} onDone={() => setPending(null)} />}

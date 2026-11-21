@@ -18,6 +18,7 @@ pub mod auth;
 pub mod config;
 pub mod data;
 pub mod engine_routes;
+pub mod eo;
 pub mod error;
 pub mod jobs;
 pub mod projects;
@@ -32,7 +33,7 @@ use axum::{
     http::{Method, StatusCode},
     middleware::{self, Next},
     response::{IntoResponse, Response},
-    routing::{delete, get, post},
+    routing::{delete, get, post, put},
 };
 use sqlx::postgres::PgPoolOptions;
 use tower_http::{
@@ -152,6 +153,15 @@ pub fn router(state: Shared) -> Router {
         .route("/projects/{pid}/recipes", get(jobs::recipes).post(jobs::save_recipe))
         .route("/recipes/{id}", delete(jobs::delete_recipe))
         .route("/recipes/{id}/replay", post(jobs::replay))
+        // Phase 4: imagery, pixel values, time, weather and georeferencing.
+        .route("/projects/{pid}/datasets/{id}/value", get(eo::value))
+        .route("/projects/{pid}/datasets/{id}/time", put(eo::set_time))
+        .route("/projects/{pid}/datasets/{id}/pixels.png", get(eo::pixels))
+        .route("/projects/{pid}/stac/materialize", post(eo::materialize))
+        .route("/projects/{pid}/stac/offline", post(eo::offline))
+        .route("/projects/{pid}/weather/ghcn", post(eo::ghcn))
+        .route("/georef/fit", post(eo::georef_fit))
+        .route("/time/frames", get(eo::frames))
         .layer(RequestBodyLimitLayer::new(2 * 1024 * 1024))
         .fallback(|| async { error::ApiError::new(StatusCode::NOT_FOUND, "not_found", "no such API route") });
 

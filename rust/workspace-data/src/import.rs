@@ -52,6 +52,10 @@ pub struct ImportOptions {
     /// Provenance supplied by the caller (original file name, size, sha256, provider, URL…).
     #[serde(default)]
     pub provenance: Map<String, Value>,
+    /// Validity time of the content (e.g. a STAC item's acquisition time). Rasters without it
+    /// take a date found in the file name or metadata as a one-day interval.
+    #[serde(default)]
+    pub time: Option<crate::model::TimeInfo>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -165,6 +169,7 @@ pub fn new_record(name: &str, kind: DatasetKind, crs: &CrsInfo, fields: Vec<Fiel
         lineage: vec![],
         source: Value::Null,
         raster: None,
+        time: None,
         created_at: ts.clone(),
         updated_at: ts,
     }
@@ -494,6 +499,36 @@ pub fn last_error() -> String {
     }
 }
 
+/// Band descriptions, [scale, offset] and [2nd, 98th] percentiles (from a decimated read of at
+/// most 1024 × 1024 pixels, NoData excluded).
+/// Band names, [scale, offset] and [2 %, 98 %] percentiles per band.
+pub type BandMeta = (Vec<String>, Vec<[f64; 2]>, Vec<[f64; 2]>);
+
+pub fn band_meta(path: &Path) -> Result<BandMeta> {
+    let ds = Dataset::open(path)?;
+    let (w, h) = ds.raster_size();
+    let f = (w.max(h) as f64 / 1024.0).max(1.0);
+    let (bw, bh) = (((w as f64 / f) as usize).max(1), ((h as f64 / f) as usize).max(1));
+    let (mut names, mut so, mut pct) = (vec![], vec![], vec![]);
+    for i in 1..=ds.raster_count() {
+        let b = ds.rasterband(i)?;
+        names.push(gdal::Metadata::description(&b).unwrap_or_default());
+        so.push([b.scale().unwrap_or(1.0), b.offset().unwrap_or(0.0)]);
+        let nd = b.no_data_value();
+        let buf = b.read_as::<f64>((0, 0), (w, h), (bw, bh), None)?;
+        let mut v: Vec<f64> =
+            buf.data().iter().copied().filter(|x| x.is_finite() && nd.is_none_or(|n| *x != n)).collect();
+        if v.is_empty() {
+            pct.push([0.0, 0.0]);
+            continue;
+        }
+        v.sort_by(f64::total_cmp);
+        let at = |q: f64| v[((v.len() - 1) as f64 * q).round() as usize];
+        pct.push([at(0.02), at(0.98)]);
+    }
+    Ok((names, so, pct))
+}
+
 pub fn band_stats(path: &Path) -> Result<Vec<[f64; 2]>> {
     let ds = Dataset::open(path)?;
     let mut out = Vec::new();
@@ -555,12 +590,25 @@ fn import_raster(store: &dyn FeatureStore, blobs: &Blobs, opts: &ImportOptions) 
         if let Some(aoi) = opts.aoi {
             let def = crs_info.epsg.map(|e| format!("EPSG:{e}")).unwrap_or_else(|| crs_info.wkt.clone());
             let b = crs::Transformer::new("EPSG:4326", &def, Some(aoi))?.bbox(aoi)?;
+            // The window on the source's own pixel grid, cut to the raster (never padded and
+            // never shifted by a fraction of a pixel, so clipped scenes stay aligned).
+            let gt = ds.geo_transform()?;
+            let (w, h) = ds.raster_size();
+            let cx = |x: f64| (x - gt[0]) / gt[1];
+            let cy = |y: f64| (y - gt[3]) / gt[5];
+            let (c0, c1) =
+                (cx(b[0]).min(cx(b[2])).floor().max(0.0), cx(b[0]).max(cx(b[2])).ceil().min(w as f64));
+            let (r0, r1) =
+                (cy(b[1]).min(cy(b[3])).floor().max(0.0), cy(b[1]).max(cy(b[3])).ceil().min(h as f64));
+            if c1 <= c0 || r1 <= r0 {
+                bail!("the chosen area does not overlap {display}");
+            }
             args.extend([
-                "-projwin".into(),
-                b[0].to_string(),
-                b[3].to_string(),
-                b[2].to_string(),
-                b[1].to_string(),
+                "-srcwin".into(),
+                (c0 as i64).to_string(),
+                (r0 as i64).to_string(),
+                ((c1 - c0) as i64).to_string(),
+                ((r1 - r0) as i64).to_string(),
             ]);
         }
         let a: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -568,6 +616,7 @@ fn import_raster(store: &dyn FeatureStore, blobs: &Blobs, opts: &ImportOptions) 
     }
     drop(ds);
     let stats = band_stats(&tmp).unwrap_or_default();
+    let (band_names, scale_offset, percentiles) = band_meta(&tmp).unwrap_or_default();
     let (sha, bytes, stored) = blobs.put_file(&tmp)?;
     let out = probe::open_raster(&stored.to_string_lossy())?;
     let (w, h) = out.raster_size();
@@ -588,6 +637,13 @@ fn import_raster(store: &dyn FeatureStore, blobs: &Blobs, opts: &ImportOptions) 
         nodata: b1.no_data_value(),
         resolution: [gt[1].abs(), gt[5].abs()],
         stats,
+        band_names,
+        scale_offset,
+        percentiles,
+        unit: out.rasterband(1).ok().and_then(|b| {
+            let u = b.unit();
+            (!u.is_empty()).then_some(u)
+        }),
     };
     let name = opts
         .name
@@ -598,6 +654,36 @@ fn import_raster(store: &dyn FeatureStore, blobs: &Blobs, opts: &ImportOptions) 
     rec.geometry_type = "None".into();
     rec.bbox = crs::bbox_to_wgs84(&rec, ext).ok();
     rec.raster = Some(raster);
+    rec.time = opts.time.clone().or_else(|| {
+        // Only acquisition or sensing times count; TIFFTAG_DATETIME and similar keys are when
+        // the file was written, not when the scene was taken.
+        let from_meta = probe.as_ref().and_then(|p| {
+            p.dates.iter().find_map(|d| {
+                let (k, v) = d.split_once('=')?;
+                let k = k.to_ascii_uppercase();
+                let acquisition =
+                    ["ACQUI", "SENSING", "DATE_ACQUIRED", "DATATAKE", "START_TIME", "OBSERVATION"]
+                        .iter()
+                        .any(|w| k.contains(w));
+                if acquisition { crate::time::normalize(v).ok() } else { None }
+            })
+        });
+        match from_meta {
+            Some(t) => Some(crate::model::TimeInfo {
+                start: Some(t),
+                product: "imagery".into(),
+                label: Some("time from the file metadata".into()),
+                ..Default::default()
+            }),
+            None => crate::time::date_from_name(&display).map(|i| crate::model::TimeInfo {
+                start: Some(i.start),
+                end: Some(i.end),
+                product: "imagery".into(),
+                label: Some("date from the file name (time of day unknown)".into()),
+                ..Default::default()
+            }),
+        }
+    });
     let mut detail = json!({
         "driver": probe.as_ref().map(|p| p.driver.clone()).unwrap_or_default(),
         "source": display,

@@ -22,7 +22,7 @@ export type {
 } from "../generated/project";
 export type { ProjectDocumentV1 } from "../generated/project-v1";
 export type { ProjectDocumentV2 } from "../generated/project-v2";
-export type { LayerSource, ServiceSource } from "../generated/project";
+export type { LayerSource, ServiceSource, TimeSlider } from "../generated/project";
 export type { DatasetRevision } from "../generated/dataset-revision";
 export type { SolvorError } from "../generated/error";
 export type { FixtureManifest } from "../generated/fixture-manifest";

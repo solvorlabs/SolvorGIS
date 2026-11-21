@@ -470,3 +470,102 @@ fn scratch_budget_and_typed_input_errors() {
     .unwrap_err();
     assert_eq!(e.code, "missing_resource");
 }
+
+/// Phase 4: rasters as inputs (read in place from the blob store), a chain of NDVI on two dates
+/// and the change between them, a time series with dates filled from the datasets, and the
+/// validity time carried onto the results. A vector where a raster is expected is refused.
+#[test]
+fn raster_chain_with_dates_and_result_times() {
+    let (host, points) = setup("raster", process(vec![]));
+    let store = host.store(OWNER, PROJECT).unwrap();
+    let fx = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/small/raster");
+    let scene = |name: &str| {
+        import(
+            store.as_ref(),
+            &host.blobs(),
+            &ImportOptions {
+                key: format!("{}|raster", fx.join(name).to_string_lossy()),
+                ..Default::default()
+            },
+            true,
+        )
+        .unwrap()
+        .dataset
+    };
+    let june = scene("s2_firenze_2025-06-13.tif");
+    let aug = scene("s2_firenze_2025-08-22.tif");
+    assert_eq!(
+        june.time.as_ref().unwrap().start.as_deref(),
+        Some("2025-06-13T00:00:00Z"),
+        "date from the file name"
+    );
+    // Kinds are checked at submission.
+    let public = host.public(OWNER, PROJECT).unwrap();
+    let e = prepare(
+        store.as_ref(),
+        public.as_ref(),
+        spec(json!({"tool": "index", "input": ds(&points), "index": "ndvi"})),
+        0,
+    )
+    .unwrap_err();
+    assert!(e.message.contains("takes a raster"), "{}", e.message);
+    let e = prepare(
+        store.as_ref(),
+        public.as_ref(),
+        spec(json!({"tool": "buffer", "input": ds(&june.id), "distanceM": 5})),
+        0,
+    )
+    .unwrap_err();
+    assert!(e.message.contains("takes a vector"), "{}", e.message);
+
+    let jobs: Arc<dyn JobStore> = Arc::new(LocalJobStore::open(&host.root.join("jobs.sqlite")).unwrap());
+    let runner = Runner::start(jobs.clone(), host.clone(), cfg());
+    let recs = submit(
+        jobs.as_ref(),
+        &host,
+        vec![
+            (json!({"tool": "index", "input": ds(&june.id), "index": "ndvi"}), vec![]),
+            (json!({"tool": "index", "input": ds(&aug.id), "index": "ndvi"}), vec![]),
+            (
+                json!({"tool": "change", "before": {"kind": "step", "step": 0}, "after": {"kind": "step", "step": 1}, "method": "difference"}),
+                vec![0, 1],
+            ),
+            (
+                json!({"tool": "timeSeries", "inputs": [ds(&june.id), ds(&aug.id)], "at": [11.25, 43.77], "index": "ndvi"}),
+                vec![],
+            ),
+        ],
+        2,
+    );
+    // Dates were pinned from the datasets at submission.
+    match &recs[3].spec.tool {
+        solvor_workspace_data::analysis::ToolSpec::TimeSeries { dates, .. } => {
+            assert_eq!(
+                dates,
+                &vec![Some("2025-06-13T00:00:00Z".to_string()), Some("2025-08-22T00:00:00Z".to_string())]
+            )
+        }
+        other => panic!("{other:?}"),
+    }
+    let done: Vec<JobRecord> =
+        recs.iter().map(|r| wait(jobs.as_ref(), &r.id, |j| j.state == JobState::Succeeded, 120)).collect();
+    let out = |j: &JobRecord| store.get(&j.result.as_ref().unwrap().outputs[0]).unwrap();
+    let ndvi = out(&done[0]);
+    assert_eq!(ndvi.kind, solvor_workspace_data::model::DatasetKind::Raster);
+    let t = ndvi.time.unwrap();
+    assert_eq!((t.start.as_deref(), t.product.as_str()), (Some("2025-06-13T00:00:00Z"), "derived"));
+    let change = out(&done[2]).time.unwrap();
+    assert_eq!(
+        (change.start.as_deref(), change.end.as_deref()),
+        (Some("2025-06-13T00:00:00Z"), Some("2025-08-23T00:00:00Z"))
+    );
+    let series = out(&done[3]);
+    assert_eq!(series.time.as_ref().unwrap().field.as_deref(), Some("date"));
+    assert_eq!(series.feature_count, 2);
+    assert_eq!(done[3].result.as_ref().unwrap().stats["series"].as_array().unwrap().len(), 2);
+    // The raster result is a COG in the blob store with the band and unit recorded.
+    let ri = ndvi.raster.unwrap();
+    assert_eq!(ri.band_names, vec!["NDVI"]);
+    assert_eq!(ri.unit.as_deref(), Some("NDVI"));
+    runner.stop();
+}

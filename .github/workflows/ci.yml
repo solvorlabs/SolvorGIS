@@ -164,6 +164,41 @@ jobs:
             tests/proof-output/e2e
           if-no-files-found: warn
 
+  phase4:
+    name: phase 4 exit gate (windows)
+    needs: test
+    runs-on: windows-2025
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/dataset
+        with:
+          signing-key: ${{ secrets.DATASET_SIGNING_KEY }}
+      - uses: ./.github/actions/webview2
+      - name: Cache PostgreSQL/PostGIS downloads (pinned)
+        uses: actions/cache@v6
+        with:
+          path: ~/.solvor-build/downloads/postgis
+          key: postgis-${{ hashFiles('infra/postgis-native.pin.json') }}
+      - name: PostGIS (native)
+        run: pixi run python scripts/postgis_native.py start
+      - name: Raster/EO engine, imagery and weather services, raster job chains
+        run: pixi run python scripts/solvor.py cargo test --locked -p solvor-workspace-data --test raster --test eo --test services --test jobs
+      - name: Exit gate (STAC online/offline, cloud-masked NDVI, change, stations, zonal vs oracles; web/desktop parity)
+        env:
+          SOLVOR_EXIT_GATE_DB: native
+        run: pixi run exit-gate-phase4
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: phase4-evidence
+          path: |
+            docs/evidence/phase4
+            tests/proof-output/phase4
+            tests/proof-output/e2e
+          if-no-files-found: warn
+
   graphs:
     name: routing graphs (linux container)
     runs-on: ubuntu-24.04

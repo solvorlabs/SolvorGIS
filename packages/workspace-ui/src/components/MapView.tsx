@@ -52,7 +52,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       dragRotate: true,
       keyboard: true,
     });
-    ws.setState({ styleLayers: compiled.layers, missingDatasets: compiled.missingDatasets });
+    ws.setState({ styleLayers: compiled.layers, missingDatasets: compiled.missingDatasets, timeGaps: compiled.timeGaps });
     mapRef.current = map;
     map.addControl(new NavigationControl({ showCompass: true, visualizePitch: false }), "top-right");
     map.addControl(new ScaleControl({ unit: units, maxWidth: 140 }), "bottom-left");
@@ -195,6 +195,12 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       const st = ws.getState();
       const p: LngLat = [e.lngLat.lng, e.lngLat.lat];
       const d = draw.current;
+      if (st.pick) {
+        const cb = st.pick;
+        ws.setState({ pick: null });
+        cb(p);
+        return;
+      }
       switch (st.mode) {
         case "edit-vertex":
         case "edit-move":
@@ -212,7 +218,8 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
           if (st.mode !== "inspect") return;
           const top = hits[0];
           if (!top) {
-            ws.setState({ popup: null, selection: null });
+            ws.setState({ popup: null, selection: null, rasterValues: null });
+            await identifyRaster(ws, map, p);
             return;
           }
           ws.setState({
@@ -377,7 +384,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
     const st = ws.getState();
     const compiled = compileStyle(catalog, doc, st.transport, { projectId: st.projectId, datasets });
     map.setStyle(compiled.style, { diff: true });
-    ws.setState({ styleLayers: compiled.layers, missingDatasets: compiled.missingDatasets });
+    ws.setState({ styleLayers: compiled.layers, missingDatasets: compiled.missingDatasets, timeGaps: compiled.timeGaps });
   }, [doc.layerTree, doc.basemap, catalog, ws, doc, datasets]);
 
   // --- selection highlight via feature-state ---------------------------------
@@ -467,4 +474,30 @@ function MeasureReadout({ ws, units }: { ws: Workspace; units: "metric" | "imper
       {text}
     </output>
   );
+}
+
+/** Identify on raster layers: values of every band at the point, read from the stored file
+ * (stored and physical values), from the topmost visible raster layer that covers it. */
+async function identifyRaster(ws: Workspace, map: MlMap, p: LngLat) {
+  const st = ws.getState();
+  const eo = st.transport.data?.eo;
+  if (!eo) return;
+  const order = st.styleLayers.filter((l) => l.userDatasetId && st.datasets[l.userDatasetId]?.kind === "raster").reverse();
+  for (const l of order) {
+    const rec = st.datasets[l.userDatasetId as string];
+    const visible = l.styleLayerIds.some((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+    if (!rec || !visible) continue;
+    const b = rec.bbox;
+    if (b && (p[0] < b[0] || p[0] > b[2] || p[1] < b[1] || p[1] > b[3])) continue;
+    try {
+      const values = await eo.value(st.projectId, rec.id, p[0], p[1]);
+      if (!values.inside) continue;
+      ws.setState({ rasterValues: { lngLat: p, layerName: rec.name, datasetId: rec.id, values } });
+      const first = values.bands?.[0];
+      st.announce(`${rec.name}: ${first?.nodata ? "no data" : `${first?.value}`} at the clicked point.`);
+      return;
+    } catch {
+      // try the next raster layer
+    }
+  }
 }

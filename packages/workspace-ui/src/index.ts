@@ -1,7 +1,7 @@
 export type { Transport, ProofScenario, StoredProject, ProjectSummary, QueryResult, FeatureRecord, Publication } from "./transport";
 export { ConflictError, HostError } from "./transport";
 export type * from "./data";
-export { formatBytes, errorText } from "./data";
+export { formatBytes, errorText, rasterStyleQuery, stacAssets } from "./data";
 export { runProof, type ProofReport } from "./proof/runner";
 export { ProofWorkspace } from "./ProofWorkspace";
 export { Workspace, WorkspaceView, useAsync } from "./Workspace";

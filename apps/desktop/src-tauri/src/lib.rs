@@ -7,6 +7,7 @@
 //! * Proof mode (`--proof <scenario.json> --out <report.json> [--exit]`) runs the scripted
 //!   rendering scenario in the webview and writes a report with Rust-side counters.
 
+mod eo;
 mod jobs;
 mod memory;
 mod packs;
@@ -244,6 +245,13 @@ pub fn run() {
             jobs::recipes_save,
             jobs::recipes_replay,
             jobs::recipes_delete,
+            eo::eo_value,
+            eo::eo_set_time,
+            eo::eo_materialize,
+            eo::eo_offline,
+            eo::eo_ghcn,
+            eo::georef_fit,
+            eo::time_frames,
         ])
         .setup(move |app| {
             // Per-user workspace (projects, blobs, packs, cache, scratch) and the public data set.

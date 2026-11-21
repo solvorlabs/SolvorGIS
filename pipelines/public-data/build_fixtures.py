@@ -780,8 +780,94 @@ def build_fonts() -> None:
 
 
 # ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# Earth-observation fixtures with real quality masks (Phase 4)
+# ---------------------------------------------------------------------------
+# A partly cloudy Sentinel-2 date over the same Firenze clip: SCL has cloud shadow (3) and
+# medium/high-probability cloud (8, 9) over about 9 % of the clip, so cloud masks are tested
+# on real data (the June/September scenes are cloud-free there).
+S2_CLOUDY = ("S2A_T32TPP_20250822T101635_L2A", "2025-08-22")
+# Landsat 9 Collection 2 Level-2 over Firenze from Microsoft Planetary Computer (anonymous SAS
+# token). Bands: SR_B4, SR_B5, ST_B10, QA_PIXEL as stored (no scale in the GeoTIFF; the
+# Collection 2 scale/offset is in the MTL metadata, recorded below).
+LANDSAT_ITEM = "LC09_L2SP_192030_20250913_02_T1"
+LANDSAT_BANDS = [("red", "SR_B4"), ("nir08", "SR_B5"), ("lwir11", "ST_B10"), ("qa_pixel", "QA_PIXEL")]
+PC_STAC = "https://planetarycomputer.microsoft.com/api/stac/v1"
+
+
+def build_eo() -> None:
+    out_dir = SMALL / "raster"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    gdal.SetConfigOption("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
+    gdal.SetConfigOption("CPL_VSIL_CURL_ALLOWED_EXTENSIONS", ".tif,.TIF")
+    w, s, e, n = FIRENZE_IMG_BBOX
+    item_id, date = S2_CLOUDY
+    item = _stac_item(item_id)
+    dst = out_dir / f"s2_firenze_{date}.tif"
+    vrts = [gdal.Warp("", f"/vsicurl/{item['assets'][key]['href']}", format="VRT", outputBounds=(w, s, e, n),
+                      outputBoundsSRS="EPSG:4326", xRes=10, yRes=10, targetAlignedPixels=True, resampleAlg="near")
+            for key, _ in S2_BANDS]
+    stack = gdal.BuildVRT("", vrts, separate=True)
+    for i, (_key, band) in enumerate(S2_BANDS, start=1):
+        stack.GetRasterBand(i).SetDescription(band)
+    dst.unlink(missing_ok=True)
+    gdal.Translate(str(dst), stack, format="COG", outputType=gdal.GDT_UInt16,
+                   creationOptions=["COMPRESS=DEFLATE", "PREDICTOR=2", "BLOCKSIZE=256", "OVERVIEWS=AUTO"])
+    # Scale (0.0001), offset (-0.1) and NoData (0) come from the Earth Search COGs.
+    ds = gdal.Open(str(dst))
+    scl = ds.GetRasterBand(5).ReadAsArray()
+    props = item["properties"]
+    record(dst, bytes=0, sha256="", kind="raster-optical-cog", source=f"Earth Search {item_id}",
+           sourceUrl=f"https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/{item_id}",
+           retrieved=TODAY, redistribution="Copernicus Sentinel data terms", attribution=COP_S2_ATTR,
+           originalMetadata={"datetime": props["datetime"], "eo:cloud_cover": props.get("eo:cloud_cover"),
+                             "processing:baseline": props.get("s2:processing_baseline"),
+                             "bands": [b for _, b in S2_BANDS], "scale": 0.0001, "offset": -0.1},
+           expected={"size": [ds.RasterXSize, ds.RasterYSize], "geotransform": list(ds.GetGeoTransform()),
+                     "scl_masked_default": int(np.isin(scl, [0, 1, 3, 8, 9, 10]).sum()),
+                     "scl_counts": {str(k): int(v) for k, v in zip(*np.unique(scl, return_counts=True))}})
+    ds = None
+
+    # Landsat 9 C2 L2 clip.
+    tok = requests.get("https://planetarycomputer.microsoft.com/api/sas/v1/token/landsat-c2-l2", headers=UA, timeout=60).json()["token"]
+    r = requests.get(f"{PC_STAC}/collections/landsat-c2-l2/items/{LANDSAT_ITEM}", headers=UA, timeout=60)
+    r.raise_for_status()
+    item = r.json()
+    w, s, e, n = FIRENZE_PMTILES_BBOX
+    vrts = [gdal.Warp("", f"/vsicurl/{item['assets'][key]['href']}?{tok}", format="VRT", outputBounds=(w, s, e, n),
+                      outputBoundsSRS="EPSG:4326", xRes=30, yRes=30, targetAlignedPixels=True, resampleAlg="near")
+            for key, _ in LANDSAT_BANDS]
+    stack = gdal.BuildVRT("", vrts, separate=True)
+    for i, (_key, band) in enumerate(LANDSAT_BANDS, start=1):
+        stack.GetRasterBand(i).SetDescription(band)
+    dst = out_dir / f"{LANDSAT_ITEM}_firenze.tif"
+    dst.unlink(missing_ok=True)
+    gdal.Translate(str(dst), stack, format="COG", outputType=gdal.GDT_UInt16,
+                   creationOptions=["COMPRESS=DEFLATE", "PREDICTOR=2", "BLOCKSIZE=256", "OVERVIEWS=AUTO"])
+    ds = gdal.Open(str(dst))
+    a = ds.ReadAsArray().astype("int64")
+    qa = a[3]
+    cloudy = ((qa >> 1) & 1) | ((qa >> 2) & 1) | ((qa >> 3) & 1) | ((qa >> 4) & 1)
+    st = a[2]
+    valid = (st != 0) & (cloudy == 0) & ((qa & 1) == 0)
+    k = st[valid] * 0.00341802 + 149.0
+    props = item["properties"]
+    record(dst, bytes=0, sha256="", kind="raster-thermal-cog", source=f"Microsoft Planetary Computer {LANDSAT_ITEM}",
+           sourceUrl=f"{PC_STAC}/collections/landsat-c2-l2/items/{LANDSAT_ITEM}", retrieved=TODAY,
+           redistribution="USGS Landsat data are in the public domain",
+           attribution={"text": "Landsat 9 Collection 2 Level-2 courtesy of the U.S. Geological Survey", "licence": "public-domain"},
+           originalMetadata={"datetime": props["datetime"], "eo:cloud_cover": props.get("eo:cloud_cover"),
+                             "platform": props.get("platform"), "bands": [b for _, b in LANDSAT_BANDS],
+                             "sr_scale": 0.0000275, "sr_offset": -0.2, "st_scale": 0.00341802, "st_offset": 149.0,
+                             "st_unit": "kelvin", "qa_masked_bits": [0, 1, 2, 3, 4]},
+           expected={"size": [ds.RasterXSize, ds.RasterYSize], "geotransform": list(ds.GetGeoTransform()),
+                     "qa_cloud_pixels": int(cloudy.sum()), "valid_st_pixels": int(valid.sum()),
+                     "st_mean_k": round(float(k.mean()), 3) if k.size else None})
+    ds = None
+
 STEPS = {"large": build_large, "osm": build_osm, "vectors": build_vectors, "tables": build_tables,
-         "rasters": build_rasters, "fonts": build_fonts}
+         "rasters": build_rasters, "fonts": build_fonts, "eo": build_eo}
 
 
 def main() -> None:

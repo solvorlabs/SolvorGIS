@@ -1,5 +1,10 @@
-//! STAC API item search (bounds/date), stored as a footprint layer so the same query can run
-//! against packaged records offline.
+//! STAC API item search (bounds, dates, cloud cover, collections), stored as a footprint layer
+//! so the same query can run against the saved records offline.
+//!
+//! Cloud cover is sent as a CQL2 filter (`eo:cloud_cover <= n`) and also enforced on the
+//! returned items, so a server that ignores filters cannot widen the result. Items keep their
+//! acquisition time, platform, instruments, processing level, tile, ground sample distance and
+//! asset links; assets that need an account (for example CDSE `s3://` hrefs) are marked.
 
 use anyhow::{Result, anyhow, bail};
 use serde::{Deserialize, Serialize};
@@ -22,6 +27,9 @@ pub struct StacQuery {
     #[serde(default)]
     pub collections: Vec<String>,
     pub max_items: Option<usize>,
+    /// Largest acceptable `eo:cloud_cover` in percent.
+    #[serde(default)]
+    pub max_cloud: Option<f64>,
 }
 
 fn api_root(url: &str) -> String {
@@ -41,6 +49,10 @@ pub fn search(url: &str, q: &StacQuery, p: &NetPolicy) -> Result<(Vec<Value>, us
     if !q.collections.is_empty() {
         body["collections"] = json!(q.collections);
     }
+    if let Some(c) = q.max_cloud {
+        body["filter-lang"] = json!("cql2-json");
+        body["filter"] = json!({"op": "<=", "args": [{"property": "eo:cloud_cover"}, c]});
+    }
     let mut endpoint = format!("{}/search", api_root(url));
     let mut items = Vec::new();
     let mut pages = 0;
@@ -54,7 +66,9 @@ pub fn search(url: &str, q: &StacQuery, p: &NetPolicy) -> Result<(Vec<Value>, us
         if v["type"] != "FeatureCollection" {
             bail!("the STAC search did not return an ItemCollection");
         }
-        items.extend(v["features"].as_array().cloned().unwrap_or_default());
+        items.extend(
+            v["features"].as_array().cloned().unwrap_or_default().into_iter().filter(|it| keep(it, q)),
+        );
         pages += 1;
         if items.len() >= max || pages > 100 {
             items.truncate(max);
@@ -84,17 +98,42 @@ pub fn search(url: &str, q: &StacQuery, p: &NetPolicy) -> Result<(Vec<Value>, us
     Ok((items, pages))
 }
 
+/// Client-side check of the query (servers may ignore filters or return items on the edge).
+fn keep(item: &Value, q: &StacQuery) -> bool {
+    match (q.max_cloud, item["properties"]["eo:cloud_cover"].as_f64()) {
+        (Some(m), Some(c)) => c <= m,
+        (Some(_), None) => false,
+        _ => true,
+    }
+}
+
+/// True when an asset href cannot be read anonymously over HTTP(S).
+pub fn needs_account(href: &str) -> bool {
+    !(href.starts_with("http://") || href.starts_with("https://"))
+        || href.contains("download.dataspace.copernicus.eu")
+}
+
 /// Item → footprint feature with the properties the offline query uses.
-fn footprint(item: &Value) -> Value {
+pub fn footprint(item: &Value) -> Value {
     let props = &item["properties"];
     let assets: serde_json::Map<String, Value> = item["assets"]
         .as_object()
         .map(|m| {
             m.iter()
-                .map(|(k, a)| (k.clone(), json!({"href": a["href"], "type": a["type"], "title": a["title"]})))
+                .map(|(k, a)| {
+                    let href = a["href"].as_str().unwrap_or("");
+                    (
+                        k.clone(),
+                        json!({"href": href, "type": a["type"], "title": a["title"], "roles": a["roles"], "gsd": a["gsd"], "account": needs_account(href)}),
+                    )
+                })
                 .collect()
         })
         .unwrap_or_default();
+    let datetime = props["datetime"].as_str().and_then(|d| crate::time::normalize(d).ok());
+    let instruments = props["instruments"]
+        .as_array()
+        .map(|a| a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", "));
     json!({
         "type": "Feature",
         "id": item["id"],
@@ -102,13 +141,28 @@ fn footprint(item: &Value) -> Value {
         "properties": {
             "item_id": item["id"],
             "collection": item["collection"],
-            "datetime": props["datetime"],
+            "datetime": datetime,
             "cloud_cover": props["eo:cloud_cover"],
             "platform": props["platform"],
+            "constellation": props["constellation"],
+            "instruments": instruments,
+            "processing_level": props["processing:level"].as_str().or(props["product:type"].as_str()),
+            "tile": props["grid:code"].as_str().or(props["s2:mgrs_tile"].as_str()),
+            "gsd": props["gsd"],
+            "sun_elevation": props["view:sun_elevation"],
+            "orbit_state": props["sat:orbit_state"],
             "assets": Value::Object(assets).to_string(),
             "self": item["links"].as_array().and_then(|l| l.iter().find(|x| x["rel"] == "self")).and_then(|x| x["href"].as_str()).unwrap_or(""),
         }
     })
+}
+
+/// Search and return footprints without storing anything (the search panel's result list).
+pub fn preview(url: &str, q: &StacQuery, p: &NetPolicy) -> Result<Value> {
+    let (items, pages) = search(url, q, p)?;
+    Ok(
+        json!({"type": "FeatureCollection", "features": items.iter().map(footprint).collect::<Vec<_>>(), "pages": pages, "matched": items.len()}),
+    )
 }
 
 pub fn fetch(src: &SourceDef, p: &NetPolicy) -> Result<Fetch> {
@@ -149,6 +203,15 @@ pub fn snapshot(
 
 /// The same bounds/date query, as a selection over a stored footprint layer (works offline).
 pub fn packaged_query(bbox: Option<[f64; 4]>, datetime: Option<&str>) -> Result<SelectRequest> {
+    packaged_query_cloud(bbox, datetime, None)
+}
+
+/// The offline query with a cloud-cover limit too.
+pub fn packaged_query_cloud(
+    bbox: Option<[f64; 4]>,
+    datetime: Option<&str>,
+    max_cloud: Option<f64>,
+) -> Result<SelectRequest> {
     let filter = match datetime {
         None => None,
         Some(d) => {
@@ -163,6 +226,11 @@ pub fn packaged_query(bbox: Option<[f64; 4]>, datetime: Option<&str>) -> Result<
             }
             (!parts.is_empty()).then(|| parts.join(" AND "))
         }
+    };
+    let filter = match (filter, max_cloud) {
+        (f, None) => f,
+        (None, Some(c)) => Some(format!("cloud_cover <= {c}")),
+        (Some(f), Some(c)) => Some(format!("{f} AND cloud_cover <= {c}")),
     };
     let spatial = bbox.map(|b| SpatialFilter {
         geometry: json!({"type": "Polygon", "coordinates": [[[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]]]}),

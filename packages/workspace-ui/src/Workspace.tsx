@@ -11,6 +11,7 @@ import { OfflinePanel } from "./components/OfflinePanel";
 import { LayersPanel } from "./components/LayersPanel";
 import { MapView } from "./components/MapView";
 import { AnalyzePanel } from "./components/AnalyzePanel";
+import { GeorefPanel, ImageryPanel, RasterPopup, TimeBar } from "./components/Imagery";
 import { BookmarksPanel, BrowsePanel, SharePanel } from "./components/Panels";
 import { refreshJobs } from "./analysis";
 import { type Panel, type Workspace as WorkspaceStore, createWorkspace, startAutosave, useWs } from "./store";
@@ -91,6 +92,8 @@ export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl, onOpenPr
               Layers
             </button>
           )}
+          <TimeBar ws={ws} />
+          <RasterPopup ws={ws} />
           <StatusBar ws={ws} />
           {table && <AttributeTable ws={ws} />}
         </div>
@@ -105,6 +108,8 @@ export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl, onOpenPr
             {panel === "add-data" && <AddDataPanel ws={ws} />}
             {panel === "offline" && <OfflinePanel ws={ws} onOpenProject={onOpenProject} />}
             {panel === "details" && <DetailsPanel ws={ws} />}
+            {panel === "imagery" && <ImageryPanel ws={ws} />}
+            {panel === "georef" && <GeorefPanel ws={ws} />}
           </div>
         )}
       </main>

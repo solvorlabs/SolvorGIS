@@ -11,6 +11,7 @@ const NAV: Array<{ id: Panel; label: string; key: string }> = [
   { id: "share", label: "Share", key: "5" },
   { id: "add-data", label: "Add Data", key: "6" },
   { id: "offline", label: "Offline", key: "7" },
+  { id: "imagery", label: "Imagery", key: "8" },
 ];
 
 const SAVE_TEXT = { saved: "Saved", dirty: "Unsaved changes", saving: "Saving…", error: "Save failed", conflict: "Conflict" } as const;

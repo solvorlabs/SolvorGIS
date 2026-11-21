@@ -65,6 +65,46 @@ pub struct RasterInfo {
     pub resolution: [f64; 2],
     /// Per-band [min, max] used for display stretching.
     pub stats: Vec<[f64; 2]>,
+    /// Band descriptions (e.g. `B04`, `SCL`, `ST_B10`); empty strings when the file has none.
+    #[serde(default)]
+    pub band_names: Vec<String>,
+    /// Per-band [scale, offset] turning stored values into physical values (`[1, 0]` when none).
+    #[serde(default)]
+    pub scale_offset: Vec<[f64; 2]>,
+    /// Per-band [2nd, 98th] percentile of the stored values (default display stretch).
+    #[serde(default)]
+    pub percentiles: Vec<[f64; 2]>,
+    /// Physical unit of the values when known (e.g. `K`, `°C`, `NDVI`, `people`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+}
+
+/// When a dataset's content is valid, in UTC (decision 0019).
+///
+/// Either the whole dataset has one instant or interval (`start`/`end`, e.g. a satellite scene
+/// or a forecast run), or each row carries its own time in `field` (and optionally `end_field`).
+/// Times are RFC 3339 strings normalised to `YYYY-MM-DDTHH:MM:SSZ`, so they also sort as text.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TimeInfo {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end: Option<String>,
+    /// Row start-time field (text, normalised UTC).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub field: Option<String>,
+    /// Row end-time field (exclusive), when rows cover an interval.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_field: Option<String>,
+    /// observation | forecast | reanalysis | imagery | derived
+    pub product: String,
+    /// Issue time of a forecast run.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub issued: Option<String>,
+    /// Readable label shown next to the layer (e.g. "ERA5 reanalysis (modelled, not observed)").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
 }
 
 /// One step of a dataset's provenance chain.
@@ -108,6 +148,9 @@ pub struct DatasetRecord {
     pub source: Value,
     #[serde(default)]
     pub raster: Option<RasterInfo>,
+    /// Validity time of the content (time slider, temporal filters, time series).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time: Option<TimeInfo>,
     pub created_at: String,
     pub updated_at: String,
 }

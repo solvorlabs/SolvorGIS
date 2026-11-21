@@ -1,7 +1,7 @@
 /** Desktop implementation of the Phase 2 user-data API (Tauri commands + local protocol). */
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { HostError, type JobRecord, type PackageProgress, type RecipeRecord, type ToolDef, type UserDataApi } from "@solvor/workspace-ui";
+import { HostError, type JobRecord, type PackageProgress, type RecipeRecord, type ToolDef, type UserDataApi, rasterStyleQuery } from "@solvor/workspace-ui";
 
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   try {
@@ -40,7 +40,7 @@ export function localData(base: string): UserDataApi {
     rename: (projectId, id, name) => call("ud_rename", { projectId, id, name }),
     remove: (projectId, id) => call("ud_delete", { projectId, id }),
     geojsonUrl: (projectId, id, rev, filter) => `${base}/userdata/${projectId}/${id}.geojson?rev=${rev}${filter ? `&filter=${encodeURIComponent(filter)}` : ""}`,
-    tileUrl: (projectId, id, rev) => `${base}/userdata/${projectId}/${id}/tiles/{z}/{x}/{y}.png?rev=${rev}`,
+    tileUrl: (projectId, id, rev, style) => `${base}/userdata/${projectId}/${id}/tiles/{z}/{x}/{y}.png?rev=${rev}${rasterStyleQuery(style)}`,
     table: (projectId, id, request) => call("ud_table", { projectId, id, request }),
     select: (projectId, id, request) => call("ud_select", { projectId, id, request }),
     edit: (projectId, id, request) => call("ud_edit", { projectId, id, request }),
@@ -73,6 +73,18 @@ export function localData(base: string): UserDataApi {
       deleteRecipe: async (id) => {
         await call("recipes_delete", { id });
       },
+    },
+    eo: {
+      value: (projectId, id, lon, lat) => call("eo_value", { projectId, id, lon, lat }),
+      setTime: (projectId, id, time) => call("eo_set_time", { projectId, id, time }),
+      pixelsUrl: (projectId, id, max) => `${base}/userdata/${projectId}/${id}/pixels.png?max=${max}`,
+      materialize: (projectId, body) => call("eo_materialize", { projectId, body }),
+      offline: (projectId, body) => call("eo_offline", { projectId, body }),
+      async importGhcn(projectId, file, station, name) {
+        const uploadId = await uploadFiles([file]);
+        return call("eo_ghcn", { projectId, body: { uploadId, file: file.name, station, name: name ?? null } });
+      },
+      georefFit: (gcps, gcpCrs, order) => call("georef_fit", { body: { gcps, gcpCrs, order: order ?? null } }),
     },
     packages: {
       fetch: (url) => call("pkg_fetch", { url }),

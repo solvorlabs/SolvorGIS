@@ -24,3 +24,4 @@ what would make us revisit it. Measurements are in [`docs/evidence/phase0`](../e
 | [0016](0016-services-and-refresh.md) | Live tile/WMS layers vs editable snapshots (WFS, OGC API, REST, STAC); conditional refresh that never drops the last verified data | Accepted |
 | [0017](0017-project-packages.md) | Project packages: exact tile plans, content-addressed resumable transfer, `.solvorpack`, deduplicated storage | Accepted |
 | [0018](0018-analysis-and-jobs.md) | One analysis engine on files (in-process or isolated worker); typed jobs with leases, chains, recipes; explicit result-changing choices | Accepted |
+| [0019](0019-rasters-imagery-weather-time.md) | Raster/EO tools in the job engine on one explicit grid; asked-for resampling and reflectance scaling; STAC search saved for offline; display styles never change values; UTC half-open frames; labelled weather products | Accepted |

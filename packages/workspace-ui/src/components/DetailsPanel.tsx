@@ -2,6 +2,7 @@ import { useState } from "react";
 import { type ExportFormat, type RefreshState, errorText, formatBytes } from "../data";
 import { type Workspace, useWs } from "../store";
 import { addUserLayer, upsertDataset } from "../userdata";
+import { ObservationChart, TimeDetails } from "./Imagery";
 
 function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
@@ -81,6 +82,9 @@ export function DetailsPanel({ ws }: { ws: Workspace }) {
         <div><dt>Revision</dt><dd data-testid="details-revision">{rec.revision}</dd></div>
         <div><dt>Fields</dt><dd>{rec.fields.map((f) => `${f.name} (${f.type})`).join(", ") || "none"}</dd></div>
       </dl>
+      <h3>Time</h3>
+      <TimeDetails ws={ws} rec={rec} />
+      {rec.time?.field && rec.fields.some((f) => f.name === "element") && <ObservationChart ws={ws} rec={rec} />}
       <h3>Lineage</h3>
       <ol className="lineage" data-testid="lineage" aria-label="Lineage">
         {rec.lineage.map((l, i) => (

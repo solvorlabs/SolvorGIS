@@ -280,3 +280,27 @@ ol.lineage li { margin-bottom: 8px; }
 .job-progress progress { flex: 1; min-width: 0; }
 .replay-resolve { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; font-size: 13px; }
 .replay-resolve li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 4px; }
+
+/* Phase 4: imagery, georeferencing, time bar, raster display and charts */
+.time-bar { position: absolute; left: 50%; transform: translateX(-50%); bottom: 34px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: min(860px, calc(100% - 32px)); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: var(--radius); padding: 6px 10px; font-size: 13px; z-index: 2; }
+.time-bar input[type="range"] { flex: 1 1 180px; min-width: 120px; }
+.time-bar .time-frame { font-variant-numeric: tabular-nums; font-weight: 600; }
+.time-bar .time-gaps { color: var(--warn-fg); background: var(--warn-bg); border-radius: 6px; padding: 2px 6px; }
+.raster-popup { left: 12px; top: 12px; transform: none; max-height: calc(100% - 80px); overflow: auto; }
+.georef-image { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; cursor: crosshair; image-rendering: pixelated; }
+.gcp-table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 6px 0; }
+.gcp-table th, .gcp-table td { border-bottom: 1px solid var(--line); padding: 2px 3px; text-align: left; }
+.gcp-table input { width: 100%; min-width: 0; font-size: 12px; }
+.raster-style { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin: 6px 0; display: grid; gap: 6px; }
+.raster-style .mapping input { width: 6em; }
+.series-chart { margin: 6px 0; }
+.series-chart svg { width: 100%; height: auto; color: var(--fg); background: var(--surface-2); border-radius: 6px; }
+.series-chart text { fill: var(--muted); }
+.asset-list { margin: 4px 0 0; padding-left: 18px; font-size: 12px; }
+.asset-list .badge, .job-item .badge { margin-left: 4px; }
+.weather { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 6px; display: grid; gap: 6px; }
+.weather h3 { margin: 8px 0 0; font-size: 14px; }
+.warn { color: var(--warn-fg); background: var(--warn-bg); border-radius: 4px; padding: 2px 4px; margin-top: 4px; }
+@media (max-width: 767px) {
+  .time-bar { bottom: 60px; left: 8px; right: 8px; transform: none; max-width: none; }
+}

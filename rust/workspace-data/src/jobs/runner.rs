@@ -39,7 +39,7 @@ use crate::{
     crs,
     export::{self, Format},
     import::{self, ImportOptions, iso_wkb, new_record},
-    model::{DatasetKind, FieldDef, LineageStep, NewFeature},
+    model::{DatasetKind, FieldDef, LineageStep, NewFeature, TimeInfo},
     probe::{feature_field, feature_geometry},
     store::FeatureStore,
 };
@@ -264,11 +264,15 @@ fn stage_inputs(
                     )
                     .action("Run the job again to use the current revision."));
                 }
-                if rec.kind != DatasetKind::Vector {
-                    return Err(JobError::new(
-                        "invalid_input",
-                        format!("{} is a raster; analysis tools take vector layers", rec.name),
-                    ));
+                let want_raster = job.spec.tool.raster_input(name);
+                if want_raster != (rec.kind == DatasetKind::Raster) {
+                    return Err(super::kind_error(&rec.name, want_raster));
+                }
+                if let Some(info) = &rec.raster {
+                    // Raster blobs are immutable and content-addressed: read them in place.
+                    let path = host.blobs().path(&info.sha256).map_err(|e| JobError::from_anyhow(&e))?;
+                    out.insert(name.to_string(), LayerFile { path, layer: "raster".into(), label: rec.name });
+                    continue;
                 }
                 let x = export::export(
                     store.as_ref(),
@@ -415,6 +419,12 @@ fn run_job(
         Ok(id) => id,
         Err(e) => return Ok(Some(Outcome::Failed(JobError::from_anyhow(&e)))),
     };
+    if let Some(t) = result_time(jobs, store.as_ref(), job)
+        && let Ok(mut rec) = store.get(&id)
+    {
+        rec.time = Some(t);
+        let _ = store.update_record(&rec);
+    }
     Ok(Some(Outcome::Succeeded(JobResult {
         outputs: vec![id],
         output_name: name,
@@ -658,6 +668,62 @@ fn output_name(job: &JobRecord, wj: &WorkerJob) -> String {
         .to_string(),
     };
     format!("{tool} of {primary}")
+}
+
+/// Validity time of a result: a time series has one row per date; a raster derived from dated
+/// rasters keeps their date (a change result spans both dates).
+fn result_time(jobs: &dyn JobStore, store: &dyn FeatureStore, job: &JobRecord) -> Option<TimeInfo> {
+    use analysis::ToolSpec;
+    if matches!(job.spec.tool, ToolSpec::TimeSeries { .. }) {
+        return Some(TimeInfo {
+            field: Some("date".into()),
+            product: "derived".into(),
+            label: Some("time series of imagery-based values".into()),
+            ..Default::default()
+        });
+    }
+    if !job.spec.tool.produces_raster() {
+        return None;
+    }
+    let mut times: Vec<TimeInfo> = Vec::new();
+    for (name, r) in job.spec.tool.inputs() {
+        if !job.spec.tool.raster_input(name) {
+            continue;
+        }
+        let id = match r {
+            InputRef::Dataset { id, .. } => Some(id.clone()),
+            InputRef::Step { step } => job
+                .depends_on
+                .iter()
+                .filter_map(|d| jobs.get_any(d).ok().flatten())
+                .find(|d| d.step == Some(*step as u32))
+                .and_then(|d| d.result.and_then(|r| r.outputs.first().cloned())),
+            InputRef::Public { .. } => None,
+        };
+        if let Some(t) = id.and_then(|id| store.get(&id).ok()).and_then(|rec| rec.time)
+            && t.start.is_some()
+        {
+            times.push(t);
+        }
+    }
+    let first = times.first()?.clone();
+    if times.iter().all(|t| t.start == first.start && t.end == first.end) {
+        return Some(TimeInfo {
+            product: "derived".into(),
+            label: Some(format!("{} of the source imagery", first.start.clone().unwrap_or_default())),
+            issued: None,
+            ..first
+        });
+    }
+    let start = times.iter().filter_map(|t| t.start.clone()).min()?;
+    let end = times.iter().filter_map(|t| t.end.clone().or(t.start.clone())).max()?;
+    Some(TimeInfo {
+        start: Some(start),
+        end: Some(end),
+        product: "derived".into(),
+        label: Some(format!("derived from {} dated rasters", times.len())),
+        ..Default::default()
+    })
 }
 
 fn lineage_step(job: &JobRecord, wj: &WorkerJob, out: &RunOutput) -> LineageStep {

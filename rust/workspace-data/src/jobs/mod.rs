@@ -302,6 +302,32 @@ impl PublicData for solvor_gis_engine::dataset::DataSet {
     }
 }
 
+/// The error for a dataset of the wrong kind for an input.
+pub fn kind_error(name: &str, want_raster: bool) -> JobError {
+    if want_raster {
+        JobError::new("invalid_input", format!("{name} is a vector layer; this input takes a raster"))
+    } else {
+        JobError::new("invalid_input", format!("{name} is a raster; this input takes a vector layer"))
+    }
+}
+
+fn check_lists(tool: &ToolSpec) -> Result<(), JobError> {
+    let n = match tool {
+        ToolSpec::RasterCalc { inputs, .. }
+        | ToolSpec::Mosaic { inputs, .. }
+        | ToolSpec::WeightedOverlay { inputs, .. }
+        | ToolSpec::TimeSeries { inputs, .. } => inputs.len(),
+        _ => return Ok(()),
+    };
+    if n == 0 || n > crate::analysis::LETTERS.len() {
+        return Err(JobError::new(
+            "invalid_input",
+            format!("give between 1 and {} rasters ({n} given)", crate::analysis::LETTERS.len()),
+        ));
+    }
+    Ok(())
+}
+
 /// Pin inputs (current revision / data-set version) and pick the job class.
 pub fn prepare(
     store: &dyn FeatureStore,
@@ -310,18 +336,27 @@ pub fn prepare(
     prior_steps: usize,
 ) -> Result<(AnalysisSpec, JobClass), JobError> {
     let mut features: u64 = 0;
+    let mut cells: u64 = 0;
     let aoi = spec.options.aoi;
-    for r in spec.tool.inputs_mut() {
+    let names: Vec<&'static str> = spec.tool.inputs().iter().map(|(n, _)| *n).collect();
+    let wants: Vec<bool> = names.iter().map(|n| spec.tool.raster_input(n)).collect();
+    check_lists(&spec.tool)?;
+    let mut dates: Vec<Option<String>> = Vec::new();
+    for (k, r) in spec.tool.inputs_mut().into_iter().enumerate() {
+        let want_raster = wants[k];
         match r {
             InputRef::Dataset { id, revision, name } => {
                 let rec = store.get(id).map_err(|_| {
                     JobError::new("missing_resource", format!("dataset {id} does not exist in this project"))
                 })?;
-                if rec.kind != DatasetKind::Vector {
-                    return Err(JobError::new(
-                        "invalid_input",
-                        format!("{} is a raster; analysis tools take vector layers", rec.name),
-                    ));
+                if want_raster != (rec.kind == DatasetKind::Raster) {
+                    return Err(kind_error(&rec.name, want_raster));
+                }
+                if let Some(ri) = &rec.raster {
+                    cells += (ri.width as u64) * (ri.height as u64) * ri.bands.max(1) as u64;
+                }
+                if want_raster {
+                    dates.push(rec.time.as_ref().and_then(|t| t.start.clone()));
                 }
                 if revision.is_some_and(|v| v != rec.revision) {
                     return Err(JobError::new(
@@ -340,6 +375,12 @@ pub fn prepare(
                 features += rec.feature_count.max(0) as u64;
             }
             InputRef::Public { logical_id, version } => {
+                if want_raster {
+                    return Err(JobError::new(
+                        "invalid_input",
+                        format!("{logical_id} is a vector layer; this input takes a raster"),
+                    ));
+                }
                 let (_, _, current, count, bounds) = public.layer(logical_id).map_err(|e| {
                     JobError::new("offline_coverage", format!("{logical_id}: {e:#}"))
                         .action("Install a package or data set that contains this layer.")
@@ -375,8 +416,19 @@ pub fn prepare(
                         format!("step {step} is not an earlier step of the chain"),
                     ));
                 }
+                if want_raster {
+                    dates.push(None);
+                }
             }
         }
+    }
+    if let ToolSpec::TimeSeries { dates: d, inputs, .. } = &mut spec.tool {
+        // Dates given explicitly win; missing ones come from the datasets' validity time.
+        let mut out = Vec::with_capacity(inputs.len());
+        for i in 0..inputs.len() {
+            out.push(d.get(i).cloned().flatten().or_else(|| dates.get(i).cloned().flatten()));
+        }
+        *d = out;
     }
     let heavy_grid = match &spec.tool {
         ToolSpec::Kde { cell_m, bandwidth_m, extent, .. } => {
@@ -390,7 +442,12 @@ pub fn prepare(
         }
         _ => false,
     };
-    let class = if features > 50_000 || heavy_grid { JobClass::Slow } else { JobClass::Interactive };
+    // Rasters: more than 50 million band-cells go to the slow pool.
+    let class = if features > 50_000 || heavy_grid || cells > 50_000_000 {
+        JobClass::Slow
+    } else {
+        JobClass::Interactive
+    };
     Ok((spec, class))
 }
 

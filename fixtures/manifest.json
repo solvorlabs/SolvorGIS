@@ -107,6 +107,60 @@
       }
     },
     {
+      "path": "small/raster/LC09_L2SP_192030_20250913_02_T1_firenze.tif",
+      "bytes": 256927,
+      "sha256": "0043035ccab57f020823a390e927a9fed13dc675731fee27d854bdbc6acdf7c7",
+      "kind": "raster-thermal-cog",
+      "source": "Microsoft Planetary Computer LC09_L2SP_192030_20250913_02_T1",
+      "sourceUrl": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/landsat-c2-l2/items/LC09_L2SP_192030_20250913_02_T1",
+      "retrieved": "2026-11-21",
+      "redistribution": "USGS Landsat data are in the public domain",
+      "attribution": {
+        "text": "Landsat 9 Collection 2 Level-2 courtesy of the U.S. Geological Survey",
+        "licence": "public-domain"
+      },
+      "originalMetadata": {
+        "datetime": "2025-09-13T09:59:23.056970Z",
+        "eo:cloud_cover": 24.66,
+        "platform": "landsat-9",
+        "bands": [
+          "SR_B4",
+          "SR_B5",
+          "ST_B10",
+          "QA_PIXEL"
+        ],
+        "sr_scale": 2.75e-05,
+        "sr_offset": -0.2,
+        "st_scale": 0.00341802,
+        "st_offset": 149.0,
+        "st_unit": "kelvin",
+        "qa_masked_bits": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "expected": {
+        "size": [
+          185,
+          169
+        ],
+        "geotransform": [
+          678660.0,
+          30.0,
+          0.0,
+          4851780.0,
+          0.0,
+          -30.0
+        ],
+        "qa_cloud_pixels": 19243,
+        "valid_st_pixels": 12022,
+        "st_mean_k": 304.003
+      }
+    },
+    {
       "path": "small/raster/dem_firenze_fiesole.tif",
       "bytes": 278245,
       "sha256": "e125bf6f6cbad87aaf7dffecbfacb411e44ec00b67b0da301e78316429bd4157",
@@ -250,6 +304,59 @@
           0.0,
           -10.0
         ]
+      }
+    },
+    {
+      "path": "small/raster/s2_firenze_2025-08-22.tif",
+      "bytes": 632005,
+      "sha256": "f2048f3e0867d665b7a6ec34ec45eb639fa615d52465c47fb73f2ce665126767",
+      "kind": "raster-optical-cog",
+      "source": "Earth Search S2A_T32TPP_20250822T101635_L2A",
+      "sourceUrl": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2A_T32TPP_20250822T101635_L2A",
+      "retrieved": "2026-11-21",
+      "redistribution": "Copernicus Sentinel data terms",
+      "attribution": {
+        "text": "Contains modified Copernicus Sentinel data 2025",
+        "licence": "Copernicus-Sentinel-Data-Terms"
+      },
+      "originalMetadata": {
+        "datetime": "2025-08-22T10:18:57.038000Z",
+        "eo:cloud_cover": 32.303235,
+        "processing:baseline": "05.11",
+        "bands": [
+          "B02",
+          "B03",
+          "B04",
+          "B08",
+          "SCL"
+        ],
+        "scale": 0.0001,
+        "offset": -0.1
+      },
+      "expected": {
+        "size": [
+          288,
+          231
+        ],
+        "geotransform": [
+          679850.0,
+          10.0,
+          0.0,
+          4849950.0,
+          0.0,
+          -10.0
+        ],
+        "scl_masked_default": 6284,
+        "scl_counts": {
+          "2": 404,
+          "3": 4202,
+          "4": 14041,
+          "5": 43631,
+          "6": 2012,
+          "7": 156,
+          "8": 764,
+          "9": 1318
+        }
       }
     },
     {

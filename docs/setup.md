@@ -229,7 +229,66 @@ The gate does the following:
 
 Results go to `docs/evidence/phase3/exit-gate.json`.
 
-## 7. Root targets
+## 7. Phase 4: rasters, imagery, weather and time
+
+**Engine** ([0019](decisions/0019-rasters-imagery-weather-time.md)). Raster and imagery tools
+(index, cloud mask, surface temperature, composites, change, time series, calculator,
+reclassify, weighted overlay, zonal statistics, clip, resample, mosaic, georeference) run as
+jobs in the Phase 3 runner. No new configuration is needed. Raster inputs are read in place from
+the blob store.
+
+**Imagery search.** The Imagery panel searches any STAC API by map view, dates and cloud cover.
+- Copernicus Data Space (CDSE) search needs no account. Its asset files (`s3://`, OData) do.
+  Solvor marks them "account needed" and does not download them.
+- Public COG catalogues such as Earth Search can be added directly.
+- "Save results for offline" keeps the found records, so the same query works without a network.
+
+**Weather.** Add Data → Weather offers three sources:
+- a NOAA GHCN-Daily by-station file (`.csv`, `.csv.gz`), with the station position;
+- NOAA NCEI observations by station id;
+- forecasts and ERA5 reanalysis from Open-Meteo. The free tier is for non-commercial use; the
+  endpoint can be changed.
+
+**Fixtures.** `pixi run python pipelines/public-data/build_fixtures.py --only eo` rebuilds the two
+Phase 4 scenes:
+- a partly cloudy Sentinel-2 date from Earth Search;
+- a Landsat 9 Collection 2 Level-2 clip from Microsoft Planetary Computer.
+
+Both are public, and the Landsat token is anonymous. The fixture server
+(`tests/services/fixture_server.py`) serves the Firenze scenes as STAC items, NCEI
+daily-summaries built from the GHCN fixture, and Open-Meteo-shaped responses for tests without a
+network.
+
+**Tests.**
+- `rust/workspace-data/tests/raster.rs` checks every raster tool against hand-computed or
+  pixel-oracle answers.
+- `tests/eo.rs` covers STAC assets, weather sources and offline time filters against the
+  fixture server.
+- `tests/jobs.rs` (raster chain) covers rasters as job inputs, dates filled at submission and
+  result times.
+- `packages/workspace-ui/test/time.test.ts` mirrors the Rust time model.
+
+**Exit gate.**
+
+```powershell
+pixi run exit-gate-phase4 --db native     # --skip-build reuses the last build; --web-only skips the desktop
+```
+
+The gate does the following:
+1. Computes independent NumPy/OGR oracles: the cloud-masked NDVI of the cloudy date, the change
+   gaps, NDVI at a point that is cloudy on one date, the WorldPop total over Delft with
+   fractional pixels, and the first station value in °C.
+2. Runs `web-phase4` against the release API and the fixture server.
+3. Runs two desktop launches. The first reaches loopback only: it searches, saves the search
+   and adds data. The second has networking blocked: it looks the search up offline, computes
+   the products and exports the NDVI.
+4. Compares the exported COGs with the oracle (values, NoData pattern, geotransform), checks the
+   QA mask counts, units and tile cache headers, records raw versus preview sizes, and checks
+   that desktop digests equal the web digests.
+
+Results go to `docs/evidence/phase4/exit-gate.json`.
+
+## 8. Root targets
 
 `pixi task list` prints them. `pixi run python scripts/solvor.py help` gives the same list
 with details.
@@ -248,9 +307,10 @@ with details.
 | `pixi run exit-gate` | Phase 1 end-to-end exit gate (hosted web, offline desktop, parity) |
 | `pixi run exit-gate-phase2` | Phase 2 exit gate (imports per driver, services, editing, package download/resume/offline edit) |
 | `pixi run exit-gate-phase3` | Phase 3 exit gate (reference analysis chain vs an independent oracle on web and desktop, cancel/retry trial, interrupted-job recovery) |
+| `pixi run exit-gate-phase4` | Phase 4 exit gate (STAC online/offline, cloud-masked NDVI, change, stations and zonal vs oracles; web/desktop parity) |
 | `pixi run python scripts/solvor.py cargo …` | cargo with the native GDAL/Cairo environment |
 
-## 8. Environments and configuration
+## 9. Environments and configuration
 
 - `config/{development,staging,production}.toml` hold hosted API settings. `SOLVOR_ENV`
   selects one. Secrets are never committed; each file names the variable that supplies them.
@@ -260,7 +320,7 @@ with details.
   Boost/Protobuf build dependencies for Valhalla), `hydrology` (GRASS 8.5 tool pack), `pack`
   (pixi-pack), and the `size-*` environments used for dependency-size measurements.
 
-## 9. Troubleshooting
+## 10. Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |

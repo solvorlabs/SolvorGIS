@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { addOutput, jobLabel, percent, refreshJobs, track } from "../analysis";
 import { type AnalysisSpec, type InputRef, JOB_ACTIVE, type JobRecord, type RecipeRecord, type ToolDef, type ToolParam, type Unresolved, errorText } from "../data";
 import { type Workspace, useWs } from "../store";
+import { SeriesChart, type SeriesPoint } from "./Imagery";
 
 function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
@@ -19,6 +20,14 @@ const POLICIES: Record<string, { label: string; choices: Array<[string, string]>
   boundary: { label: "Points on a boundary", choices: [["include", "Count as inside"], ["exclude", "Count as outside"]] },
   collapse: { label: "Lower-dimension pieces", choices: [["drop", "Drop them"], ["keep", "Keep them"]] },
   duplicates: { label: "Duplicate join keys", choices: [["first", "Use the first row"], ["all", "One row per match"], ["fail", "Stop"]] },
+  resampling: {
+    label: "Rasters on another grid",
+    choices: [["nearest", "Nearest neighbour"], ["bilinear", "Bilinear"], ["cubic", "Cubic"], ["average", "Average"], ["mode", "Most common value"]],
+  },
+  scaling: {
+    label: "Files without scale/offset",
+    choices: [["s2L2a", "Sentinel-2 L2A (baseline 04.00+)"], ["s2L2aLegacy", "Sentinel-2 L2A (before 04.00)"], ["landsatC2", "Landsat Collection 2"], ["asStored", "Use stored values"]],
+  },
 };
 
 type Field = { name: string; type: string };
@@ -38,6 +47,7 @@ function geomKind(t: string): string {
 }
 
 function fits(want: string, have: string): boolean {
+  if (want === "raster" || have === "raster") return want === have || (want === "raster" && have === "any");
   return want === "any" || want === "table" || have === "any" || want === have;
 }
 
@@ -66,6 +76,7 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
   const [q, setQ] = useState("");
   const [tool, setTool] = useState<ToolDef | null>(null);
   const [inputs, setInputs] = useState<Record<string, string>>({});
+  const [lists, setLists] = useState<Record<string, string[]>>({});
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [params, setParams] = useState<Record<string, unknown>>({});
   const [policy, setPolicy] = useState<Record<string, string>>({});
@@ -89,10 +100,13 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
     const own = Object.values(datasets)
       .filter((d) => d.kind === "vector")
       .map((d) => ({ value: `ud:${d.id}`, label: d.name, geometry: geomKind(d.geometryType), fields: d.fields.map((f) => ({ name: f.name, type: f.type })) }));
+    const rasters = Object.values(datasets)
+      .filter((d) => d.kind === "raster")
+      .map((d) => ({ value: `ud:${d.id}`, label: `${d.name}${d.time?.start ? ` (${d.time.start.slice(0, 10)})` : ""}`, geometry: "raster", fields: [] as Field[] }));
     const pub = catalog.datasets
       .filter((d) => d.features && d.kind === "vector")
       .map((d) => ({ value: `pub:${d.logicalId}`, label: `${d.title} (public)`, geometry: geomKind(d.geometryType ?? ""), fields: (d.attributes ?? []).map((a) => ({ name: a.name, type: a.type })) }));
-    return [...own, ...pub];
+    return [...own, ...rasters, ...pub];
   }, [datasets, catalog]);
 
   if (!api) {
@@ -121,6 +135,7 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
       if (c) first[i.name] = c.value;
     }
     setInputs(first);
+    setLists(Object.fromEntries(t.inputs.filter((i) => i.list).map((i) => [i.name, choicesFor(i.geometry).filter((c) => c.geometry === "raster").slice(0, Math.max(i.min ?? 1, 1)).map((c) => c.value)])));
   };
 
   const choicesFor = (geometry: string): LayerChoice[] => {
@@ -134,6 +149,12 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
     if (!tool) throw new Error("choose a tool");
     const spec: AnalysisSpec = { tool: tool.tool };
     tool.inputs.forEach((i, n) => {
+      if (i.list) {
+        const refs = (lists[i.name] ?? []).map(toRef).filter((r): r is InputRef => Boolean(r));
+        if (refs.length < (i.min ?? 1)) throw new Error(`choose at least ${i.min ?? 1} ${i.label.toLowerCase()}`);
+        spec[i.name] = refs;
+        return;
+      }
       const v = n === 0 && primaryOverride ? primaryOverride : inputs[i.name];
       const r = v ? toRef(v) : undefined;
       if (!r && !i.optional) throw new Error(`choose ${i.label.toLowerCase()}`);
@@ -142,7 +163,9 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
     for (const p of tool.params) {
       const v = params[p.name];
       if (v === undefined || v === "" || v === null) continue;
-      spec[p.name] = p.type === "number" || p.type === "integer" ? Number(v) : v;
+      if (p.type === "bands") spec[p.name] = String(v).split(",").map((x) => x.trim()).filter(Boolean);
+      else if (p.type === "numbers") spec[p.name] = String(v).split(",").map((x) => Number(x.trim())).filter((x) => Number.isFinite(x));
+      else spec[p.name] = p.type === "number" || p.type === "integer" ? Number(v) : v;
     }
     const options: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(policy)) if (v) options[k] = v;
@@ -269,7 +292,23 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
               <li className="muted">{tool.title} (this step)</li>
             </ol>
           )}
-          {tool.inputs.map((i, n) => (
+          {tool.inputs.filter((i) => i.list).map((i) => (
+            <fieldset key={i.name} className="analysis-input" data-testid={`list-${i.name}`}>
+              <legend>{i.label}</legend>
+              {choicesFor(i.geometry).map((c) => {
+                const sel = lists[i.name] ?? [];
+                const at = sel.indexOf(c.value);
+                return (
+                  <label key={c.value} className="check">
+                    <input type="checkbox" checked={at >= 0} aria-label={c.label} onChange={(e) => setLists({ ...lists, [i.name]: e.target.checked ? [...sel, c.value] : sel.filter((x) => x !== c.value) })} />
+                    {at >= 0 ? <strong>{String.fromCharCode(97 + at)}</strong> : null} {c.label}
+                  </label>
+                );
+              })}
+              {choicesFor(i.geometry).length === 0 && <span className="muted">No rasters in this project yet.</span>}
+            </fieldset>
+          ))}
+          {tool.inputs.filter((i) => !i.list).map((i, n) => (
             <fieldset key={i.name} className="analysis-input">
               <label className="field">
                 {i.label}
@@ -282,7 +321,9 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
                   ))}
                 </select>
               </label>
-              <input value={filters[i.name] ?? ""} placeholder={'Filter, e.g. "class" = \'primary\''} aria-label={`${i.label} filter`} onChange={(e) => setFilters({ ...filters, [i.name]: e.target.value })} />
+              {i.geometry !== "raster" && (
+                <input value={filters[i.name] ?? ""} placeholder={'Filter, e.g. "class" = \'primary\''} aria-label={`${i.label} filter`} onChange={(e) => setFilters({ ...filters, [i.name]: e.target.value })} />
+              )}
               {n === 0 && (
                 <label className="check">
                   <input type="checkbox" checked={batch !== null} onChange={(e) => setBatch(e.target.checked ? [] : null)} data-testid="batch-toggle" />
@@ -302,7 +343,7 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
             </fieldset>
           ))}
           {tool.params.map((p) => (
-            <ParamField key={p.name} p={p} value={params[p.name]} fields={fieldsOf(p.of)} onChange={(v) => setParams({ ...params, [p.name]: v })} />
+            <ParamField key={p.name} p={p} ws={ws} value={params[p.name]} fields={fieldsOf(p.of)} onChange={(v) => setParams({ ...params, [p.name]: v })} />
           ))}
           {tool.options.filter((o) => POLICIES[o]).map((o) => {
             const pol = POLICIES[o];
@@ -323,7 +364,7 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
           })}
           <label className="check">
             <input type="checkbox" checked={inView} onChange={(e) => setInView(e.target.checked)} />
-            Only features in the current map view
+            Only features in the current map view{tool.inputs.some((i) => i.geometry === "raster") ? " (rasters: cut to the view)" : ""}
           </label>
           <label className="field">
             Result name (optional)
@@ -437,9 +478,55 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
   );
 }
 
-function ParamField({ p, value, fields, onChange }: { p: ToolParam; value: unknown; fields: Field[]; onChange: (v: unknown) => void }) {
+function ParamField({ p, value, fields, onChange, ws }: { p: ToolParam; value: unknown; fields: Field[]; onChange: (v: unknown) => void; ws: Workspace }) {
   const label = p.unit ? `${p.label} (${p.unit})` : p.label;
   switch (p.type) {
+    case "point": {
+      const v = (value as [number, number] | undefined) ?? undefined;
+      const centre = () => {
+        const b = ws.getState().mapApi?.bounds();
+        if (b) onChange([Number(((b[0] + b[2]) / 2).toFixed(6)), Number(((b[1] + b[3]) / 2).toFixed(6))]);
+      };
+      return (
+        <fieldset className="field">
+          <legend>{label}</legend>
+          <div className="mapping">
+            <input type="number" step="any" placeholder="Longitude" aria-label={`${p.label} longitude`} value={v?.[0] ?? ""} onChange={(e) => onChange([Number(e.target.value), v?.[1] ?? 0])} />
+            <input type="number" step="any" placeholder="Latitude" aria-label={`${p.label} latitude`} value={v?.[1] ?? ""} onChange={(e) => onChange([v?.[0] ?? 0, Number(e.target.value)])} />
+          </div>
+          <button type="button" className="link-btn" onClick={centre}>Map centre</button>{" "}
+          <button type="button" className="link-btn" onClick={() => ws.setState({ pick: (q) => onChange([Number(q[0].toFixed(6)), Number(q[1].toFixed(6))]) })}>
+            Click on the map
+          </button>
+        </fieldset>
+      );
+    }
+    case "classes": {
+      const rows = (value as Array<{ min?: number; max?: number; value: number }> | undefined) ?? [];
+      const num = (s: string) => (s.trim() === "" ? undefined : Number(s));
+      return (
+        <fieldset className="field" data-testid="classes-editor">
+          <legend>{label} (min ≤ value &lt; max; leave empty for no bound)</legend>
+          {rows.map((r, n) => (
+            <div key={n} className="mapping">
+              <input aria-label={`Class ${n + 1} minimum`} placeholder="min" value={r.min ?? ""} onChange={(e) => onChange(rows.map((x, k) => (k === n ? { ...x, min: num(e.target.value) } : x)))} />
+              <input aria-label={`Class ${n + 1} maximum`} placeholder="max" value={r.max ?? ""} onChange={(e) => onChange(rows.map((x, k) => (k === n ? { ...x, max: num(e.target.value) } : x)))} />
+              <input aria-label={`Class ${n + 1} value`} placeholder="value" value={r.value} onChange={(e) => onChange(rows.map((x, k) => (k === n ? { ...x, value: Number(e.target.value) } : x)))} />
+              <button type="button" className="icon-btn" aria-label={`Remove class ${n + 1}`} onClick={() => onChange(rows.filter((_, k) => k !== n))}>×</button>
+            </div>
+          ))}
+          <button type="button" className="link-btn" onClick={() => onChange([...rows, { value: rows.length + 1 }])}>Add class</button>
+        </fieldset>
+      );
+    }
+    case "bands":
+    case "numbers":
+      return (
+        <label className="field">
+          {label}
+          <input value={value === undefined || value === null ? "" : String(value)} aria-label={p.label} onChange={(e) => onChange(e.target.value)} />
+        </label>
+      );
     case "boolean":
       return (
         <label className="check">
@@ -583,9 +670,15 @@ function JobItem({
       )}
       {j.state === "succeeded" && j.result && (
         <p className="muted" data-testid="job-result">
-          {j.result.kind === "raster" ? "Density surface" : `${j.result.featureCount.toLocaleString()} features`} · {j.result.seconds} s
+          {j.result.kind === "raster" ? (j.spec.tool === "kde" ? "Density surface" : "Raster") : `${j.result.featureCount.toLocaleString()} features`} · {j.result.seconds} s
           {Object.entries(j.result.stats).filter(([, v]) => typeof v === "number").slice(0, 3).map(([k, v]) => ` · ${k} ${Number(v).toLocaleString()}`).join("")}
         </p>
+      )}
+      {j.state === "succeeded" && typeof j.result?.stats.label === "string" && (
+        <p className="muted" data-testid="job-label">{j.result.stats.label}</p>
+      )}
+      {j.state === "succeeded" && Array.isArray(j.result?.stats.series) && (
+        <SeriesChart points={j.result.stats.series as SeriesPoint[]} title={`${String(j.result.stats.measure ?? "value")} over time`} />
       )}
       {j.error && j.state !== "succeeded" && (
         <p className={j.state === "failed" ? "import-result error" : "muted"} data-testid="job-error">

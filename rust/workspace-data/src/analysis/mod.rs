@@ -24,6 +24,7 @@ pub mod geodesic;
 pub mod io;
 pub mod join;
 pub mod overlay;
+pub mod raster;
 pub mod tools;
 
 use std::{
@@ -38,6 +39,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::model::FieldDef;
+pub use raster::{
+    Resampling,
+    georef::Gcp,
+    ops::{ChangeMethod, ClassRange, IndexKind, MosaicMethod, TempUnit, Unmatched},
+    sensor::{Scaling, Sensor},
+    zonal::ZonalRule,
+};
+
+/// Input names of list inputs (`inputs[0]` is `a`, …), as used by the raster calculator.
+pub const LETTERS: [&str; 16] =
+    ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p"];
 
 /// Version of the analysis engine recorded in job results and recipes.
 pub const ENGINE_VERSION: &str = concat!("solvor-analysis/", env!("CARGO_PKG_VERSION"));
@@ -241,6 +253,151 @@ pub enum ToolSpec {
         #[serde(default)]
         extent: Option<[f64; 4]>,
     },
+    // ---------------------------------------------------------------- rasters (Phase 4)
+    /// Per-pixel expression over rasters `a`, `b`, … (see `raster::calc`).
+    RasterCalc {
+        inputs: Vec<InputRef>,
+        expression: String,
+        #[serde(default)]
+        unit: Option<String>,
+    },
+    /// Spectral index with the sensor's band mapping and an optional cloud mask.
+    Index {
+        input: InputRef,
+        index: IndexKind,
+        #[serde(default)]
+        sensor: Option<Sensor>,
+        /// Role → band overrides (e.g. `{"nir": "B8A"}`).
+        #[serde(default)]
+        bands: std::collections::BTreeMap<String, String>,
+        #[serde(default = "yes")]
+        cloud_mask: bool,
+        /// Separate quality raster (SCL / QA_PIXEL) when not a band of the input.
+        #[serde(default)]
+        qa: Option<InputRef>,
+        #[serde(default)]
+        qa_classes: Option<Vec<u16>>,
+    },
+    CloudMask {
+        input: InputRef,
+        #[serde(default)]
+        qa: Option<InputRef>,
+        #[serde(default)]
+        sensor: Option<Sensor>,
+        #[serde(default)]
+        qa_classes: Option<Vec<u16>>,
+    },
+    /// Band selection and order (composites).
+    Bands {
+        input: InputRef,
+        bands: Vec<String>,
+    },
+    Resample {
+        input: InputRef,
+        /// New cell size in the (new) CRS units.
+        #[serde(default)]
+        cell_size: Option<f64>,
+        #[serde(default)]
+        crs: Option<String>,
+        #[serde(default)]
+        method: Option<Resampling>,
+    },
+    Mosaic {
+        inputs: Vec<InputRef>,
+        #[serde(default)]
+        method: MosaicMethod,
+    },
+    ClipRaster {
+        input: InputRef,
+        #[serde(default)]
+        clip: Option<InputRef>,
+        /// [w, s, e, n] in EPSG:4326.
+        #[serde(default)]
+        bbox: Option<[f64; 4]>,
+        /// Cut the grid to the clip area (otherwise keep the extent and mask).
+        #[serde(default = "yes")]
+        crop: bool,
+        /// Mask the inside instead of the outside.
+        #[serde(default)]
+        invert: bool,
+    },
+    Zonal {
+        zones: InputRef,
+        raster: InputRef,
+        #[serde(default)]
+        band: Option<String>,
+        rule: ZonalRule,
+    },
+    Reclassify {
+        input: InputRef,
+        #[serde(default)]
+        band: Option<String>,
+        classes: Vec<ClassRange>,
+        #[serde(default)]
+        unmatched: Unmatched,
+    },
+    WeightedOverlay {
+        inputs: Vec<InputRef>,
+        weights: Vec<f64>,
+        #[serde(default)]
+        normalize: bool,
+    },
+    Georeference {
+        input: InputRef,
+        gcps: Vec<Gcp>,
+        gcp_crs: String,
+        #[serde(default)]
+        order: Option<u8>,
+        #[serde(default)]
+        method: Option<Resampling>,
+        #[serde(default)]
+        target_crs: Option<String>,
+        /// Preview: limit the output to this many pixels on its longer side.
+        #[serde(default)]
+        max_size: Option<usize>,
+    },
+    SurfaceTemperature {
+        input: InputRef,
+        #[serde(default)]
+        qa: Option<InputRef>,
+        #[serde(default)]
+        units: TempUnit,
+        #[serde(default = "yes")]
+        cloud_mask: bool,
+    },
+    Change {
+        before: InputRef,
+        after: InputRef,
+        #[serde(default)]
+        band: Option<String>,
+        method: ChangeMethod,
+        #[serde(default)]
+        threshold: Option<f64>,
+    },
+    TimeSeries {
+        inputs: Vec<InputRef>,
+        /// [lon, lat] to sample (or `zone`).
+        #[serde(default)]
+        at: Option<[f64; 2]>,
+        #[serde(default)]
+        zone: Option<InputRef>,
+        #[serde(default)]
+        band: Option<String>,
+        #[serde(default)]
+        index: Option<IndexKind>,
+        #[serde(default = "yes")]
+        cloud_mask: bool,
+        /// Date of each input (filled from the datasets at submission).
+        #[serde(default)]
+        dates: Vec<Option<String>>,
+        #[serde(default)]
+        from: Option<String>,
+        #[serde(default)]
+        to: Option<String>,
+        /// Dates with more than this fraction of invalid pixels become gaps.
+        #[serde(default)]
+        max_invalid: Option<f64>,
+    },
 }
 
 fn default_segments() -> u32 {
@@ -314,6 +471,12 @@ pub struct Options {
     pub prefix: Option<String>,
     #[serde(default)]
     pub output_name: Option<String>,
+    /// How rasters on another grid are resampled onto the result grid (asked when needed).
+    #[serde(default)]
+    pub resampling: Option<Resampling>,
+    /// How stored reflectance becomes physical values when a file has no scale/offset.
+    #[serde(default)]
+    pub scaling: Option<Scaling>,
 }
 
 /// A complete analysis request.
@@ -343,7 +506,51 @@ impl ToolSpec {
             ToolSpec::Centroid { .. } => "centroid",
             ToolSpec::Dbscan { .. } => "dbscan",
             ToolSpec::Kde { .. } => "kde",
+            ToolSpec::RasterCalc { .. } => "rasterCalc",
+            ToolSpec::Index { .. } => "index",
+            ToolSpec::CloudMask { .. } => "cloudMask",
+            ToolSpec::Bands { .. } => "bands",
+            ToolSpec::Resample { .. } => "resample",
+            ToolSpec::Mosaic { .. } => "mosaic",
+            ToolSpec::ClipRaster { .. } => "clipRaster",
+            ToolSpec::Zonal { .. } => "zonal",
+            ToolSpec::Reclassify { .. } => "reclassify",
+            ToolSpec::WeightedOverlay { .. } => "weightedOverlay",
+            ToolSpec::Georeference { .. } => "georeference",
+            ToolSpec::SurfaceTemperature { .. } => "surfaceTemperature",
+            ToolSpec::Change { .. } => "change",
+            ToolSpec::TimeSeries { .. } => "timeSeries",
         }
+    }
+
+    /// True for inputs that must be rasters (all others are vector layers).
+    pub fn raster_input(&self, name: &str) -> bool {
+        match self {
+            ToolSpec::ClipRaster { .. } => name != "clip",
+            ToolSpec::Zonal { .. } => name == "raster",
+            ToolSpec::TimeSeries { .. } => name != "zone",
+            t => t.is_raster_tool(),
+        }
+    }
+
+    pub fn is_raster_tool(&self) -> bool {
+        !matches!(
+            self,
+            ToolSpec::Buffer { .. }
+                | ToolSpec::Dissolve { .. }
+                | ToolSpec::Clip { .. }
+                | ToolSpec::Intersection { .. }
+                | ToolSpec::Difference { .. }
+                | ToolSpec::Overlay { .. }
+                | ToolSpec::PointInPolygon { .. }
+                | ToolSpec::SpatialJoin { .. }
+                | ToolSpec::AttributeJoin { .. }
+                | ToolSpec::Nearest { .. }
+                | ToolSpec::Proximity { .. }
+                | ToolSpec::Centroid { .. }
+                | ToolSpec::Dbscan { .. }
+                | ToolSpec::Kde { .. }
+        )
     }
 
     /// Named inputs, the primary input first.
@@ -373,6 +580,41 @@ impl ToolSpec {
                 }
                 v
             }
+            ToolSpec::RasterCalc { inputs, .. }
+            | ToolSpec::Mosaic { inputs, .. }
+            | ToolSpec::WeightedOverlay { inputs, .. } => {
+                inputs.iter().zip(LETTERS).map(|(r, n)| (n, r)).collect()
+            }
+            ToolSpec::TimeSeries { inputs, zone, .. } => {
+                let mut v: Vec<(&'static str, &InputRef)> =
+                    inputs.iter().zip(LETTERS).map(|(r, n)| (n, r)).collect();
+                if let Some(z) = zone {
+                    v.push(("zone", z));
+                }
+                v
+            }
+            ToolSpec::Index { input, qa, .. }
+            | ToolSpec::CloudMask { input, qa, .. }
+            | ToolSpec::SurfaceTemperature { input, qa, .. } => {
+                let mut v = vec![("input", input)];
+                if let Some(q) = qa {
+                    v.push(("qa", q));
+                }
+                v
+            }
+            ToolSpec::Bands { input, .. }
+            | ToolSpec::Resample { input, .. }
+            | ToolSpec::Reclassify { input, .. }
+            | ToolSpec::Georeference { input, .. } => vec![("input", input)],
+            ToolSpec::ClipRaster { input, clip, .. } => {
+                let mut v = vec![("input", input)];
+                if let Some(c) = clip {
+                    v.push(("clip", c));
+                }
+                v
+            }
+            ToolSpec::Zonal { zones, raster, .. } => vec![("zones", zones), ("raster", raster)],
+            ToolSpec::Change { before, after, .. } => vec![("before", before), ("after", after)],
         }
     }
 
@@ -401,11 +643,47 @@ impl ToolSpec {
                 }
                 v
             }
+            ToolSpec::RasterCalc { inputs, .. }
+            | ToolSpec::Mosaic { inputs, .. }
+            | ToolSpec::WeightedOverlay { inputs, .. } => inputs.iter_mut().collect(),
+            ToolSpec::TimeSeries { inputs, zone, .. } => {
+                let mut v: Vec<&mut InputRef> = inputs.iter_mut().collect();
+                if let Some(z) = zone.as_mut() {
+                    v.push(z);
+                }
+                v
+            }
+            ToolSpec::Index { input, qa, .. }
+            | ToolSpec::CloudMask { input, qa, .. }
+            | ToolSpec::SurfaceTemperature { input, qa, .. } => {
+                let mut v = vec![input];
+                if let Some(q) = qa.as_mut() {
+                    v.push(q);
+                }
+                v
+            }
+            ToolSpec::Bands { input, .. }
+            | ToolSpec::Resample { input, .. }
+            | ToolSpec::Reclassify { input, .. }
+            | ToolSpec::Georeference { input, .. } => vec![input],
+            ToolSpec::ClipRaster { input, clip, .. } => {
+                let mut v = vec![input];
+                if let Some(c) = clip.as_mut() {
+                    v.push(c);
+                }
+                v
+            }
+            ToolSpec::Zonal { zones, raster, .. } => vec![zones, raster],
+            ToolSpec::Change { before, after, .. } => vec![before, after],
         }
     }
 
     pub fn produces_raster(&self) -> bool {
-        matches!(self, ToolSpec::Kde { .. })
+        match self {
+            ToolSpec::Kde { .. } => true,
+            ToolSpec::Zonal { .. } | ToolSpec::TimeSeries { .. } => false,
+            t => t.is_raster_tool(),
+        }
     }
 }
 
@@ -702,6 +980,114 @@ pub fn run(job: &WorkerJob, ctx: &mut Ctx) -> Result<RunOutput, JobError> {
             &job.output_dir,
             ctx,
         ),
+        tool => run_raster(job, tool, ctx),
     };
     out(ctx, r)
+}
+
+fn run_raster(job: &WorkerJob, tool: &ToolSpec, ctx: &mut Ctx) -> Result<RunOutput, JobError> {
+    use raster::{georef, ops, series, zonal};
+    let o = &job.spec.options;
+    let dir = &job.output_dir;
+    let input = |name: &str| -> Result<&LayerFile, JobError> {
+        job.inputs
+            .get(name)
+            .ok_or_else(|| JobError::new("missing_resource", format!("input '{name}' was not resolved")))
+    };
+    let list =
+        |n: usize| -> Result<Vec<&LayerFile>, JobError> { LETTERS[..n].iter().map(|l| input(l)).collect() };
+    let spectral = |sensor: &Option<Sensor>,
+                    bands: &std::collections::BTreeMap<String, String>,
+                    cloud: bool,
+                    qa: &Option<Vec<u16>>| ops::Spectral {
+        sensor: *sensor,
+        bands: bands.clone(),
+        cloud_mask: cloud,
+        qa_classes: qa.clone(),
+    };
+    let none = std::collections::BTreeMap::new();
+    match tool {
+        ToolSpec::RasterCalc { inputs, expression, unit } => {
+            ops::raster_calc(&list(inputs.len())?, expression, unit.as_deref(), o, dir, ctx)
+        }
+        ToolSpec::Index { index, sensor, bands, cloud_mask, qa_classes, .. } => ops::index(
+            input("input")?,
+            job.inputs.get("qa"),
+            *index,
+            &spectral(sensor, bands, *cloud_mask, qa_classes),
+            o,
+            dir,
+            ctx,
+        ),
+        ToolSpec::CloudMask { sensor, qa_classes, .. } => ops::cloud_mask(
+            input("input")?,
+            job.inputs.get("qa"),
+            &spectral(sensor, &none, true, qa_classes),
+            o,
+            dir,
+            ctx,
+        ),
+        ToolSpec::Bands { bands, .. } => ops::bands(input("input")?, bands, o, dir, ctx),
+        ToolSpec::Resample { cell_size, crs, method, .. } => {
+            ops::resample(input("input")?, *cell_size, crs.as_deref(), *method, o, dir, ctx)
+        }
+        ToolSpec::Mosaic { inputs, method } => ops::mosaic(&list(inputs.len())?, *method, o, dir, ctx),
+        ToolSpec::ClipRaster { bbox, crop, invert, .. } => {
+            ops::clip(input("input")?, job.inputs.get("clip"), *bbox, *crop, *invert, o, dir, ctx)
+        }
+        ToolSpec::Zonal { band, rule, .. } => {
+            zonal::zonal(input("zones")?, input("raster")?, band.as_deref(), *rule, o, dir, ctx)
+        }
+        ToolSpec::Reclassify { band, classes, unmatched, .. } => {
+            ops::reclassify(input("input")?, band.as_deref(), classes, *unmatched, o, dir, ctx)
+        }
+        ToolSpec::WeightedOverlay { inputs, weights, normalize } => {
+            ops::weighted_overlay(&list(inputs.len())?, weights, *normalize, o, dir, ctx)
+        }
+        ToolSpec::Georeference { gcps, gcp_crs, order, method, target_crs, max_size, .. } => {
+            georef::georeference(
+                input("input")?,
+                gcps,
+                gcp_crs,
+                *order,
+                *method,
+                target_crs.as_deref(),
+                *max_size,
+                dir,
+                ctx,
+            )
+        }
+        ToolSpec::SurfaceTemperature { units, cloud_mask, .. } => ops::surface_temperature(
+            input("input")?,
+            job.inputs.get("qa"),
+            *units,
+            &spectral(&None, &none, *cloud_mask, &None),
+            o,
+            dir,
+            ctx,
+        ),
+        ToolSpec::Change { band, method, threshold, .. } => {
+            ops::change(input("before")?, input("after")?, band.as_deref(), *method, *threshold, o, dir, ctx)
+        }
+        ToolSpec::TimeSeries {
+            inputs, at, band, index, cloud_mask, dates, from, to, max_invalid, ..
+        } => series::time_series(
+            &list(inputs.len())?,
+            job.inputs.get("zone"),
+            &series::SeriesParams {
+                at: *at,
+                band: band.as_deref(),
+                index: *index,
+                spectral: spectral(&None, &none, *cloud_mask, &None),
+                dates,
+                from: from.as_deref(),
+                to: to.as_deref(),
+                max_invalid: *max_invalid,
+            },
+            o,
+            dir,
+            ctx,
+        ),
+        _ => Err(JobError::new("internal", format!("{} is not a raster tool", tool.name()))),
+    }
 }

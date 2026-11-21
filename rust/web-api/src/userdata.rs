@@ -40,7 +40,7 @@ use crate::{
 pub const MAX_UPLOAD_BYTES: u64 = 512 << 20;
 pub const MAX_UPLOAD_FILES: usize = 64;
 
-fn classify(e: anyhow::Error) -> ApiError {
+pub(crate) fn classify(e: anyhow::Error) -> ApiError {
     if let Some(StoreError::Conflict { .. }) = e.downcast_ref::<StoreError>() {
         return ApiError::new(StatusCode::CONFLICT, "invalid_input", format!("{e:#}"))
             .action("Reload the layer and try again.");
@@ -80,11 +80,13 @@ fn classify(e: anyhow::Error) -> ApiError {
     ApiError::bad_request(msg)
 }
 
-async fn blocking<T: Send + 'static>(f: impl FnOnce() -> anyhow::Result<T> + Send + 'static) -> ApiResult<T> {
+pub(crate) async fn blocking<T: Send + 'static>(
+    f: impl FnOnce() -> anyhow::Result<T> + Send + 'static,
+) -> ApiResult<T> {
     tokio::task::spawn_blocking(f).await.map_err(ApiError::internal)?.map_err(classify)
 }
 
-async fn owned(state: &Shared, user: &AuthUser, pid: &str) -> ApiResult<()> {
+pub(crate) async fn owned(state: &Shared, user: &AuthUser, pid: &str) -> ApiResult<()> {
     let ok: Option<(i32,)> = sqlx::query_as("SELECT 1 FROM projects WHERE id = $1 AND owner_id = $2")
         .bind(pid)
         .bind(&user.id)
@@ -93,7 +95,7 @@ async fn owned(state: &Shared, user: &AuthUser, pid: &str) -> ApiResult<()> {
     ok.map(|_| ()).ok_or_else(ApiError::not_found)
 }
 
-fn store(state: &Shared, user: &AuthUser, pid: &str) -> PgStore {
+pub(crate) fn store(state: &Shared, user: &AuthUser, pid: &str) -> PgStore {
     PgStore::new(state.db.clone(), tokio::runtime::Handle::current(), &user.id, Some(pid))
 }
 
@@ -103,7 +105,7 @@ fn files_root(state: &Shared) -> anyhow::Result<PathBuf> {
     Ok(r)
 }
 
-fn blobs(state: &Shared) -> anyhow::Result<Blobs> {
+pub(crate) fn blobs(state: &Shared) -> anyhow::Result<Blobs> {
     Ok(Blobs::new(files_root(state)?.join("blobs")))
 }
 
@@ -115,14 +117,14 @@ pub fn policy(state: &Shared) -> NetPolicy {
     NetPolicy::hosted(state.config.services.allow_private_hosts)
 }
 
-fn upload_dir(state: &Shared, user: &AuthUser, upload: &str) -> anyhow::Result<PathBuf> {
+pub(crate) fn upload_dir(state: &Shared, user: &AuthUser, upload: &str) -> anyhow::Result<PathBuf> {
     if upload.is_empty() || !upload.chars().all(|c| c.is_ascii_alphanumeric()) {
         anyhow::bail!("invalid upload id");
     }
     Ok(files_root(state)?.join("uploads").join(&user.id).join(upload))
 }
 
-fn safe_file_name(n: &str) -> Option<String> {
+pub(crate) fn safe_file_name(n: &str) -> Option<String> {
     let base = n.rsplit(['/', '\\']).next()?.trim();
     let s: String = base
         .chars()
@@ -380,10 +382,18 @@ pub async fn geojson(
     Ok(r)
 }
 
+#[derive(Deserialize, Default)]
+pub struct TileStyle {
+    pub b: Option<String>,
+    pub s: Option<String>,
+    pub cm: Option<String>,
+}
+
 pub async fn tile(
     State(state): State<Shared>,
     user: AuthUser,
     Path((pid, id, z, x, y)): Path<(String, String, u8, u32, String)>,
+    Query(style): Query<TileStyle>,
 ) -> ApiResult<Response> {
     owned(&state, &user, &pid).await?;
     let y: u32 = y.trim_end_matches(".png").parse().map_err(|_| ApiError::bad_request("bad tile"))?;
@@ -392,7 +402,8 @@ pub async fn tile(
     let png = blocking(move || -> anyhow::Result<Option<Vec<u8>>> {
         let rec = st.get(&id)?;
         let info = rec.raster.ok_or_else(|| anyhow::anyhow!("not a raster layer"))?;
-        raster::render_tile(&bl.path(&info.sha256)?, &info, z, x, y)
+        let st = raster::RenderStyle::parse(style.b.as_deref(), style.s.as_deref(), style.cm.as_deref());
+        raster::render_tile_styled(&bl.path(&info.sha256)?, &info, z, x, y, &st)
     })
     .await?;
     Ok(match png {
@@ -647,6 +658,7 @@ pub fn add_service(st: &dyn FeatureStore, body: &Value, p: &NetPolicy) -> anyhow
             let q: stac::StacQuery = serde_json::from_value(body["query"].clone()).unwrap_or_default();
             json!({"dataset": stac::snapshot(st, url, q, name, p)?})
         }
+        "ncei" | "openmeteo" => crate::eo::weather_snapshot(st, body, p)?,
         k => anyhow::bail!("unknown service type '{k}'"),
     })
 }
@@ -715,7 +727,8 @@ pub async fn stac_search(
         let url = body["url"].as_str().ok_or_else(|| anyhow::anyhow!("url missing"))?;
         let q: stac::StacQuery = serde_json::from_value(body["query"].clone()).unwrap_or_default();
         let (items, pages) = stac::search(url, &q, &p)?;
-        Ok(json!({"items": items, "pages": pages}))
+        let footprints: Vec<Value> = items.iter().map(stac::footprint).collect();
+        Ok(json!({"items": items, "footprints": footprints, "pages": pages}))
     })
     .await?;
     Ok(Json(v))

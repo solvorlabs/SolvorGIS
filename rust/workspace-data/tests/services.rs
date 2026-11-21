@@ -158,11 +158,34 @@ fn services_end_to_end() {
         datetime: Some("2025-01-01T00:00:00Z/2025-12-31T23:59:59Z".into()),
         collections: vec![],
         max_items: Some(50),
+        max_cloud: None,
     };
     let (items, _) = stac::search(&format!("{}/stac", s.base), &q, &p).unwrap();
     let mut online: Vec<String> = items.iter().map(|i| i["id"].as_str().unwrap().to_string()).collect();
     online.sort();
-    assert_eq!(online, vec!["S2_20250613", "S2_20250919"]);
+    assert_eq!(
+        online,
+        vec![
+            "S2A_T32TPP_20250613T101730_L2A",
+            "S2A_T32TPP_20250822T101635_L2A",
+            "S2C_T32TPP_20250919T101514_L2A"
+        ]
+    );
+    // EO-01: the cloud limit goes to the server as CQL2 and is enforced on the items too.
+    let clear = stac::StacQuery { max_cloud: Some(10.0), ..q.clone() };
+    let (items, _) = stac::search(&format!("{}/stac", s.base), &clear, &p).unwrap();
+    let ids: Vec<&str> = items.iter().map(|i| i["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, vec!["S2A_T32TPP_20250613T101730_L2A", "S2C_T32TPP_20250919T101514_L2A"]);
+    // Acquisition details, sensor and asset links survive as footprint properties.
+    let f = stac::footprint(&items[0]);
+    assert_eq!(f["properties"]["datetime"], "2025-06-13T10:18:57Z");
+    assert_eq!(f["properties"]["instruments"], "msi");
+    assert_eq!(f["properties"]["tile"], "MGRS-32TPP");
+    let assets: serde_json::Value =
+        serde_json::from_str(f["properties"]["assets"].as_str().unwrap()).unwrap();
+    assert!(assets["bands"]["href"].as_str().unwrap().ends_with("/files/s2_firenze_2025-06-13.tif"));
+    assert_eq!(assets["bands"]["account"], false);
+    assert_eq!(assets["product"]["account"], true, "s3:// assets need an account");
     let fp = stac::snapshot(
         &st,
         &format!("{}/stac", s.base),
@@ -171,13 +194,24 @@ fn services_end_to_end() {
         &p,
     )
     .unwrap();
-    assert_eq!(fp.feature_count, 4);
+    assert_eq!(fp.feature_count, 5);
     let sel = query::select(&st, &fp, &stac::packaged_query(q.bbox, q.datetime.as_deref()).unwrap()).unwrap();
     let feats = query::features(&st, &fp, &sel.ids).unwrap();
     let mut offline: Vec<String> =
         feats.iter().map(|f| f.props["item_id"].as_str().unwrap().to_string()).collect();
     offline.sort();
     assert_eq!(offline, online, "packaged records answer the same bounds/date query");
+    // Offline lookup with the cloud limit (no network) gives the same items as the online search.
+    let off =
+        solvor_workspace_data::eo::offline_search(&st, &fp.id, q.bbox, q.datetime.as_deref(), Some(10.0))
+            .unwrap();
+    let off_ids: Vec<&str> = off["features"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f["properties"]["item_id"].as_str().unwrap())
+        .collect();
+    assert_eq!(off_ids, ids, "offline lookup = online search, cloud filter included");
 
     // Remote COG: verified byte ranges, then only a window is read and stored.
     let cog = format!("{}/files/dem.tif", s.base);

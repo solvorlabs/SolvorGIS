@@ -398,6 +398,7 @@ pub fn refresh(
         "wfs" => wfs::fetch(&src, policy),
         "ogcapi" => ogcapi::fetch(&src, policy),
         "stac" => stac::fetch(&src, policy),
+        "ncei" | "openmeteo" => crate::weather::fetch(&src, policy),
         k => Err(anyhow!("{k} sources do not refresh")),
     };
     match fetched {

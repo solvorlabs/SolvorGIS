@@ -1,5 +1,5 @@
 /** Hosted implementation of the Phase 2 user-data API (same-origin web API). */
-import { HostError, type JobRecord, type RecipeRecord, type ReplayResult, type ToolDef, type UserDataApi } from "@solvor/workspace-ui";
+import { HostError, type JobRecord, type RecipeRecord, type ReplayResult, type ToolDef, type UserDataApi, rasterStyleQuery } from "@solvor/workspace-ui";
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api/v1${path}`, {
@@ -50,7 +50,7 @@ export function hostedData(): UserDataApi {
     remove: (pid, id) => call("DELETE", `${P(pid)}/datasets/${id}`),
     geojsonUrl: (pid, id, rev, filter) =>
       `${window.location.origin}/api/v1${P(pid)}/datasets/${id}/geojson?rev=${rev}${filter ? `&filter=${encodeURIComponent(filter)}` : ""}`,
-    tileUrl: (pid, id, rev) => `${window.location.origin}/api/v1${P(pid)}/datasets/${id}/tiles/{z}/{x}/{y}.png?rev=${rev}`,
+    tileUrl: (pid, id, rev, style) => `${window.location.origin}/api/v1${P(pid)}/datasets/${id}/tiles/{z}/{x}/{y}.png?rev=${rev}${rasterStyleQuery(style)}`,
     table: (pid, id, req) => call("POST", `${P(pid)}/datasets/${id}/table`, req),
     select: (pid, id, req) => call("POST", `${P(pid)}/datasets/${id}/select`, req),
     edit: (pid, id, req) => call("POST", `${P(pid)}/datasets/${id}/edit`, req),
@@ -105,6 +105,22 @@ export function hostedData(): UserDataApi {
         return data as ReplayResult;
       },
       deleteRecipe: (id) => call("DELETE", `/recipes/${encodeURIComponent(id)}`),
+    },
+    eo: {
+      value: (pid, id, lon, lat) => call("GET", `${P(pid)}/datasets/${id}/value?lon=${lon}&lat=${lat}`),
+      setTime: (pid, id, time) => call("PUT", `${P(pid)}/datasets/${id}/time`, { time }),
+      pixelsUrl: (pid, id, max) => `${window.location.origin}/api/v1${P(pid)}/datasets/${id}/pixels.png?max=${max}`,
+      materialize: (pid, body) => call("POST", `${P(pid)}/stac/materialize`, body),
+      offline: (pid, body) => call("POST", `${P(pid)}/stac/offline`, body),
+      async importGhcn(pid, file, station, name) {
+        const fd = new FormData();
+        fd.append("files", file, file.name);
+        const res = await fetch("/api/v1/uploads", { method: "POST", credentials: "same-origin", headers: { "X-Solvor-Request": "1" }, body: fd });
+        const up = await res.json().catch(() => ({}));
+        if (!res.ok) throw new HostError(up.code ?? "internal", up.message ?? res.statusText);
+        return call("POST", `${P(pid)}/weather/ghcn`, { uploadId: up.uploadId, file: up.files?.[0] ?? file.name, station, name });
+      },
+      georefFit: (gcps, gcpCrs, order) => call("POST", "/georef/fit", { gcps, gcpCrs, order }),
     },
     buildPackage: (pid, req) => call("POST", `${P(pid)}/packages`, req),
     listPackages: (pid) => call("GET", `${P(pid)}/packages`),

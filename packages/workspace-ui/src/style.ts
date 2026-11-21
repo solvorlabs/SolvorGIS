@@ -5,6 +5,7 @@
  * table and selection all refer to the same stable feature id.
  */
 import type { CatalogDataset, DataSetCatalog, MapLayer, ProjectDocument, ServiceSource } from "@solvor/contracts";
+import { currentFrame, overlaps, timeFilter } from "./time";
 import type { DatasetRecord } from "./data";
 import type { ExpressionSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from "maplibre-gl";
 import { drawOrder } from "./project";
@@ -240,14 +241,19 @@ export interface CompiledStyle {
   style: StyleSpecification;
   layers: UserLayerInfo[];
   missingDatasets: string[];
+  /** Time-enabled layers with no data in the current frame (shown as gaps, not hidden silently). */
+  timeGaps: string[];
 }
 
 export function compileStyle(catalog: DataSetCatalog, doc: ProjectDocument, t: Transport, ctx?: UserDataContext): CompiledStyle {
   const layers: LayerSpecification[] = [...basemapLayers(doc.basemap)];
   const infos: UserLayerInfo[] = [];
   const missing: string[] = [];
+  const gaps: string[] = [];
   const extra: Record<string, SourceSpecification> = {};
-  for (const { layer, visible } of drawOrder(doc.layerTree)) {
+  const frame = currentFrame(doc.time);
+  for (const { layer, visible: shown } of drawOrder(doc.layerTree)) {
+    let visible = shown;
     const src = layer.source;
     if (src.userDatasetId) {
       const rec = ctx?.datasets[src.userDatasetId];
@@ -255,15 +261,27 @@ export function compileStyle(catalog: DataSetCatalog, doc: ProjectDocument, t: T
         missing.push(layer.name);
         continue;
       }
+      // Time slider: whole-dataset times show only in overlapping frames; per-row times filter rows.
+      let rowFilter = layer.filter;
+      if (frame && rec.time) {
+        const tf = timeFilter(frame, rec.time);
+        if (tf) rowFilter = layer.filter ? `(${layer.filter}) AND ${tf}` : tf;
+        else if (rec.time.start && !overlaps(frame, rec.time.start, rec.time.end)) {
+          if (shown) gaps.push(layer.name);
+          visible = false;
+        }
+      }
       if (rec.kind === "raster") {
-        const sid = `udr-${rec.id}`;
-        extra[sid] = { type: "raster", tiles: [t.data.tileUrl(ctx.projectId, rec.id, rec.revision)], tileSize: 256, ...(rec.bbox ? { bounds: rec.bbox } : {}) };
+        const sid = `udr-${layer.id}`;
+        const st = layer.style;
+        const tiles = t.data.tileUrl(ctx.projectId, rec.id, rec.revision, st ? { bands: st.bands, stretch: st.stretch as Array<[number, number]> | undefined, colormap: st.colormap } : undefined);
+        extra[sid] = { type: "raster", tiles: [tiles], tileSize: 256, ...(rec.bbox ? { bounds: rec.bbox } : {}) };
         const id = `u-${layer.id}-raster`;
         layers.push({ id, type: "raster", source: sid, layout: { visibility: visible ? "visible" : "none" }, paint: { "raster-opacity": layer.opacity, "raster-fade-duration": 0 } });
         infos.push({ layerId: layer.id, kind: "user", datasetLogicalId: `user:${rec.id}`, userDatasetId: rec.id, sourceId: sid, styleLayerIds: [id], queryableIds: [] });
       } else {
         const sid = `ud-${rec.id}`;
-        extra[sid] = { type: "geojson", data: t.data.geojsonUrl(ctx.projectId, rec.id, rec.revision, layer.filter) };
+        extra[sid] = { type: "geojson", data: t.data.geojsonUrl(ctx.projectId, rec.id, rec.revision, rowFilter) };
         const { specs, queryable } = genericVector(layer, sid, rec.geometryType, visible);
         layers.push(...specs);
         infos.push({ layerId: layer.id, kind: "user", datasetLogicalId: `user:${rec.id}`, userDatasetId: rec.id, sourceId: sid, styleLayerIds: specs.map((x) => x.id), queryableIds: queryable });
@@ -318,5 +336,6 @@ export function compileStyle(catalog: DataSetCatalog, doc: ProjectDocument, t: T
     },
     layers: infos,
     missingDatasets: missing,
+    timeGaps: gaps,
   };
 }

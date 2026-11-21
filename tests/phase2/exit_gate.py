@@ -205,7 +205,7 @@ def api_sweep(samples: dict, fx: str) -> dict:
     svc("REST/JSON feed snapshot", {"kind": "rest", "url": f"{fx}/rest/stations", "mapping": caps.get("mapping")}, True)
     svc("STAC search snapshot (Firenze, 2025)", {"kind": "stac", "url": f"{fx}/stac",
         "query": {"bbox": [11.2, 43.7, 11.4, 43.9], "datetime": "2025-01-01T00:00:00Z/2025-12-31T23:59:59Z"}}, True,
-        lambda b: b["dataset"]["featureCount"] == 2)
+        lambda b: b["dataset"]["featureCount"] == 3)
     svc("XYZ raster tiles", {"kind": "xyz", "url": f"{fx}/xyz/{{z}}/{{x}}/{{y}}.png"}, True)
     svc("PMTiles archive", {"kind": "pmtiles", "url": f"{fx}/files/delft.pmtiles"}, True)
     svc("Unsupported CRS: WMS layer without Web Mercator", {"kind": "wms", "url": f"{fx}/wms", "layer": "rd_only"}, False,

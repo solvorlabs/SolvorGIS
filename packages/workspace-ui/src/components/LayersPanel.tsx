@@ -5,6 +5,8 @@ import { type Workspace, useWs } from "../store";
 import { datasetOf } from "../style";
 import { errorText } from "../data";
 import { addUserLayer, isReadOnlyDataset } from "../userdata";
+import { RasterStyleFor } from "./Imagery";
+import { PRODUCT_LABEL } from "../time";
 
 const BASEMAPS: Array<{ id: ProjectDocument["basemap"]; title: string; swatch: string }> = [
   { id: "street", title: "Street", swatch: "linear-gradient(135deg,#f2efe9 55%,#a8cbe8 55%)" },
@@ -194,6 +196,13 @@ function LayerInspector({ ws, node, groups, parentId }: { ws: Workspace; node: L
           </dl>
           <p className="attribution-note">{d.attribution}</p>
         </>
+      )}
+      {node.kind === "layer" && userRec?.kind === "raster" && !readOnly && <RasterStyleFor ws={ws} layerId={node.id} />}
+      {node.kind === "layer" && userRec?.time && (
+        <p className="muted" data-testid="layer-time-label">
+          {PRODUCT_LABEL[userRec.time.product]}
+          {userRec.time.label ? ` · ${userRec.time.label}` : ""}
+        </p>
       )}
       {node.kind === "layer" && userRec && (
         <div className="user-layer-actions" aria-label="Layer data">

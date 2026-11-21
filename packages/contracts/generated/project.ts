@@ -50,6 +50,7 @@ export interface ProjectDocument {
    */
   bookmarks: Bookmark[];
   firstUseTask?: "inspect-building" | "done";
+  time?: TimeSlider;
 }
 /**
  * The immutable public data set revision this project's layers resolve against.
@@ -124,6 +125,27 @@ export interface LayerStyle {
   width?: number;
   radius?: number;
   labels?: boolean;
+  /**
+   * Raster display: one band (grey or ramp) or three (RGB), 1-based.
+   *
+   * @minItems 1
+   * @maxItems 3
+   */
+  bands?: [number] | [number, number] | [number, number, number];
+  /**
+   * Raster display: [min, max] of stored values per shown band.
+   *
+   * @maxItems 3
+   */
+  stretch?:
+    | []
+    | [[number, number]]
+    | [[number, number], [number, number]]
+    | [[number, number], [number, number], [number, number]];
+  /**
+   * Raster display ramp for one band.
+   */
+  colormap?: "gray" | "viridis" | "ndvi" | "rdbu" | "thermal";
 }
 export interface LayerGroup {
   kind: "group";
@@ -144,4 +166,14 @@ export interface Bookmark {
   zoom: number;
   bearing?: number;
   pitch?: number;
+}
+/**
+ * Time slider state: the range shown and the current frame, in UTC. A frame is the half-open interval [start, end).
+ */
+export interface TimeSlider {
+  start: string;
+  end: string;
+  step: "hour" | "day" | "week" | "month" | "year";
+  frame?: number;
+  enabled?: boolean;
 }
