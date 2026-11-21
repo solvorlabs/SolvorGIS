@@ -121,6 +121,9 @@ export function hostedData(): UserDataApi {
         return call("POST", `${P(pid)}/weather/ghcn`, { uploadId: up.uploadId, file: up.files?.[0] ?? file.name, station, name });
       },
       georefFit: (gcps, gcpCrs, order) => call("POST", "/georef/fit", { gcps, gcpCrs, order }),
+      terrainSources: async (pid) => (await call<{ sources: never[] }>("GET", `${P(pid)}/elevation/sources`)).sources,
+      profile: (pid, req) => call("POST", `${P(pid)}/elevation/profile`, req),
+      terrainTileUrl: (pid, source) => `${window.location.origin}/api/v1${P(pid)}/elevation/terrain/${encodeURIComponent(source)}/{z}/{x}/{y}.png`,
     },
     buildPackage: (pid, req) => call("POST", `${P(pid)}/packages`, req),
     listPackages: (pid) => call("GET", `${P(pid)}/packages`),

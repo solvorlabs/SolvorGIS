@@ -281,6 +281,10 @@ pub trait PublicData {
     fn title(&self, _logical_id: &str) -> Option<String> {
         None
     }
+    /// A public raster (elevation): (file, data-set version, vertical units).
+    fn raster(&self, logical_id: &str) -> Result<(std::path::PathBuf, String, Option<String>)> {
+        bail!("{logical_id} is not a raster in the installed data set")
+    }
 }
 
 impl PublicData for solvor_gis_engine::dataset::DataSet {
@@ -299,6 +303,16 @@ impl PublicData for solvor_gis_engine::dataset::DataSet {
     }
     fn title(&self, logical_id: &str) -> Option<String> {
         self.dataset(logical_id).and_then(|d| d["title"].as_str()).map(str::to_string)
+    }
+    fn raster(&self, logical_id: &str) -> Result<(std::path::PathBuf, String, Option<String>)> {
+        let d = self
+            .dataset(logical_id)
+            .ok_or_else(|| anyhow::anyhow!("{logical_id} is not in data set {}", self.id()))?;
+        let rel =
+            d["raster"]["path"].as_str().ok_or_else(|| anyhow::anyhow!("{logical_id} has no raster file"))?;
+        let (path, ..) =
+            self.file(rel).ok_or_else(|| anyhow::anyhow!("{rel} is not available on this device"))?;
+        Ok((path, self.version().to_string(), d["raster"]["units"].as_str().map(str::to_string)))
     }
 }
 
@@ -342,6 +356,7 @@ pub fn prepare(
     let wants: Vec<bool> = names.iter().map(|n| spec.tool.raster_input(n)).collect();
     check_lists(&spec.tool)?;
     let mut dates: Vec<Option<String>> = Vec::new();
+    let mut public_units: Option<crate::analysis::VerticalUnits> = None;
     for (k, r) in spec.tool.inputs_mut().into_iter().enumerate() {
         let want_raster = wants[k];
         match r {
@@ -374,13 +389,27 @@ pub fn prepare(
                 *name = Some(rec.name.clone());
                 features += rec.feature_count.max(0) as u64;
             }
-            InputRef::Public { logical_id, version } => {
-                if want_raster {
+            InputRef::Public { logical_id, version } if want_raster => {
+                let (_, current, units) = public.raster(logical_id).map_err(|e| {
+                    JobError::new("invalid_input", format!("{logical_id}: {e:#}"))
+                        .action("Choose a raster from the project or an elevation layer of the data set.")
+                })?;
+                if version.as_ref().is_some_and(|v| v != &current) {
                     return Err(JobError::new(
-                        "invalid_input",
-                        format!("{logical_id} is a vector layer; this input takes a raster"),
+                        "missing_resource",
+                        format!(
+                            "{logical_id} is pinned to data-set version {} but {current} is installed",
+                            version.clone().unwrap_or_default()
+                        ),
                     ));
                 }
+                *version = Some(current);
+                if let Some(u) = units.as_deref().and_then(crate::analysis::VerticalUnits::parse) {
+                    public_units.get_or_insert(u);
+                }
+                dates.push(None);
+            }
+            InputRef::Public { logical_id, version } => {
                 let (_, _, current, count, bounds) = public.layer(logical_id).map_err(|e| {
                     JobError::new("offline_coverage", format!("{logical_id}: {e:#}"))
                         .action("Install a package or data set that contains this layer.")
@@ -421,6 +450,10 @@ pub fn prepare(
                 }
             }
         }
+    }
+    // A public DEM's documented vertical units are recorded in the spec (explicit and replayable).
+    if spec.options.vertical_units.is_none() {
+        spec.options.vertical_units = public_units;
     }
     if let ToolSpec::TimeSeries { dates: d, inputs, .. } = &mut spec.tool {
         // Dates given explicitly win; missing ones come from the datasets' validity time.

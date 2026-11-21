@@ -12,7 +12,7 @@ import type { DatasetRecord, PackageProgress, JobRecord, PixelValues } from "./d
 import type { UserLayerInfo } from "./style";
 import { ConflictError, type Transport } from "./transport";
 
-export type Panel = "browse" | "layers" | "inspect" | "analyze" | "share" | "bookmarks" | "add-data" | "offline" | "details" | "imagery" | "georef";
+export type Panel = "browse" | "layers" | "inspect" | "analyze" | "share" | "bookmarks" | "add-data" | "offline" | "details" | "imagery" | "georef" | "terrain";
 export type Mode =
   | "inspect"
   | "select-box"
@@ -139,6 +139,16 @@ export interface WorkspaceState {
   rasterValues: { lngLat: LngLat; layerName: string; datasetId: string; values: PixelValues } | null;
   /** When set, the next map click goes here instead of identify (e.g. a control point). */
   pick: ((p: LngLat) => void) | null;
+  /** Phase 5: the 3D scene (transient; GPU resources are dropped when it is switched off). */
+  view3d: View3d;
+}
+
+export interface View3d {
+  enabled: boolean;
+  /** Elevation source id for the terrain. */
+  source: string | null;
+  exaggeration: number;
+  buildings: boolean;
 }
 
 export interface WorkspaceActions {
@@ -195,6 +205,7 @@ export function createWorkspace(init: {
     timeGaps: [],
     rasterValues: null,
     pick: null,
+    view3d: { enabled: false, source: null, exaggeration: 1.5, buildings: true },
     update(fn) {
       const next = fn(get().doc);
       if (next === get().doc) return;

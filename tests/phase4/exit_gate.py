@@ -227,7 +227,7 @@ def main() -> int:
                            cwd=ROOT, stdout=open(OUT / "web-api.log", "w"), stderr=subprocess.STDOUT)
     facts_file = OUT / "phase4-facts.json"
     facts_file.unlink(missing_ok=True)
-    facts_file.write_text("{}")
+    facts_file.write_text("{}", encoding="utf-8")
     base_pw = dict(env, SOLVOR_WEB_URL=API, SOLVOR_P4_OUT=str(facts_file), SOLVOR_P4_DIR=str(OUT), SOLVOR_FIXTURE_URL=fx_url,
                    SOLVOR_P4_CLOUD_LON=str(lon), SOLVOR_P4_CLOUD_LAT=str(lat))
     try:
@@ -238,7 +238,7 @@ def main() -> int:
         finally:
             api.terminate()
             api.wait(timeout=10)
-        facts = json.loads(facts_file.read_text())
+        facts = json.loads(facts_file.read_text(encoding="utf-8"))
         web = facts.get("web", {})
         checks: dict = {}
         if web.get("ndviFile"):
@@ -273,7 +273,7 @@ def main() -> int:
                 s1 = session(exe, on, "@online", d_pw, OUT / "desktop-online.log")
                 fx.terminate()  # the offline session must not be able to use it
                 s2 = session(exe, off, "@offline", d_pw, OUT / "desktop-offline.log")
-                facts = json.loads(facts_file.read_text())
+                facts = json.loads(facts_file.read_text(encoding="utf-8"))
                 d = facts.get("desktop", {})
                 if d.get("ndviFile"):
                     checks["desktopNdvi"] = compare_ndvi(d["ndviFile"], ndvi_aug, gt_aug)

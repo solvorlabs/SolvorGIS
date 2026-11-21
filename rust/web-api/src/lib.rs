@@ -162,6 +162,10 @@ pub fn router(state: Shared) -> Router {
         .route("/projects/{pid}/weather/ghcn", post(eo::ghcn))
         .route("/georef/fit", post(eo::georef_fit))
         .route("/time/frames", get(eo::frames))
+        // Phase 5: elevation sources, profiles and terrain tiles.
+        .route("/projects/{pid}/elevation/sources", get(eo::terrain_sources))
+        .route("/projects/{pid}/elevation/profile", post(eo::terrain_profile))
+        .route("/projects/{pid}/elevation/terrain/{source}/{z}/{x}/{y}", get(eo::terrain_tile))
         .layer(RequestBodyLimitLayer::new(2 * 1024 * 1024))
         .fallback(|| async { error::ApiError::new(StatusCode::NOT_FOUND, "not_found", "no such API route") });
 

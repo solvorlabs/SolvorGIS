@@ -535,6 +535,48 @@ export interface EoApi {
   offline(projectId: string, body: { datasetId: string; bbox?: [number, number, number, number]; datetime?: string; maxCloud?: number }): Promise<{ features: StacFootprint[]; matched: number }>;
   importGhcn(projectId: string, file: File, station: WeatherStation, name?: string): Promise<{ dataset: DatasetRecord; summary: Record<string, unknown> }>;
   georefFit(gcps: Gcp[], gcpCrs: string, order?: number): Promise<GeorefFit>;
+  /** Phase 5: elevation sources, profiles and Terrain-RGB tiles. */
+  terrainSources?(projectId: string): Promise<ElevationSource[]>;
+  profile?(projectId: string, req: ProfileRequest): Promise<Profile>;
+  terrainTileUrl?(projectId: string, source: string): string;
+}
+
+// ------------------------------------------------------------------ Phase 5: terrain
+
+export interface ElevationSource {
+  id: string;
+  title: string;
+  crs: string;
+  spacingM: [number, number];
+  spacingLabel: string;
+  verticalUnits: "m" | "ft" | "usFt" | null;
+  verticalDatum: string | null;
+  bounds: [number, number, number, number];
+  width: number;
+  height: number;
+  documentation: string;
+}
+
+export interface ProfileRequest {
+  line: Array<[number, number]>;
+  intervalM: number;
+  interpolation: "bilinear" | "nearest";
+  source: string;
+}
+
+export interface Profile {
+  source: string;
+  verticalUnits: string | null;
+  verticalDatum: string | null;
+  intervalM: number;
+  interpolation: string;
+  lengthM: number;
+  minM: number | null;
+  maxM: number | null;
+  gainM: number;
+  lossM: number;
+  gaps: number;
+  samples: Array<{ distanceM: number; lon: number; lat: number; elevationM: number | null }>;
 }
 
 // ------------------------------------------------------------------ Phase 3: analysis jobs

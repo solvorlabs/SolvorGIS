@@ -12,6 +12,7 @@ import { LayersPanel } from "./components/LayersPanel";
 import { MapView } from "./components/MapView";
 import { AnalyzePanel } from "./components/AnalyzePanel";
 import { GeorefPanel, ImageryPanel, RasterPopup, TimeBar } from "./components/Imagery";
+import { TerrainPanel } from "./components/Terrain";
 import { BookmarksPanel, BrowsePanel, SharePanel } from "./components/Panels";
 import { refreshJobs } from "./analysis";
 import { type Panel, type Workspace as WorkspaceStore, createWorkspace, startAutosave, useWs } from "./store";
@@ -110,6 +111,7 @@ export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl, onOpenPr
             {panel === "details" && <DetailsPanel ws={ws} />}
             {panel === "imagery" && <ImageryPanel ws={ws} />}
             {panel === "georef" && <GeorefPanel ws={ws} />}
+            {panel === "terrain" && <TerrainPanel ws={ws} />}
           </div>
         )}
       </main>

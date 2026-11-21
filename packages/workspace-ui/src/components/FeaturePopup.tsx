@@ -1,3 +1,4 @@
+import { buildingHeight } from "./Terrain";
 import { type Workspace, useWs } from "../store";
 import { datasetOf } from "../style";
 
@@ -8,6 +9,7 @@ export function FeaturePopup({ ws, x, y }: { ws: Workspace; x: number; y: number
   if (!popup) return null;
   const d = datasetOf(catalog, popup.datasetLogicalId);
   const title = String(popup.properties[d?.titleAttribute ?? "name"] ?? popup.properties.class ?? `Feature ${popup.id}`);
+  const bh = popup.datasetLogicalId === "osm.buildings" ? buildingHeight(popup.properties) : null;
   const rows = Object.entries(popup.properties)
     .filter(([k, v]) => k !== "mvt_id" && v !== null && v !== "" && k !== (d?.titleAttribute ?? "name"))
     .slice(0, 4);
@@ -22,6 +24,11 @@ export function FeaturePopup({ ws, x, y }: { ws: Workspace; x: number; y: number
           ×
         </button>
       </div>
+      {bh && (
+        <p className="muted" data-testid="building-height" data-source={bh.source}>
+          {bh.source === "mapped" ? `Height ${bh.metres} m (mapped)` : bh.source === "estimated" ? `Height about ${bh.metres} m (estimated: storeys × 3 m)` : "Height unknown"}
+        </p>
+      )}
       {rows.length > 0 && (
         <dl className="kv">
           {rows.map(([k, v]) => (

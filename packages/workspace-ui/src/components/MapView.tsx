@@ -31,13 +31,14 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
   const mode = useWs(ws, (s) => s.mode);
   const popup = useWs(ws, (s) => s.popup);
   const datasets = useWs(ws, (s) => s.datasets);
+  const view3d = useWs(ws, (s) => s.view3d);
   const units = doc.coordinatePreferences?.distanceUnits ?? "metric";
 
   // --- create the map once -------------------------------------------------
   useEffect(() => {
     ensureMapLibre();
     const s = ws.getState();
-    const compiled = compileStyle(s.catalog, s.doc, s.transport, { projectId: s.projectId, datasets: s.datasets });
+    const compiled = compileStyle(s.catalog, s.doc, s.transport, { projectId: s.projectId, datasets: s.datasets, view3d: view3dCtx(s) });
     const v = s.doc.views[0];
     const map = new MlMap({
       container: container.current as HTMLDivElement,
@@ -382,10 +383,23 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       return;
     }
     const st = ws.getState();
-    const compiled = compileStyle(catalog, doc, st.transport, { projectId: st.projectId, datasets });
+    const compiled = compileStyle(catalog, doc, st.transport, { projectId: st.projectId, datasets, view3d: view3dCtx(st) });
     map.setStyle(compiled.style, { diff: true });
     ws.setState({ styleLayers: compiled.layers, missingDatasets: compiled.missingDatasets, timeGaps: compiled.timeGaps });
-  }, [doc.layerTree, doc.basemap, catalog, ws, doc, datasets]);
+  }, [doc.layerTree, doc.basemap, catalog, ws, doc, datasets, view3d]);
+
+  // --- 3D camera: tilt allowed only in 3D; leaving 3D returns to a flat, north-up view ---------
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (view3d.enabled) {
+      map.setMaxPitch(85);
+      map.easeTo({ pitch: 60, duration: 0 });
+    } else {
+      map.easeTo({ pitch: 0, duration: 0 });
+      map.setMaxPitch(0);
+    }
+  }, [view3d.enabled]);
 
   // --- selection highlight via feature-state ---------------------------------
   const highlighted = useRef<Array<{ source: string; sourceLayer?: string; id: number }>>([]);
@@ -500,4 +514,11 @@ async function identifyRaster(ws: Workspace, map: MlMap, p: LngLat) {
       // try the next raster layer
     }
   }
+}
+
+/** The 3D part of the style context (terrain tiles from the chosen elevation source). */
+function view3dCtx(st: ReturnType<Workspace["getState"]>) {
+  const v = st.view3d;
+  const url = v.enabled && v.source ? (st.transport.data?.eo?.terrainTileUrl?.(st.projectId === "public" ? "" : st.projectId, v.source) ?? null) : null;
+  return { enabled: v.enabled, exaggeration: v.exaggeration, buildings: v.buildings, terrainUrl: url };
 }

@@ -25,6 +25,7 @@ pub mod query;
 pub mod raster;
 pub mod services;
 pub mod store;
+pub mod terrain;
 pub mod time;
 pub mod weather;
 pub mod xml;

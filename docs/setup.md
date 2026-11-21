@@ -288,7 +288,57 @@ The gate does the following:
 
 Results go to `docs/evidence/phase4/exit-gate.json`.
 
-## 8. Root targets
+## 8. Phase 5: terrain, water and 3D
+
+**Engine** ([0020](decisions/0020-terrain-water-3d.md)). These tools run as jobs, like the
+Phase 3–4 tools:
+- contours;
+- slope, aspect and hillshade;
+- fill depressions, flow direction, flow accumulation, watershed and streams.
+
+Hydrology is native Rust. The GRASS tool pack from Phase 0 is not needed for it.
+
+Grids larger than `memoryMb` (512 MB by default) switch to memory-mapped files under the job's
+scratch directory. These files count toward the job's scratch budget (`scratch_budget_mb` in
+`[jobs]`).
+
+**Elevation sources.** The Terrain panel lists the data set's DEM and every single-band raster in
+the project. For each it shows the spacing, the vertical units and the datum. A DEM without
+recorded vertical units asks for them when analysed.
+
+3D terrain tiles are rendered from the same file:
+- hosted: `/api/v1/projects/<id>/elevation/terrain/<source>/{z}/{x}/{y}.png`;
+- desktop: `terrain/<project>/<source>/…`.
+
+**Tests.**
+- `rust/workspace-data/tests/terrain.rs` checks:
+  - an analytic plane across strip boundaries;
+  - flats, NoData and vertical units;
+  - GDAL `gdaldem` on the Fiesole DEM;
+  - contours, profiles and terrain tiles;
+  - the Phase 0 GRASS results on the synthetic valley, including disk-backed mode;
+  - depression filling.
+
+**Exit gate.**
+
+```powershell
+pixi run exit-gate-phase5 --db native     # --skip-build reuses the last build; --web-only skips the desktop
+```
+
+The gate computes the oracles with GDAL, NumPy and OGR:
+- contour lengths per level in UTM 32N;
+- bilinear profile values;
+- gdaldem on Solvor's resampled grid;
+- an analytic plane;
+- the GRASS valley numbers;
+- building heights from the data set.
+
+It then runs `web-phase5` and one desktop session with networking blocked (`desktop-phase5`).
+Both cover the 3D scene: local terrain tiles, extrusions, mapped and estimated heights, orbit
+frame times, memory before, during and after 3D, and the resources dropped on leaving. Results go
+to `docs/evidence/phase5/exit-gate.json`.
+
+## 9. Root targets
 
 `pixi task list` prints them. `pixi run python scripts/solvor.py help` gives the same list
 with details.
@@ -307,10 +357,11 @@ with details.
 | `pixi run exit-gate` | Phase 1 end-to-end exit gate (hosted web, offline desktop, parity) |
 | `pixi run exit-gate-phase2` | Phase 2 exit gate (imports per driver, services, editing, package download/resume/offline edit) |
 | `pixi run exit-gate-phase3` | Phase 3 exit gate (reference analysis chain vs an independent oracle on web and desktop, cancel/retry trial, interrupted-job recovery) |
+| `pixi run exit-gate-phase5` | Phase 5 exit gate (contours, profile, hillshade/slope and drainage vs oracles; 3D terrain and buildings offline; parity) |
 | `pixi run exit-gate-phase4` | Phase 4 exit gate (STAC online/offline, cloud-masked NDVI, change, stations and zonal vs oracles; web/desktop parity) |
 | `pixi run python scripts/solvor.py cargo …` | cargo with the native GDAL/Cairo environment |
 
-## 9. Environments and configuration
+## 10. Environments and configuration
 
 - `config/{development,staging,production}.toml` hold hosted API settings. `SOLVOR_ENV`
   selects one. Secrets are never committed; each file names the variable that supplies them.
@@ -320,7 +371,7 @@ with details.
   Boost/Protobuf build dependencies for Valhalla), `hydrology` (GRASS 8.5 tool pack), `pack`
   (pixi-pack), and the `size-*` environments used for dependency-size measurements.
 
-## 10. Troubleshooting
+## 11. Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |

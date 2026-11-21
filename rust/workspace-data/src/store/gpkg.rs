@@ -116,9 +116,19 @@ fn json_value(v: rusqlite::types::ValueRef<'_>, ty: FieldType) -> Value {
     typed(raw, ty)
 }
 
+/// GDAL's own SQLite connections wait for other writers too: jobs register results while the
+/// UI reads and edits the same GeoPackage.
+fn gdal_busy_timeout() {
+    static BUSY: std::sync::Once = std::sync::Once::new();
+    BUSY.call_once(|| {
+        let _ = gdal::config::set_config_option("OGR_SQLITE_PRAGMA", "busy_timeout=15000");
+    });
+}
+
 impl GpkgStore {
     /// Open (creating if needed) the project data GeoPackage.
     pub fn open(path: impl Into<PathBuf>) -> Result<Self> {
+        gdal_busy_timeout();
         let path = path.into();
         if !path.exists() {
             if let Some(dir) = path.parent() {
@@ -146,6 +156,7 @@ impl GpkgStore {
     }
 
     fn gdal_update(&self) -> Result<Dataset> {
+        gdal_busy_timeout();
         Ok(Dataset::open_ex(
             &self.path,
             DatasetOptions {
@@ -391,7 +402,7 @@ impl FeatureStore for GpkgStore {
     fn insert(&self, rec: &DatasetRecord, feats: &[NewFeature]) -> Result<Vec<i64>> {
         let mut c = self.conn()?;
         let srs_id = Self::srs_id(&c, &table_name(&rec.id))?;
-        let tx = c.transaction()?;
+        let tx = c.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let ids = Self::insert_rows(&tx, rec, srs_id, feats)?;
         tx.commit()?;
         Ok(ids)
@@ -399,7 +410,7 @@ impl FeatureStore for GpkgStore {
 
     fn register(&self, rec: &DatasetRecord) -> Result<()> {
         let mut c = self.conn()?;
-        let tx = c.transaction()?;
+        let tx = c.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let mut r = rec.clone();
         if r.kind == DatasetKind::Vector {
             Self::refresh_counts(&tx, &mut r)?;
@@ -411,7 +422,7 @@ impl FeatureStore for GpkgStore {
 
     fn update_record(&self, rec: &DatasetRecord) -> Result<()> {
         let mut c = self.conn()?;
-        let tx = c.transaction()?;
+        let tx = c.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let cur = Self::read_record(&tx, &rec.id)?;
         let mut r = rec.clone();
         // Never move data-derived fields backwards.

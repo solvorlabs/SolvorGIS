@@ -1,0 +1,334 @@
+{
+  "generated": "2026-11-21T13:23:51+0530",
+  "platform": "win32",
+  "oracle": {
+    "contours": {
+      "levels": {
+        "50.0": {
+          "lengthM": 1885.191,
+          "lines": 15
+        },
+        "75.0": {
+          "lengthM": 17143.194,
+          "lines": 15
+        },
+        "100.0": {
+          "lengthM": 28202.068,
+          "lines": 20
+        },
+        "125.0": {
+          "lengthM": 30058.861,
+          "lines": 13
+        },
+        "150.0": {
+          "lengthM": 29120.885,
+          "lines": 8
+        },
+        "175.0": {
+          "lengthM": 35621.966,
+          "lines": 5
+        },
+        "200.0": {
+          "lengthM": 41372.244,
+          "lines": 9
+        },
+        "225.0": {
+          "lengthM": 42703.976,
+          "lines": 13
+        },
+        "250.0": {
+          "lengthM": 42714.287,
+          "lines": 10
+        },
+        "275.0": {
+          "lengthM": 36568.981,
+          "lines": 10
+        },
+        "300.0": {
+          "lengthM": 29720.082,
+          "lines": 8
+        },
+        "325.0": {
+          "lengthM": 23999.212,
+          "lines": 9
+        },
+        "350.0": {
+          "lengthM": 19673.79,
+          "lines": 5
+        },
+        "375.0": {
+          "lengthM": 16662.299,
+          "lines": 6
+        },
+        "400.0": {
+          "lengthM": 13251.227,
+          "lines": 6
+        },
+        "425.0": {
+          "lengthM": 11608.682,
+          "lines": 3
+        },
+        "450.0": {
+          "lengthM": 11070.211,
+          "lines": 3
+        },
+        "475.0": {
+          "lengthM": 11202.333,
+          "lines": 2
+        },
+        "500.0": {
+          "lengthM": 10723.191,
+          "lines": 2
+        },
+        "525.0": {
+          "lengthM": 9542.29,
+          "lines": 3
+        },
+        "550.0": {
+          "lengthM": 7734.396,
+          "lines": 5
+        },
+        "575.0": {
+          "lengthM": 5837.474,
+          "lines": 1
+        },
+        "600.0": {
+          "lengthM": 5183.697,
+          "lines": 2
+        },
+        "625.0": {
+          "lengthM": 3858.596,
+          "lines": 1
+        },
+        "650.0": {
+          "lengthM": 3069.511,
+          "lines": 1
+        },
+        "675.0": {
+          "lengthM": 1907.645,
+          "lines": 3
+        },
+        "700.0": {
+          "lengthM": 351.348,
+          "lines": 1
+        }
+      },
+      "totalLengthM": 490787.634,
+      "range": [
+        50.0,
+        700.0
+      ],
+      "demRangeM": [
+        41.46901321411133,
+        705.1056518554688
+      ],
+      "method": "gdal.ContourGenerateEx, lengths in EPSG:32632"
+    },
+    "plane": {
+      "hillshade": 188.40944356239413,
+      "slopeDeg": 12.604382648379184
+    },
+    "buildings": {
+      "mapped": {
+        "fid": 5511212112,
+        "height": 21.0,
+        "levels": 4,
+        "point": [
+          4.356429156438958,
+          52.007464600000006
+        ]
+      },
+      "estimated": {
+        "fid": 8758476092,
+        "levels": 6,
+        "estimatedM": 18,
+        "point": [
+          4.355576782358945,
+          52.00846795
+        ]
+      }
+    },
+    "grass": {
+      "accumulation_floor": [
+        21,
+        42,
+        63,
+        84,
+        105,
+        126,
+        147,
+        168,
+        189,
+        210,
+        231,
+        252,
+        273,
+        294,
+        315,
+        336,
+        357,
+        378,
+        399,
+        420,
+        441
+      ],
+      "basin_cells": 441,
+      "stream_length_m": 200.0,
+      "aoi_cells_flagged_clipped_upstream": 441
+    }
+  },
+  "web": {
+    "exit": 0,
+    "seconds": 40.0,
+    "expected": 3,
+    "unexpected": 0,
+    "tests": [
+      {
+        "title": "TERRAIN-01: DEMs imported, elevation sources documented, a drawn profile, contours from the Analyze panel",
+        "status": "passed"
+      },
+      {
+        "title": "TERRAIN-02/03: hillshade and slope against oracles, drainage of the synthetic valley, spill to disk",
+        "status": "passed"
+      },
+      {
+        "title": "TERRAIN-04: 3D terrain and buildings from local resources, orbit frame times, resources dropped on leaving",
+        "status": "passed"
+      }
+    ]
+  },
+  "web3d": {
+    "terrainTiles": 9,
+    "terrainSample": "http://127.0.0.1:8787/api/v1/projects/project_01M7YHHZ0RKCJV6XZG4YP6GHGC/elevation/terrain/public%3Acopernicus.elevation/14/8390/5411.png",
+    "extrudedFeatures": 4728,
+    "frames": {
+      "frames": 383,
+      "p50": 8.300000000000182,
+      "p95": 8.5,
+      "max": 8.600000000000364
+    },
+    "memory": {
+      "before": 19218635,
+      "during": 65611179,
+      "after": 63558720
+    },
+    "mappedText": "Height 21 m (mapped)",
+    "estimatedText": "Height about 18 m (estimated: storeys \u00d7 3 m)",
+    "afterLeave": {
+      "terrain": null,
+      "extrusionLayer": false,
+      "terrainSource": false
+    },
+    "externalRequests": []
+  },
+  "desktop": {
+    "exit": 0,
+    "seconds": 37.7,
+    "expected": 1,
+    "unexpected": 0,
+    "tests": [
+      {
+        "title": "@offline DEMs, contours, profile, terrain analysis, hydrology and the 3D scene on this device",
+        "status": "passed"
+      }
+    ]
+  },
+  "desktop3d": {
+    "terrainTiles": 9,
+    "terrainSample": "http://solvor.localhost/terrain/project_01M7YHK5BM5Y2NC5MXPQA0TVWT/public%3Acopernicus.elevation/14/8390/5411.png",
+    "extrudedFeatures": 5497,
+    "frames": {
+      "frames": 383,
+      "p50": 8.300000000001091,
+      "p95": 8.5,
+      "max": 8.600000000000364
+    },
+    "memory": {
+      "before": 481554432,
+      "during": 1664499712,
+      "after": 766562304
+    },
+    "mappedText": "Height 21 m (mapped)",
+    "estimatedText": "Height about 18 m (estimated: storeys \u00d7 3 m)",
+    "afterLeave": {
+      "terrain": null,
+      "extrusionLayer": false,
+      "terrainSource": false
+    },
+    "externalRequests": []
+  },
+  "checks": {
+    "web": {
+      "contourLevels": true,
+      "contourLengths": true,
+      "contourRange": true,
+      "profileValues": true,
+      "profileInterval": true,
+      "hillshadeVsGdaldem": {
+        "comparedCells": 107228,
+        "maxDifference": 0.500033988204649,
+        "meanDifference": 0.2505513390403788,
+        "matches": true
+      },
+      "planeHillshade": true,
+      "planeSlope": true,
+      "valleyAccumulation": true,
+      "valleyBasin": true,
+      "valleyStream": true,
+      "valleyClippedFlag": true,
+      "conservation": true,
+      "spillToDisk": true,
+      "terrainLocal": true,
+      "extrusions": true,
+      "mappedHeight": true,
+      "estimatedHeight": true,
+      "memoryRecovered": true,
+      "resourcesDropped": true
+    },
+    "desktop": {
+      "contourLevels": true,
+      "contourLengths": true,
+      "contourRange": true,
+      "profileValues": true,
+      "profileInterval": true,
+      "hillshadeVsGdaldem": {
+        "comparedCells": 107228,
+        "maxDifference": 0.500033988204649,
+        "meanDifference": 0.2505513390403788,
+        "matches": true
+      },
+      "planeHillshade": true,
+      "planeSlope": true,
+      "valleyAccumulation": true,
+      "valleyBasin": true,
+      "valleyStream": true,
+      "valleyClippedFlag": true,
+      "conservation": true,
+      "spillToDisk": true,
+      "terrainLocal": true,
+      "extrusions": true,
+      "mappedHeight": true,
+      "estimatedHeight": true,
+      "memoryRecovered": true,
+      "resourcesDropped": true
+    },
+    "parity": {
+      "web": {
+        "hillshade": "f3bd4e88f60811f5c6b8660728eb2022b9dde314f234c11af3a74412218060df",
+        "slope": "ab44dc7465dc0e4b121ce37a9fa6101ae21decbb0742da12cace71ff1131d1b1",
+        "accumulation": "4eb4317550aa4a07dbaaaebb3d887c60dcf3708af22fa87ac8ddf7082ef9dd95",
+        "watershed": "a17b2f31a88c0c7e17d3583866e800cff2b194313a06fef8123c432d6eb3c18f",
+        "streams": "a025da2dda88756849477106908286e15b2a40a8162bf171ba4917732bd6e4c2"
+      },
+      "desktop": {
+        "hillshade": "f3bd4e88f60811f5c6b8660728eb2022b9dde314f234c11af3a74412218060df",
+        "slope": "ab44dc7465dc0e4b121ce37a9fa6101ae21decbb0742da12cace71ff1131d1b1",
+        "accumulation": "4eb4317550aa4a07dbaaaebb3d887c60dcf3708af22fa87ac8ddf7082ef9dd95",
+        "watershed": "a17b2f31a88c0c7e17d3583866e800cff2b194313a06fef8123c432d6eb3c18f",
+        "streams": "a025da2dda88756849477106908286e15b2a40a8162bf171ba4917732bd6e4c2"
+      },
+      "equal": true
+    }
+  },
+  "passed": true
+}

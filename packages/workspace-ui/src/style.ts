@@ -235,7 +235,20 @@ const EDIT_LAYERS: LayerSpecification[] = [
 export interface UserDataContext {
   projectId: string;
   datasets: Record<string, DatasetRecord>;
+  /** Phase 5: the 3D scene, when on (terrain tiles URL and building extrusions). */
+  view3d?: { enabled: boolean; exaggeration: number; buildings: boolean; terrainUrl: string | null };
 }
+
+/** Building heights for 3D: mapped `height`, else `levels` × 3 m (an estimate), else unknown. */
+export const BUILDING_HEIGHT: ExpressionSpecification = [
+  "case",
+  ["has", "height"], ["to-number", ["get", "height"], 0],
+  ["has", "levels"], ["*", ["to-number", ["get", "levels"], 0], 3],
+  0,
+];
+export const BUILDING_HEIGHT_COLOR: ExpressionSpecification = ["case", ["has", "height"], "#c9a27e", ["has", "levels"], "#8fa9c4", "#d4d4d4"];
+/** Extrusions start at this zoom (level of detail). */
+export const BUILDINGS_3D_MINZOOM = 15;
 
 export interface CompiledStyle {
   style: StyleSpecification;
@@ -325,6 +338,25 @@ export function compileStyle(catalog: DataSetCatalog, doc: ProjectDocument, t: T
   };
   // A package catalog may lack a source (no tiles in its area): drop the layers that use it
   // instead of letting the renderer reject the whole style.
+  const v3 = ctx?.view3d;
+  let terrain: StyleSpecification["terrain"] | undefined;
+  if (v3?.enabled && v3.terrainUrl) {
+    allSources.terrain3d = { type: "raster-dem", tiles: [v3.terrainUrl], tileSize: 256, encoding: "mapbox", maxzoom: 14 };
+    terrain = { source: "terrain3d", exaggeration: v3.exaggeration };
+    const b = datasetOf(catalog, "osm.buildings")?.tiles;
+    if (v3.buildings && b && b.source in allSources) {
+      const at = layers.findIndex((l) => l.id === DRAW_LAYERS[0]?.id);
+      const ext: LayerSpecification = {
+        id: "u3d-buildings",
+        type: "fill-extrusion",
+        source: b.source,
+        "source-layer": b.sourceLayer,
+        minzoom: BUILDINGS_3D_MINZOOM,
+        paint: { "fill-extrusion-height": BUILDING_HEIGHT, "fill-extrusion-color": BUILDING_HEIGHT_COLOR, "fill-extrusion-opacity": 0.92 },
+      };
+      layers.splice(at >= 0 ? at : layers.length, 0, ext);
+    }
+  }
   const usable = layers.filter((l) => !("source" in l) || typeof l.source !== "string" || l.source in allSources);
   return {
     style: {
@@ -333,6 +365,7 @@ export function compileStyle(catalog: DataSetCatalog, doc: ProjectDocument, t: T
       sprite: t.resourceUrl(catalog.sprite),
       sources: allSources,
       layers: usable,
+      ...(terrain ? { terrain } : {}),
     },
     layers: infos,
     missingDatasets: missing,

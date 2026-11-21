@@ -24,6 +24,7 @@ const POLICIES: Record<string, { label: string; choices: Array<[string, string]>
     label: "Rasters on another grid",
     choices: [["nearest", "Nearest neighbour"], ["bilinear", "Bilinear"], ["cubic", "Cubic"], ["average", "Average"], ["mode", "Most common value"]],
   },
+  verticalUnits: { label: "DEM vertical units (if not recorded)", choices: [["m", "Metres"], ["ft", "Feet"], ["usFt", "US survey feet"]] },
   scaling: {
     label: "Files without scale/offset",
     choices: [["s2L2a", "Sentinel-2 L2A (baseline 04.00+)"], ["s2L2aLegacy", "Sentinel-2 L2A (before 04.00)"], ["landsatC2", "Landsat Collection 2"], ["asStored", "Use stored values"]],
@@ -106,7 +107,10 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
     const pub = catalog.datasets
       .filter((d) => d.features && d.kind === "vector")
       .map((d) => ({ value: `pub:${d.logicalId}`, label: `${d.title} (public)`, geometry: geomKind(d.geometryType ?? ""), fields: (d.attributes ?? []).map((a) => ({ name: a.name, type: a.type })) }));
-    return [...own, ...rasters, ...pub];
+    const dems = catalog.datasets
+      .filter((d) => d.kind === "elevation")
+      .map((d) => ({ value: `pub:${d.logicalId}`, label: `${d.title} (public)`, geometry: "raster", fields: [] as Field[] }));
+    return [...own, ...rasters, ...dems, ...pub];
   }, [datasets, catalog]);
 
   if (!api) {

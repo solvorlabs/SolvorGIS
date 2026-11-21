@@ -85,6 +85,9 @@ export function localData(base: string): UserDataApi {
         return call("eo_ghcn", { projectId, body: { uploadId, file: file.name, station, name: name ?? null } });
       },
       georefFit: (gcps, gcpCrs, order) => call("georef_fit", { body: { gcps, gcpCrs, order: order ?? null } }),
+      terrainSources: async (projectId) => (await call<{ sources: never[] }>("terrain_sources", { projectId })).sources,
+      profile: (projectId, body) => call("terrain_profile", { projectId, body }),
+      terrainTileUrl: (projectId, source) => `${base}/terrain/${projectId || "-"}/${encodeURIComponent(source)}/{z}/{x}/{y}.png`,
     },
     packages: {
       fetch: (url) => call("pkg_fetch", { url }),

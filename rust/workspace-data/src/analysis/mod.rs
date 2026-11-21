@@ -25,6 +25,7 @@ pub mod io;
 pub mod join;
 pub mod overlay;
 pub mod raster;
+pub mod terrain;
 pub mod tools;
 
 use std::{
@@ -46,6 +47,7 @@ pub use raster::{
     sensor::{Scaling, Sensor},
     zonal::ZonalRule,
 };
+pub use terrain::{VerticalUnits, surface::SlopeUnits};
 
 /// Input names of list inputs (`inputs[0]` is `a`, …), as used by the raster calculator.
 pub const LETTERS: [&str; 16] =
@@ -398,6 +400,73 @@ pub enum ToolSpec {
         #[serde(default)]
         max_invalid: Option<f64>,
     },
+    // ---------------------------------------------------------------- terrain (Phase 5)
+    Slope {
+        input: InputRef,
+        #[serde(default)]
+        units: SlopeUnits,
+    },
+    Aspect {
+        input: InputRef,
+    },
+    Hillshade {
+        input: InputRef,
+        #[serde(default = "default_azimuth")]
+        azimuth: f64,
+        #[serde(default = "default_altitude")]
+        altitude: f64,
+        #[serde(default = "unit_f64")]
+        z_factor: f64,
+    },
+    Contours {
+        input: InputRef,
+        interval: f64,
+        #[serde(default)]
+        base: f64,
+    },
+    FillSinks {
+        input: InputRef,
+        #[serde(default)]
+        memory_mb: Option<u64>,
+    },
+    FlowDirection {
+        input: InputRef,
+        #[serde(default)]
+        memory_mb: Option<u64>,
+    },
+    FlowAccumulation {
+        input: InputRef,
+        #[serde(default)]
+        memory_mb: Option<u64>,
+    },
+    Watershed {
+        input: InputRef,
+        /// [lon, lat] of the outlet.
+        outlet: [f64; 2],
+        #[serde(default = "default_snap")]
+        snap_m: f64,
+        #[serde(default)]
+        memory_mb: Option<u64>,
+    },
+    Streams {
+        input: InputRef,
+        threshold_cells: u32,
+        #[serde(default)]
+        memory_mb: Option<u64>,
+    },
+}
+
+fn default_azimuth() -> f64 {
+    315.0
+}
+fn default_altitude() -> f64 {
+    45.0
+}
+fn unit_f64() -> f64 {
+    1.0
+}
+fn default_snap() -> f64 {
+    100.0
 }
 
 fn default_segments() -> u32 {
@@ -477,6 +546,9 @@ pub struct Options {
     /// How stored reflectance becomes physical values when a file has no scale/offset.
     #[serde(default)]
     pub scaling: Option<Scaling>,
+    /// Vertical units of a DEM when the file does not record them.
+    #[serde(default)]
+    pub vertical_units: Option<VerticalUnits>,
 }
 
 /// A complete analysis request.
@@ -520,6 +592,15 @@ impl ToolSpec {
             ToolSpec::SurfaceTemperature { .. } => "surfaceTemperature",
             ToolSpec::Change { .. } => "change",
             ToolSpec::TimeSeries { .. } => "timeSeries",
+            ToolSpec::Slope { .. } => "slope",
+            ToolSpec::Aspect { .. } => "aspect",
+            ToolSpec::Hillshade { .. } => "hillshade",
+            ToolSpec::Contours { .. } => "contours",
+            ToolSpec::FillSinks { .. } => "fillSinks",
+            ToolSpec::FlowDirection { .. } => "flowDirection",
+            ToolSpec::FlowAccumulation { .. } => "flowAccumulation",
+            ToolSpec::Watershed { .. } => "watershed",
+            ToolSpec::Streams { .. } => "streams",
         }
     }
 
@@ -605,7 +686,16 @@ impl ToolSpec {
             ToolSpec::Bands { input, .. }
             | ToolSpec::Resample { input, .. }
             | ToolSpec::Reclassify { input, .. }
-            | ToolSpec::Georeference { input, .. } => vec![("input", input)],
+            | ToolSpec::Georeference { input, .. }
+            | ToolSpec::Slope { input, .. }
+            | ToolSpec::Aspect { input }
+            | ToolSpec::Hillshade { input, .. }
+            | ToolSpec::Contours { input, .. }
+            | ToolSpec::FillSinks { input, .. }
+            | ToolSpec::FlowDirection { input, .. }
+            | ToolSpec::FlowAccumulation { input, .. }
+            | ToolSpec::Watershed { input, .. }
+            | ToolSpec::Streams { input, .. } => vec![("input", input)],
             ToolSpec::ClipRaster { input, clip, .. } => {
                 let mut v = vec![("input", input)];
                 if let Some(c) = clip {
@@ -665,7 +755,16 @@ impl ToolSpec {
             ToolSpec::Bands { input, .. }
             | ToolSpec::Resample { input, .. }
             | ToolSpec::Reclassify { input, .. }
-            | ToolSpec::Georeference { input, .. } => vec![input],
+            | ToolSpec::Georeference { input, .. }
+            | ToolSpec::Slope { input, .. }
+            | ToolSpec::Aspect { input }
+            | ToolSpec::Hillshade { input, .. }
+            | ToolSpec::Contours { input, .. }
+            | ToolSpec::FillSinks { input, .. }
+            | ToolSpec::FlowDirection { input, .. }
+            | ToolSpec::FlowAccumulation { input, .. }
+            | ToolSpec::Watershed { input, .. }
+            | ToolSpec::Streams { input, .. } => vec![input],
             ToolSpec::ClipRaster { input, clip, .. } => {
                 let mut v = vec![input];
                 if let Some(c) = clip.as_mut() {
@@ -681,7 +780,11 @@ impl ToolSpec {
     pub fn produces_raster(&self) -> bool {
         match self {
             ToolSpec::Kde { .. } => true,
-            ToolSpec::Zonal { .. } | ToolSpec::TimeSeries { .. } => false,
+            ToolSpec::Zonal { .. }
+            | ToolSpec::TimeSeries { .. }
+            | ToolSpec::Contours { .. }
+            | ToolSpec::Watershed { .. }
+            | ToolSpec::Streams { .. } => false,
             t => t.is_raster_tool(),
         }
     }
@@ -1088,6 +1191,56 @@ fn run_raster(job: &WorkerJob, tool: &ToolSpec, ctx: &mut Ctx) -> Result<RunOutp
             dir,
             ctx,
         ),
+        ToolSpec::Slope { units, .. } => {
+            terrain::surface::surface(input("input")?, terrain::surface::Surface::Slope(*units), o, dir, ctx)
+        }
+        ToolSpec::Aspect { .. } => {
+            terrain::surface::surface(input("input")?, terrain::surface::Surface::Aspect, o, dir, ctx)
+        }
+        ToolSpec::Hillshade { azimuth, altitude, z_factor, .. } => terrain::surface::surface(
+            input("input")?,
+            terrain::surface::Surface::Hillshade {
+                azimuth: *azimuth,
+                altitude: *altitude,
+                z_factor: *z_factor,
+            },
+            o,
+            dir,
+            ctx,
+        ),
+        ToolSpec::Contours { interval, base, .. } => {
+            terrain::contour::contours(input("input")?, *interval, *base, o, dir, ctx)
+        }
+        ToolSpec::FillSinks { memory_mb, .. } => terrain::hydro::raster_output(
+            input("input")?,
+            terrain::hydro::HydroOutput::Filled,
+            *memory_mb,
+            o,
+            dir,
+            ctx,
+        ),
+        ToolSpec::FlowDirection { memory_mb, .. } => terrain::hydro::raster_output(
+            input("input")?,
+            terrain::hydro::HydroOutput::Direction,
+            *memory_mb,
+            o,
+            dir,
+            ctx,
+        ),
+        ToolSpec::FlowAccumulation { memory_mb, .. } => terrain::hydro::raster_output(
+            input("input")?,
+            terrain::hydro::HydroOutput::Accumulation,
+            *memory_mb,
+            o,
+            dir,
+            ctx,
+        ),
+        ToolSpec::Watershed { outlet, snap_m, memory_mb, .. } => {
+            terrain::hydro::watershed(input("input")?, *outlet, *snap_m, *memory_mb, o, dir, ctx)
+        }
+        ToolSpec::Streams { threshold_cells, memory_mb, .. } => {
+            terrain::hydro::streams(input("input")?, *threshold_cells, *memory_mb, o, dir, ctx)
+        }
         _ => Err(JobError::new("internal", format!("{} is not a raster tool", tool.name()))),
     }
 }

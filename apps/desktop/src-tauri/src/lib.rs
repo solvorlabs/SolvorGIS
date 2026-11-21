@@ -252,6 +252,8 @@ pub fn run() {
             eo::eo_ghcn,
             eo::georef_fit,
             eo::time_frames,
+            eo::terrain_sources,
+            eo::terrain_profile,
         ])
         .setup(move |app| {
             // Per-user workspace (projects, blobs, packs, cache, scratch) and the public data set.
@@ -307,6 +309,12 @@ fn handle(
         return cors(http::Response::builder().status(204)).body(Vec::new()).unwrap();
     }
     let path = req.uri().path().trim_start_matches('/').to_string();
+    if let Some(rest) = path.strip_prefix("terrain/") {
+        return match ws {
+            Some(ws) => eo::serve_terrain(ws, rest),
+            None => error(503, "workspace not ready"),
+        };
+    }
     if let Some(rest) = path.strip_prefix("userdata/") {
         return match ws {
             Some(ws) => userdata::serve(&ws.ud, rest, req.uri().query()),

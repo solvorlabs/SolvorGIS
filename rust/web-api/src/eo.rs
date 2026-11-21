@@ -200,3 +200,75 @@ pub fn weather_snapshot(
     let rec = weather::snapshot(st, kind, url, q, body["name"].as_str().map(str::to_string), p)?;
     Ok(json!({"dataset": rec}))
 }
+
+// ------------------------------------------------------------------ Phase 5: elevation
+
+/// Elevation sources of a project: the data set's DEMs and the project's single-band rasters.
+fn elevation_sources(
+    state: &Shared,
+    st: &dyn FeatureStore,
+) -> anyhow::Result<Vec<solvor_workspace_data::terrain::ElevationSource>> {
+    use solvor_workspace_data::terrain;
+    let ds = state.dataset.clone();
+    let mut out = terrain::public_sources(&ds.catalog, &|rel| ds.file(rel).map(|f| f.0));
+    out.extend(terrain::user_sources(&st.list()?, &blobs(state)?));
+    Ok(out)
+}
+
+pub async fn terrain_sources(
+    State(state): State<Shared>,
+    user: AuthUser,
+    Path(pid): Path<String>,
+) -> ApiResult<Json<Value>> {
+    owned(&state, &user, &pid).await?;
+    let st = store(&state, &user, &pid);
+    let s2 = state.clone();
+    let v = blocking(move || Ok(json!({"sources": elevation_sources(&s2, &st)?}))).await?;
+    Ok(Json(v))
+}
+
+pub async fn terrain_profile(
+    State(state): State<Shared>,
+    user: AuthUser,
+    Path(pid): Path<String>,
+    Json(req): Json<solvor_workspace_data::terrain::ProfileRequest>,
+) -> ApiResult<Json<Value>> {
+    owned(&state, &user, &pid).await?;
+    let st = store(&state, &user, &pid);
+    let s2 = state.clone();
+    let v = blocking(move || {
+        let src = elevation_sources(&s2, &st)?
+            .into_iter()
+            .find(|s| s.id == req.source)
+            .ok_or_else(|| anyhow::anyhow!("unknown elevation source {}", req.source))?;
+        solvor_workspace_data::terrain::profile(&src, &req)
+    })
+    .await?;
+    Ok(Json(v))
+}
+
+pub async fn terrain_tile(
+    State(state): State<Shared>,
+    user: AuthUser,
+    Path((pid, source, z, x, y)): Path<(String, String, u8, u32, String)>,
+) -> ApiResult<Response> {
+    owned(&state, &user, &pid).await?;
+    let y: u32 = y.trim_end_matches(".png").parse().map_err(|_| ApiError::bad_request("bad tile"))?;
+    let st = store(&state, &user, &pid);
+    let s2 = state.clone();
+    let png = blocking(move || {
+        let src = elevation_sources(&s2, &st)?
+            .into_iter()
+            .find(|s| s.id == source)
+            .ok_or_else(|| anyhow::anyhow!("unknown elevation source {source}"))?;
+        solvor_workspace_data::terrain::terrain_tile(&src.path, src.vertical_units, z, x, y)
+    })
+    .await?;
+    Ok(match png {
+        Some(b) => {
+            ([(header::CONTENT_TYPE, "image/png"), (header::CACHE_CONTROL, "private, max-age=3600")], b)
+                .into_response()
+        }
+        None => StatusCode::NO_CONTENT.into_response(),
+    })
+}

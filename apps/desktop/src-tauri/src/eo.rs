@@ -156,3 +156,78 @@ pub fn weather_snapshot(
     let q: weather::WeatherQuery = serde_json::from_value(body["query"].clone()).unwrap_or_default();
     Ok(json!({"dataset": weather::snapshot(st, kind, url, q, body["name"].as_str().map(str::to_string), p)?}))
 }
+
+// ------------------------------------------------------------------ Phase 5: elevation
+
+type W<'a> = tauri::State<'a, Arc<crate::workspace::LocalWorkspace>>;
+
+fn elevation_sources(
+    ws: &crate::workspace::LocalWorkspace,
+    project_id: &str,
+) -> anyhow::Result<Vec<solvor_workspace_data::terrain::ElevationSource>> {
+    use solvor_workspace_data::terrain;
+    let mut out = match ws.active_dataset() {
+        Some(ds) => terrain::public_sources(&ds.catalog, &|rel| ds.file(rel).map(|f| f.0)),
+        None => vec![],
+    };
+    if !project_id.is_empty() {
+        let st = ws.ud.store(project_id)?;
+        out.extend(terrain::user_sources(&st.list()?, &ws.ud.blobs));
+    }
+    Ok(out)
+}
+
+#[tauri::command]
+pub async fn terrain_sources(ws: W<'_>, project_id: String) -> Res<Value> {
+    let ws = ws.inner().clone();
+    run(move || Ok(json!({"sources": elevation_sources(&ws, &project_id)?}))).await
+}
+
+#[tauri::command]
+pub async fn terrain_profile(
+    ws: W<'_>,
+    project_id: String,
+    body: solvor_workspace_data::terrain::ProfileRequest,
+) -> Res<Value> {
+    let ws = ws.inner().clone();
+    run(move || {
+        let src = elevation_sources(&ws, &project_id)?
+            .into_iter()
+            .find(|s| s.id == body.source)
+            .ok_or_else(|| anyhow::anyhow!("unknown elevation source {}", body.source))?;
+        solvor_workspace_data::terrain::profile(&src, &body)
+    })
+    .await
+}
+
+/// `terrain/<project>/<source>/<z>/<x>/<y>.png` (Terrain-RGB from the DEM on this device).
+pub fn serve_terrain(ws: &crate::workspace::LocalWorkspace, rest: &str) -> tauri::http::Response<Vec<u8>> {
+    let respond = |status: u16, ct: &str, body: Vec<u8>| {
+        crate::cors(tauri::http::Response::builder().status(status))
+            .header("Content-Type", ct)
+            .body(body)
+            .unwrap()
+    };
+    let parts: Vec<&str> = rest.split('/').collect();
+    let [pid, source, z, x, y] = parts.as_slice() else {
+        return respond(404, "text/plain", b"bad terrain path".to_vec());
+    };
+    let source = crate::workspace::percent_decode(source);
+    let (Ok(z), Ok(x), Ok(y)) =
+        (z.parse::<u8>(), x.parse::<u32>(), y.trim_end_matches(".png").parse::<u32>())
+    else {
+        return respond(400, "text/plain", b"bad tile".to_vec());
+    };
+    let pid = if *pid == "-" { "" } else { pid };
+    match elevation_sources(ws, pid).and_then(|s| {
+        let src = s
+            .into_iter()
+            .find(|e| e.id == source)
+            .ok_or_else(|| anyhow::anyhow!("unknown elevation source"))?;
+        solvor_workspace_data::terrain::terrain_tile(&src.path, src.vertical_units, z, x, y)
+    }) {
+        Ok(Some(png)) => respond(200, "image/png", png),
+        Ok(None) => respond(204, "image/png", vec![]),
+        Err(e) => respond(400, "text/plain", format!("{e:#}").into_bytes()),
+    }
+}

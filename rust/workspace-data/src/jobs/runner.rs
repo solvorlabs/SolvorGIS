@@ -286,6 +286,23 @@ fn stage_inputs(
                 let layer = first_layer(&x.path).map_err(|e| JobError::from_anyhow(&e))?;
                 LayerFile { path: x.path, layer, label: rec.name }
             }
+            InputRef::Public { logical_id, version } if job.spec.tool.raster_input(name) => {
+                let (path, current, _) = public.raster(&logical_id).map_err(|e| {
+                    JobError::new("offline_coverage", format!("{logical_id}: {e:#}"))
+                        .action("Install a package or data set that contains this layer.")
+                })?;
+                if version.as_ref().is_some_and(|v| v != &current) {
+                    return Err(JobError::new(
+                        "missing_resource",
+                        format!("{logical_id}: pinned version is not installed ({current} is)"),
+                    ));
+                }
+                LayerFile {
+                    path,
+                    layer: "raster".into(),
+                    label: public.title(&logical_id).unwrap_or(logical_id),
+                }
+            }
             InputRef::Public { logical_id, version } => {
                 let (path, layer, current, _, _) = public.layer(&logical_id).map_err(|e| {
                     JobError::new("offline_coverage", format!("{logical_id}: {e:#}"))
