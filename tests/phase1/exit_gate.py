@@ -120,7 +120,10 @@ CDP_WAIT_S = 180  # a cold CI runner starts WebView2 slowly the first time
 def launch_app(exe: Path, env: dict, cwd: Path, log: Path) -> subprocess.Popen:
     """Start the desktop app with its stdout/stderr captured to `log`."""
     log.parent.mkdir(parents=True, exist_ok=True)
-    return subprocess.Popen([str(exe)], env=env, cwd=cwd, stdout=open(log, "w"), stderr=subprocess.STDOUT)
+    proc = subprocess.Popen([str(exe)], env=env, cwd=cwd, stdout=open(log, "w"), stderr=subprocess.STDOUT)
+    # Keep the WebView2 variable for the diagnostics (to show what the app was given).
+    proc.solvor_env = {k: v for k, v in env.items() if k.startswith("WEBVIEW2_")}  # type: ignore[attr-defined]
+    return proc
 
 
 def wait_cdp(proc: subprocess.Popen, timeout: float = CDP_WAIT_S) -> bool:
@@ -150,6 +153,27 @@ def diagnose_launch(proc: subprocess.Popen, prefix: Path) -> dict:
     info["processes"] = [line[:400] for line in r.stdout.splitlines() if line.strip()][:20]
     if r.stderr.strip():
         info["diagnostic_errors"] = r.stderr.strip()[:500]
+    # Why the endpoint is missing: did the WebView2 browser process get the debugging flag, what
+    # does it listen on, and do Edge/WebView2 policies (which can forbid remote debugging) apply?
+    ps2 = (
+        "$b = Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'msedgewebview2.exe' -and $_.CommandLine -notmatch '--type=' -and $_.CommandLine -match 'solvor-desktop' }; "
+        "foreach ($p in $b) { \"browser $($p.ProcessId) debugflag=$($p.CommandLine -match 'remote-debugging-port') "
+        "args=$(($p.CommandLine -split ' ' | Where-Object { $_ -match 'remote-debugging|proxy|host-resolver' }) -join ' ')\" }; "
+        "$ids = (Get-Process msedgewebview2,solvor-desktop -ErrorAction SilentlyContinue).Id; "
+        "Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $ids -contains $_.OwningProcess } | "
+        "ForEach-Object { \"listen $($_.LocalAddress):$($_.LocalPort) pid=$($_.OwningProcess)\" }; "
+        "foreach ($k in 'HKLM:\SOFTWARE\Policies\Microsoft\Edge','HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2',"
+        "'HKCU:\SOFTWARE\Policies\Microsoft\Edge','HKLM:\SOFTWARE\WOW6432Node\Policies\Microsoft\Edge') { "
+        "if (Test-Path $k) { $v = Get-ItemProperty $k | Select-Object * -ExcludeProperty PS*; \"policy $k $($v | ConvertTo-Json -Compress)\" } }; "
+        "\"env WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS\""
+    )
+    try:
+        r2 = subprocess.run(["powershell", "-NoProfile", "-Command", ps2], capture_output=True, text=True, timeout=60, env=dict(os.environ, **{k: v for k, v in getattr(proc, "solvor_env", {}).items()}))
+        info["webview_debugging"] = [line[:600] for line in r2.stdout.splitlines() if line.strip()][:30]
+        if r2.stderr.strip():
+            info["webview_debugging_errors"] = r2.stderr.strip()[:500]
+    except subprocess.TimeoutExpired:
+        info["webview_debugging"] = ["timed out"]
     try:
         tail = prefix.with_suffix(".log").read_text(encoding="utf-8", errors="replace").splitlines()[-40:]
     except OSError:
