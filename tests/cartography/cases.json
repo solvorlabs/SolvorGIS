@@ -1,0 +1,480 @@
+{
+  "description": "Shared renderer, label and legend cases: packages/workspace-ui (MapLibre compilation and evaluation) and rust/workspace-data (print) must give the same colours, labels and legend entries.",
+  "renderers": [
+    {
+      "name": "categorized with other, missing values and a numeric category",
+      "geometry": "polygon",
+      "fallback": "#3388cc",
+      "renderer": {
+        "type": "categorized",
+        "field": "class",
+        "categories": [
+          {
+            "value": "house",
+            "label": "House",
+            "color": "#e41a1c"
+          },
+          {
+            "value": "apartments",
+            "color": "#377eb8"
+          },
+          {
+            "value": 3,
+            "label": "Three",
+            "color": "#4daf4a"
+          }
+        ],
+        "otherColor": "#999999",
+        "nullColor": "#cccccc"
+      },
+      "features": [
+        {
+          "props": {
+            "class": "house"
+          },
+          "color": "#e41a1c"
+        },
+        {
+          "props": {
+            "class": "apartments"
+          },
+          "color": "#377eb8"
+        },
+        {
+          "props": {
+            "class": "garage"
+          },
+          "color": "#999999"
+        },
+        {
+          "props": {
+            "class": null
+          },
+          "color": "#cccccc"
+        },
+        {
+          "props": {},
+          "color": "#cccccc"
+        },
+        {
+          "props": {
+            "class": 3
+          },
+          "color": "#4daf4a"
+        },
+        {
+          "props": {
+            "class": "3"
+          },
+          "color": "#4daf4a"
+        }
+      ],
+      "legend": [
+        [
+          "House",
+          "#e41a1c"
+        ],
+        [
+          "apartments",
+          "#377eb8"
+        ],
+        [
+          "Three",
+          "#4daf4a"
+        ],
+        [
+          "Other",
+          "#999999"
+        ],
+        [
+          "No data",
+          "#cccccc"
+        ]
+      ]
+    },
+    {
+      "name": "categorized without other hides unlisted values",
+      "geometry": "point",
+      "fallback": "#3388cc",
+      "renderer": {
+        "type": "categorized",
+        "field": "kind",
+        "categories": [
+          {
+            "value": "a",
+            "color": "#111111"
+          }
+        ],
+        "showOther": false
+      },
+      "features": [
+        {
+          "props": {
+            "kind": "a"
+          },
+          "color": "#111111"
+        },
+        {
+          "props": {
+            "kind": "b"
+          },
+          "color": null
+        },
+        {
+          "props": {
+            "kind": null
+          },
+          "color": "#bdbdbd"
+        }
+      ],
+      "legend": [
+        [
+          "a",
+          "#111111"
+        ],
+        [
+          "No data",
+          "#bdbdbd"
+        ]
+      ]
+    },
+    {
+      "name": "graduated: a value equal to a break belongs to the upper class",
+      "geometry": "polygon",
+      "fallback": "#3388cc",
+      "renderer": {
+        "type": "graduated",
+        "field": "levels",
+        "method": "manual",
+        "breaks": [
+          2,
+          5
+        ],
+        "colors": [
+          "#fee5d9",
+          "#fb6a4a",
+          "#99000d"
+        ]
+      },
+      "features": [
+        {
+          "props": {
+            "levels": 1
+          },
+          "color": "#fee5d9"
+        },
+        {
+          "props": {
+            "levels": 2
+          },
+          "color": "#fb6a4a"
+        },
+        {
+          "props": {
+            "levels": 4.999
+          },
+          "color": "#fb6a4a"
+        },
+        {
+          "props": {
+            "levels": 5
+          },
+          "color": "#99000d"
+        },
+        {
+          "props": {
+            "levels": "7"
+          },
+          "color": "#99000d"
+        },
+        {
+          "props": {
+            "levels": null
+          },
+          "color": "#bdbdbd"
+        },
+        {
+          "props": {
+            "other": 1
+          },
+          "color": "#bdbdbd"
+        }
+      ],
+      "legend": [
+        [
+          "< 2",
+          "#fee5d9"
+        ],
+        [
+          "2 – < 5",
+          "#fb6a4a"
+        ],
+        [
+          "≥ 5",
+          "#99000d"
+        ],
+        [
+          "No data",
+          "#bdbdbd"
+        ]
+      ]
+    },
+    {
+      "name": "normalized choropleth with a zero denominator",
+      "geometry": "polygon",
+      "fallback": "#3388cc",
+      "renderer": {
+        "type": "choropleth",
+        "field": "population",
+        "normalizeBy": "area_km2",
+        "breaks": [
+          1000,
+          5000
+        ],
+        "colors": [
+          "#eff3ff",
+          "#6baed6",
+          "#084594"
+        ]
+      },
+      "features": [
+        {
+          "props": {
+            "population": 500,
+            "area_km2": 1
+          },
+          "color": "#eff3ff"
+        },
+        {
+          "props": {
+            "population": 3000,
+            "area_km2": 1.5
+          },
+          "color": "#6baed6"
+        },
+        {
+          "props": {
+            "population": 10000,
+            "area_km2": 2
+          },
+          "color": "#084594"
+        },
+        {
+          "props": {
+            "population": 100,
+            "area_km2": 0
+          },
+          "color": "#bdbdbd"
+        },
+        {
+          "props": {
+            "population": null,
+            "area_km2": 1
+          },
+          "color": "#bdbdbd"
+        }
+      ],
+      "legend": [
+        [
+          "< 1,000",
+          "#eff3ff"
+        ],
+        [
+          "1,000 – < 5,000",
+          "#6baed6"
+        ],
+        [
+          "≥ 5,000",
+          "#084594"
+        ],
+        [
+          "No data",
+          "#bdbdbd"
+        ]
+      ]
+    },
+    {
+      "name": "rules: first match wins, else colour",
+      "geometry": "line",
+      "fallback": "#3388cc",
+      "renderer": {
+        "type": "rules",
+        "rules": [
+          {
+            "id": "r1",
+            "label": "Main roads",
+            "conditions": [
+              {
+                "field": "class",
+                "op": "in",
+                "value": [
+                  "primary",
+                  "secondary"
+                ]
+              }
+            ],
+            "color": "#d7301f"
+          },
+          {
+            "id": "r2",
+            "label": "Fast",
+            "match": "any",
+            "conditions": [
+              {
+                "field": "maxspeed",
+                "op": "ge",
+                "value": 50
+              },
+              {
+                "field": "ref",
+                "op": "notNull"
+              }
+            ],
+            "color": "#fc8d59"
+          },
+          {
+            "id": "r3",
+            "label": "Unnamed",
+            "conditions": [
+              {
+                "field": "name",
+                "op": "isNull"
+              }
+            ],
+            "color": "#cccccc"
+          }
+        ],
+        "elseColor": "#777777"
+      },
+      "features": [
+        {
+          "props": {
+            "class": "primary",
+            "maxspeed": 80
+          },
+          "color": "#d7301f"
+        },
+        {
+          "props": {
+            "class": "residential",
+            "maxspeed": 50,
+            "name": "A"
+          },
+          "color": "#fc8d59"
+        },
+        {
+          "props": {
+            "class": "residential",
+            "maxspeed": 30,
+            "ref": "N1",
+            "name": "A"
+          },
+          "color": "#fc8d59"
+        },
+        {
+          "props": {
+            "class": "residential",
+            "maxspeed": "30",
+            "name": null
+          },
+          "color": "#cccccc"
+        },
+        {
+          "props": {
+            "class": "residential",
+            "maxspeed": 30,
+            "name": "B"
+          },
+          "color": "#777777"
+        }
+      ],
+      "legend": [
+        [
+          "Main roads",
+          "#d7301f"
+        ],
+        [
+          "Fast",
+          "#fc8d59"
+        ],
+        [
+          "Unnamed",
+          "#cccccc"
+        ],
+        [
+          "Other",
+          "#777777"
+        ]
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "template": "{name}",
+      "props": {
+        "name": "Oude Kerk"
+      },
+      "text": "Oude Kerk"
+    },
+    {
+      "template": "{name} ({class})",
+      "props": {
+        "name": "Stadhuis",
+        "class": "townhall"
+      },
+      "text": "Stadhuis (townhall)"
+    },
+    {
+      "template": "{name} ({class})",
+      "props": {
+        "name": "Stadhuis"
+      },
+      "text": null
+    },
+    {
+      "template": "{name}",
+      "props": {
+        "name": ""
+      },
+      "text": null
+    },
+    {
+      "template": "{levels} floors",
+      "props": {
+        "levels": 4
+      },
+      "text": "4 floors"
+    },
+    {
+      "template": "{height} m",
+      "props": {
+        "height": 12.34567
+      },
+      "text": "12.346 m"
+    },
+    {
+      "template": "{{literal}} {name}",
+      "props": {
+        "name": "x"
+      },
+      "text": "{literal} x"
+    },
+    {
+      "template": "Delft",
+      "props": {},
+      "text": "Delft"
+    }
+  ],
+  "scale": [
+    {
+      "zoom": 15,
+      "lat": 52.01,
+      "scale": 5556.9
+    },
+    {
+      "zoom": 12.5,
+      "lat": 0,
+      "scale": 51070.1
+    }
+  ]
+}

@@ -97,6 +97,19 @@ export function localData(base: string): UserDataApi {
       route: (_projectId, req) => call("routing_route", { body: req }),
       optimize: (_projectId, req) => call("routing_optimize", { body: req }),
     },
+    cartography: {
+      summary: (projectId, source, field, opts) => call("carto_summary", { projectId, request: { source, field, filter: opts?.filter ?? [], normalizeBy: opts?.normalizeBy ?? null } }),
+      aggregate: (projectId, source, req) => call("carto_aggregate", { projectId, request: { source, ...req } }),
+      preview: (projectId, layoutId, dpi, document) => call("layout_preview", { projectId, layoutId, dpi, document: document ?? null }),
+      async exportLayout(projectId, layoutId, request, document) {
+        const r = await call<{ path: string; fileName: string; sceneDigest: string; width?: number; height?: number }>("layout_export", { projectId, layoutId, request, document: document ?? null, dir: null });
+        return { message: `Saved ${r.path}`, path: r.path, fileName: r.fileName, digest: r.sceneDigest, width: r.width, height: r.height };
+      },
+      async saveFile(name, _mime, text) {
+        const r = await call<{ path: string }>("save_export_file", { name, text, dir: null });
+        return { message: `Saved ${r.path}`, path: r.path };
+      },
+    },
     packages: {
       fetch: (url) => call("pkg_fetch", { url }),
       download: (url) => call("pkg_download", { url }),

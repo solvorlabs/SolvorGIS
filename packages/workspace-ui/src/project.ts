@@ -25,7 +25,7 @@ function layerFor(d: CatalogDataset, overrides: Partial<MapLayer> = {}): MapLaye
 function baseDoc(catalog: DataSetCatalog, name: string): ProjectDocument {
   return {
     id: PLACEHOLDER_ID,
-    schemaVersion: PROJECT_SCHEMA_VERSION as 3,
+    schemaVersion: PROJECT_SCHEMA_VERSION as 4,
     name,
     createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
     dataSet: { id: catalog.id, version: catalog.version },
@@ -53,6 +53,40 @@ export function exampleProject(catalog: DataSetCatalog): ProjectDocument {
   ];
   doc.views = [{ id: "main", center: [4.3577, 52.0118], zoom: 16, bearing: 0, pitch: 0 }];
   doc.firstUseTask = "inspect-building";
+  // Phase 7: a chart and dashboard over the buildings, an A4 layout of the view, and a split
+  // view (off) that compares the street map with the satellite imagery.
+  const leaves = doc.layerTree.flatMap((n) => (n.kind === "group" ? n.children : [n]));
+  const buildings = leaves.find((n) => n.kind === "layer" && n.source.datasetLogicalId === "osm.buildings");
+  const imagery = leaves.find((n) => n.kind === "layer" && n.source.datasetLogicalId === "sentinel2.truecolour");
+  if (buildings) {
+    doc.charts = [{ id: "chart-buildings", title: "Buildings by type", layerId: buildings.id, type: "bar", field: "class", valueOp: "count", limit: 10 }];
+    doc.dashboards = [
+      {
+        id: "dash-overview",
+        name: "Overview",
+        widgets: [
+          { id: "w-map", kind: "map", order: 0, narrowOrder: 1 },
+          { id: "w-buildings", kind: "chart", chartId: "chart-buildings", order: 1, narrowOrder: 0 },
+        ],
+      },
+    ];
+  }
+  doc.comparison = { enabled: false, linked: true, orientation: "auto", active: "left", right: { basemap: "satellite", layers: imagery ? [imagery.id] : [] } };
+  doc.layouts = [
+    {
+      id: "layout-a4",
+      name: `${doc.name} – A4`,
+      page: { preset: "A4", orientation: "landscape", widthMm: 297, heightMm: 210 },
+      map: { center: [4.3577, 52.0118], scale: 5000, bearing: 0, margins: [22, 10, 16, 10] },
+      elements: [
+        { id: "el-title", type: "title", anchor: "topLeft", xMm: 10, yMm: 6, wMm: 200, hMm: 12, text: doc.name, sizePt: 18 },
+        { id: "el-legend", type: "legend", anchor: "topRight", xMm: 14, yMm: 26, wMm: 60, hMm: 60, sizePt: 8 },
+        { id: "el-north", type: "northArrow", anchor: "topRight", xMm: 14, yMm: 90, wMm: 12, hMm: 18 },
+        { id: "el-scale", type: "scaleBar", anchor: "bottomLeft", xMm: 14, yMm: 20, wMm: 60, hMm: 8, units: "metric" },
+        { id: "el-attr", type: "attribution", anchor: "bottomLeft", xMm: 10, yMm: 4, wMm: 277, hMm: 8, sizePt: 7 },
+      ],
+    },
+  ];
   return doc;
 }
 

@@ -51,6 +51,226 @@ export interface ProjectDocument {
   bookmarks: Bookmark[];
   firstUseTask?: "inspect-building" | "done";
   time?: TimeSlider;
+  comparison?: Comparison;
+  /**
+   * @maxItems 50
+   */
+  layouts?: PrintLayout[];
+  /**
+   * @maxItems 100
+   */
+  charts?: ChartSpec[];
+  /**
+   * @maxItems 20
+   */
+  dashboards?:
+    | []
+    | [Dashboard]
+    | [Dashboard, Dashboard]
+    | [Dashboard, Dashboard, Dashboard]
+    | [Dashboard, Dashboard, Dashboard, Dashboard]
+    | [Dashboard, Dashboard, Dashboard, Dashboard, Dashboard]
+    | [Dashboard, Dashboard, Dashboard, Dashboard, Dashboard, Dashboard]
+    | [Dashboard, Dashboard, Dashboard, Dashboard, Dashboard, Dashboard, Dashboard]
+    | [Dashboard, Dashboard, Dashboard, Dashboard, Dashboard, Dashboard, Dashboard, Dashboard]
+    | [
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard
+      ]
+    | [
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard
+      ]
+    | [
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard
+      ]
+    | [
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard
+      ]
+    | [
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard
+      ]
+    | [
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard
+      ]
+    | [
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard
+      ]
+    | [
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard
+      ]
+    | [
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard
+      ]
+    | [
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard
+      ]
+    | [
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard
+      ]
+    | [
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard,
+        Dashboard
+      ];
 }
 /**
  * The immutable public data set revision this project's layers resolve against.
@@ -146,6 +366,83 @@ export interface LayerStyle {
    * Raster display ramp for one band.
    */
   colormap?: "gray" | "viridis" | "ndvi" | "rdbu" | "thermal";
+  renderer?: Renderer;
+  label?: LabelStyle;
+}
+/**
+ * How features are coloured (Phase 7). Breaks and categories are stored, so the map, the legend and every export use the same classes.
+ */
+export interface Renderer {
+  type: "single" | "categorized" | "graduated" | "choropleth" | "heatmap" | "rules";
+  field?: string;
+  /**
+   * Choropleth: divide `field` by this field.
+   */
+  normalizeBy?: string;
+  method?: "equalInterval" | "quantile" | "jenks" | "manual";
+  classes?: number;
+  /**
+   * Interior class boundaries, ascending (k classes have k-1 breaks); a value equal to a break belongs to the upper class.
+   */
+  breaks?: number[];
+  colors?: string[];
+  ramp?: string;
+  categories?: Category[];
+  otherColor?: string;
+  nullColor?: string;
+  showOther?: boolean;
+  rules?: StyleRule[];
+  elseColor?: string;
+  weightField?: string;
+  radiusPx?: number;
+  intensity?: number;
+  /**
+   * How the classes were computed: on all rows or a disclosed sample.
+   */
+  summary?: {
+    sampled?: boolean;
+    sampleSize?: number;
+    total?: number;
+    computedAt?: string;
+  };
+}
+export interface Category {
+  value: unknown;
+  label?: string;
+  color: string;
+}
+export interface StyleRule {
+  id: string;
+  label: string;
+  match?: "all" | "any";
+  conditions: Condition[];
+  color: string;
+  outlineColor?: string;
+  width?: number;
+  radius?: number;
+  minZoom?: number;
+  maxZoom?: number;
+}
+/**
+ * One typed test on an attribute. `value` is a JSON scalar; `in` takes an array.
+ */
+export interface Condition {
+  field: string;
+  op: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "isNull" | "notNull";
+  value?: unknown;
+}
+/**
+ * Label text template (`{field}` references, literal text around them), scale range and placement.
+ */
+export interface LabelStyle {
+  expression: string;
+  minZoom?: number;
+  maxZoom?: number;
+  sizePt?: number;
+  color?: string;
+  haloColor?: string;
+  placement?: "auto" | "point" | "line";
+  allowOverlap?: boolean;
 }
 export interface LayerGroup {
   kind: "group";
@@ -176,4 +473,104 @@ export interface TimeSlider {
   step: "hour" | "day" | "week" | "month" | "year";
   frame?: number;
   enabled?: boolean;
+}
+/**
+ * Split view (Phase 7): a second pane with its own basemap, layers and view; linked panes share centre, scale and bearing.
+ */
+export interface Comparison {
+  enabled: boolean;
+  linked: boolean;
+  orientation?: "auto" | "side" | "stacked";
+  active?: "left" | "right";
+  right?: {
+    basemap?: "street" | "satellite" | "terrain" | "none";
+    /**
+     * Layer ids shown in the right pane (their own visibility applies to the left pane).
+     */
+    layers?: string[];
+    view?: MapView;
+  };
+}
+/**
+ * Print layout (Phase 7). Dimensions are physical (mm); the map frame is the page minus its margins.
+ */
+export interface PrintLayout {
+  id: string;
+  name: string;
+  page: {
+    preset: "A4" | "A3" | "custom";
+    orientation: "portrait" | "landscape";
+    widthMm: number;
+    heightMm: number;
+    background?: string;
+  };
+  map: {
+    /**
+     * @minItems 2
+     * @maxItems 2
+     */
+    center: [number, number];
+    /**
+     * Scale denominator at the frame centre (1:scale).
+     */
+    scale: number;
+    bearing?: number;
+    /**
+     * [top, right, bottom, left] in mm.
+     *
+     * @minItems 4
+     * @maxItems 4
+     */
+    margins: [number, number, number, number];
+  };
+  elements: LayoutElement[];
+}
+/**
+ * A page element placed by an offset from a page corner, so it keeps its place when the page size changes.
+ */
+export interface LayoutElement {
+  id: string;
+  type: "title" | "text" | "legend" | "northArrow" | "scaleBar" | "attribution" | "annotation";
+  anchor: "topLeft" | "topRight" | "bottomLeft" | "bottomRight";
+  xMm: number;
+  yMm: number;
+  wMm: number;
+  hMm: number;
+  text?: string;
+  sizePt?: number;
+  lon?: number;
+  lat?: number;
+  layers?: string[];
+  units?: "metric" | "imperial";
+}
+export interface ChartSpec {
+  id: string;
+  title: string;
+  layerId: string;
+  type: "bar" | "line" | "histogram";
+  /**
+   * Category (bar), ordered x (line) or numeric field (histogram).
+   */
+  field: string;
+  valueOp?: "count" | "sum" | "mean" | "min" | "max";
+  valueField?: string;
+  bins?: number;
+  limit?: number;
+}
+export interface Dashboard {
+  id: string;
+  name: string;
+  widgets: DashboardWidget[];
+}
+export interface DashboardWidget {
+  id: string;
+  kind: "map" | "chart" | "summary" | "table";
+  chartId?: string;
+  layerId?: string;
+  span?: number;
+  order: number;
+  /**
+   * Position on narrow screens (single column).
+   */
+  narrowOrder?: number;
 }

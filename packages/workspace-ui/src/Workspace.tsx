@@ -15,6 +15,10 @@ import { GeorefPanel, ImageryPanel, RasterPopup, TimeBar } from "./components/Im
 import { TerrainPanel } from "./components/Terrain";
 import { DirectionsPanel } from "./components/Directions";
 import { PopulationPanel } from "./components/Population";
+import { ComparePanel, MapSplit } from "./components/Compare";
+import { DashboardPanel, FilterChip } from "./components/Dashboard";
+import { PrintPanel } from "./components/Print";
+import { HelpPanel } from "./components/Help";
 import { BookmarksPanel, BrowsePanel, SharePanel } from "./components/Panels";
 import { refreshJobs } from "./analysis";
 import { type Panel, type Workspace as WorkspaceStore, createWorkspace, startAutosave, useWs } from "./store";
@@ -85,7 +89,10 @@ export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl, onOpenPr
           </div>
         )}
         <div className="map-area">
-          <MapView ws={ws} />
+          <MapSplit ws={ws}>
+            <MapView ws={ws} />
+          </MapSplit>
+          <FilterChip ws={ws} />
           <EditToolbar ws={ws} />
           <MapTools ws={ws} />
           <ModeChip ws={ws} />
@@ -116,6 +123,10 @@ export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl, onOpenPr
             {panel === "terrain" && <TerrainPanel ws={ws} />}
             {panel === "directions" && <DirectionsPanel ws={ws} />}
             {panel === "population" && <PopulationPanel ws={ws} />}
+            {panel === "compare" && <ComparePanel ws={ws} />}
+            {panel === "dashboard" && <DashboardPanel ws={ws} />}
+            {panel === "print" && <PrintPanel ws={ws} />}
+            {panel === "help" && <HelpPanel ws={ws} />}
           </div>
         )}
       </main>

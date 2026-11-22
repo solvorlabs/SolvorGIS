@@ -1,0 +1,535 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://schemas.solvor.dev/v1/project-v3.schema.json",
+  "title": "ProjectDocumentV3",
+  "description": "Versioned Solvor project document (schema version 2). Holds durable user intent only: no selection, hover or transient UI state. layerTree order is top-most first.",
+  "type": "object",
+  "required": [
+    "id",
+    "schemaVersion",
+    "name",
+    "createdAt",
+    "basemap",
+    "views",
+    "layerTree",
+    "bookmarks"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "$ref": "common.schema.json#/definitions/Id"
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 3
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "dataSet": {
+      "$ref": "#/definitions/DataSetRef"
+    },
+    "basemap": {
+      "type": "string",
+      "enum": [
+        "street",
+        "satellite",
+        "terrain",
+        "none"
+      ]
+    },
+    "coordinatePreferences": {
+      "$ref": "#/definitions/CoordinatePreferences"
+    },
+    "views": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "$ref": "#/definitions/MapView"
+      }
+    },
+    "layerTree": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/definitions/LayerNode"
+      }
+    },
+    "bookmarks": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/definitions/Bookmark"
+      }
+    },
+    "firstUseTask": {
+      "type": "string",
+      "enum": [
+        "inspect-building",
+        "done"
+      ]
+    },
+    "time": {
+      "$ref": "#/definitions/TimeSlider"
+    }
+  },
+  "definitions": {
+    "DataSetRef": {
+      "type": "object",
+      "description": "The immutable public data set revision this project's layers resolve against.",
+      "required": [
+        "id",
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "CoordinatePreferences": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "display": {
+          "type": "string",
+          "enum": [
+            "decimal_degrees",
+            "dms"
+          ]
+        },
+        "distanceUnits": {
+          "type": "string",
+          "enum": [
+            "metric",
+            "imperial"
+          ]
+        }
+      }
+    },
+    "MapView": {
+      "type": "object",
+      "required": [
+        "id",
+        "center",
+        "zoom"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "center": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "zoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "bearing": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 360
+        },
+        "pitch": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 85
+        }
+      }
+    },
+    "Bookmark": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "center",
+        "zoom"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "center": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "zoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "bearing": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 360
+        },
+        "pitch": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 85
+        }
+      }
+    },
+    "LayerStyle": {
+      "type": "object",
+      "description": "Per-layer display settings. Independent of source metadata; omitted keys use the dataset's default style.",
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "outlineColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "labels": {
+          "type": "boolean"
+        },
+        "bands": {
+          "type": "array",
+          "description": "Raster display: one band (grey or ramp) or three (RGB), 1-based.",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          }
+        },
+        "stretch": {
+          "type": "array",
+          "description": "Raster display: [min, max] of stored values per shown band.",
+          "maxItems": 3,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "colormap": {
+          "type": "string",
+          "description": "Raster display ramp for one band.",
+          "enum": [
+            "gray",
+            "viridis",
+            "ndvi",
+            "rdbu",
+            "thermal"
+          ]
+        }
+      }
+    },
+    "LayerSource": {
+      "type": "object",
+      "description": "Where a layer's data comes from: exactly one of a pinned public dataset, a user dataset of this project, or a live tile/map service.",
+      "additionalProperties": false,
+      "properties": {
+        "datasetLogicalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revisionId": {
+          "type": "string"
+        },
+        "userDatasetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-z]+$"
+        },
+        "service": {
+          "$ref": "#/definitions/ServiceSource"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "datasetLogicalId"
+          ]
+        },
+        {
+          "required": [
+            "userDatasetId"
+          ]
+        },
+        {
+          "required": [
+            "service"
+          ]
+        }
+      ]
+    },
+    "LayerNode": {
+      "oneOf": [
+        {
+          "$ref": "#/definitions/MapLayer"
+        },
+        {
+          "$ref": "#/definitions/LayerGroup"
+        }
+      ]
+    },
+    "MapLayer": {
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "source",
+        "visible",
+        "opacity"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "layer"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "source": {
+          "$ref": "#/definitions/LayerSource"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "style": {
+          "$ref": "#/definitions/LayerStyle"
+        },
+        "filter": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Saved attribute filter (expression language) applied when the layer is drawn."
+        }
+      }
+    },
+    "LayerGroup": {
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "visible",
+        "children"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "group"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "expanded": {
+          "type": "boolean"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LayerNode"
+          }
+        }
+      }
+    },
+    "ServiceSource": {
+      "type": "object",
+      "description": "A live tile or map service shown directly by the map (not a snapshot).",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "xyz",
+            "vectortiles",
+            "wms"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "tiles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "maxItems": 4
+        },
+        "pmtiles": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "layer": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "style": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "crs": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "tileSize": {
+          "type": "integer",
+          "enum": [
+            256,
+            512
+          ]
+        },
+        "minzoom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "maxzoom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "bounds": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "attribution": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "sourceLayer": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "TimeSlider": {
+      "type": "object",
+      "description": "Time slider state: the range shown and the current frame, in UTC. A frame is the half-open interval [start, end).",
+      "required": [
+        "start",
+        "end",
+        "step"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "end": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "step": {
+          "type": "string",
+          "enum": [
+            "hour",
+            "day",
+            "week",
+            "month",
+            "year"
+          ]
+        },
+        "frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

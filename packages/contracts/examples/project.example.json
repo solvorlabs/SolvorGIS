@@ -1,6 +1,6 @@
 {
   "id": "project_01JCZ8R5Q6WJ3W1Y5ZB0M4V7XA",
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "name": "Delft example",
   "createdAt": "2026-11-19T12:00:00Z",
   "dataSet": {
@@ -131,5 +131,107 @@
       "zoom": 17
     }
   ],
-  "firstUseTask": "inspect-building"
+  "firstUseTask": "inspect-building",
+  "comparison": {
+    "enabled": false,
+    "linked": true,
+    "orientation": "auto",
+    "active": "left",
+    "right": {
+      "basemap": "satellite",
+      "layers": [],
+      "view": {
+        "id": "main",
+        "center": [
+          4.3571,
+          52.0116
+        ],
+        "zoom": 14.5,
+        "bearing": 0,
+        "pitch": 0
+      }
+    }
+  },
+  "layouts": [
+    {
+      "id": "layout1",
+      "name": "A4 map",
+      "page": {
+        "preset": "A4",
+        "orientation": "landscape",
+        "widthMm": 297,
+        "heightMm": 210
+      },
+      "map": {
+        "center": [
+          4.3571,
+          52.0116
+        ],
+        "scale": 10000,
+        "bearing": 0,
+        "margins": [
+          22,
+          10,
+          16,
+          10
+        ]
+      },
+      "elements": [
+        {
+          "id": "t",
+          "type": "title",
+          "anchor": "topLeft",
+          "xMm": 10,
+          "yMm": 6,
+          "wMm": 200,
+          "hMm": 12,
+          "text": "Delft",
+          "sizePt": 18
+        },
+        {
+          "id": "a",
+          "type": "attribution",
+          "anchor": "bottomLeft",
+          "xMm": 10,
+          "yMm": 4,
+          "wMm": 277,
+          "hMm": 8,
+          "sizePt": 7
+        }
+      ]
+    }
+  ],
+  "charts": [
+    {
+      "id": "c1",
+      "title": "Buildings by type",
+      "layerId": "l-pois",
+      "type": "bar",
+      "field": "class",
+      "valueOp": "count",
+      "limit": 10
+    }
+  ],
+  "dashboards": [
+    {
+      "id": "d1",
+      "name": "Overview",
+      "widgets": [
+        {
+          "id": "w1",
+          "kind": "map",
+          "order": 0,
+          "narrowOrder": 1
+        },
+        {
+          "id": "w2",
+          "kind": "chart",
+          "chartId": "c1",
+          "order": 1,
+          "narrowOrder": 0,
+          "span": 1
+        }
+      ]
+    }
+  ]
 }

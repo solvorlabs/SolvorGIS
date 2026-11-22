@@ -6,6 +6,7 @@ import { datasetOf } from "../style";
 import { errorText } from "../data";
 import { addUserLayer, isReadOnlyDataset } from "../userdata";
 import { RasterStyleFor } from "./Imagery";
+import { SymbologyEditor } from "./Symbology";
 import { PRODUCT_LABEL } from "../time";
 
 const BASEMAPS: Array<{ id: ProjectDocument["basemap"]; title: string; swatch: string }> = [
@@ -198,6 +199,7 @@ function LayerInspector({ ws, node, groups, parentId }: { ws: Workspace; node: L
         </>
       )}
       {node.kind === "layer" && userRec?.kind === "raster" && !readOnly && <RasterStyleFor ws={ws} layerId={node.id} />}
+      {node.kind === "layer" && !readOnly && (userRec?.kind === "vector" || (d?.kind === "vector" && d.features)) && <SymbologyEditor ws={ws} layerId={node.id} />}
       {node.kind === "layer" && userRec?.time && (
         <p className="muted" data-testid="layer-time-label">
           {PRODUCT_LABEL[userRec.time.product]}

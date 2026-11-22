@@ -42,5 +42,9 @@ export default defineConfig({
     // Phase 6 (tests/phase6/exit_gate.py)
     { name: "web-phase6", testMatch: /phase6-web\.spec\.ts$/ },
     { name: "desktop-phase6", testMatch: /phase6-desktop\.spec\.ts$/ },
+    // Phase 7 (tests/phase7/exit_gate.py)
+    { name: "web-phase7", testMatch: /phase7-web\.spec\.ts$/ },
+    { name: "desktop-phase7", testMatch: /phase7-desktop\.spec\.ts$/ },
+    { name: "readers-phase7", testMatch: /phase7-readers\.spec\.ts$/ },
   ],
 });

@@ -6,6 +6,7 @@
 
 pub mod analysis;
 pub mod blobs;
+pub mod cartography;
 pub mod crs;
 pub mod derive;
 pub mod edit;

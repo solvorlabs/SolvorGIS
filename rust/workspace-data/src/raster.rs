@@ -152,21 +152,19 @@ pub fn render_tile(cog: &Path, info: &RasterInfo, z: u8, x: u32, y: u32) -> Resu
     render_tile_styled(cog, info, z, x, y, &RenderStyle::default())
 }
 
-/// Render tile z/x/y with a display style; None when the tile has no data.
-pub fn render_tile_styled(
+/// Render an EPSG:3857 window (top-left corner, metres per pixel, size) of a raster with its
+/// display style to straight RGBA; None when nothing in the window has data. Tiles and print
+/// share this, so a printed raster looks like the map.
+pub fn render_window_rgba(
     cog: &Path,
     info: &RasterInfo,
-    z: u8,
-    x: u32,
-    y: u32,
+    top_left: [f64; 2],
+    res: f64,
+    w: usize,
+    h: usize,
     style: &RenderStyle,
 ) -> Result<Option<Vec<u8>>> {
-    if z > 24 || x >= (1 << z) || y >= (1 << z) {
-        bail!("tile out of range");
-    }
-    let res = 2.0 * ORIGIN / (256.0 * (1u64 << z) as f64);
-    let minx = -ORIGIN + x as f64 * 256.0 * res;
-    let maxy = ORIGIN - y as f64 * 256.0 * res;
+    let [minx, maxy] = top_left;
     let chosen: Vec<usize> = if style.bands.len() == 1 || style.bands.len() == 3 {
         if let Some(b) = style.bands.iter().find(|b| **b > info.bands) {
             bail!("band {b} does not exist ({} bands)", info.bands);
@@ -179,7 +177,7 @@ pub fn render_tile_styled(
     };
     let use_rgb = chosen.len() == 3;
     let mem = DriverManager::get_driver_by_name("MEM")?;
-    let mut dst = mem.create_with_band_type::<f32, _>("", 256, 256, chosen.len())?;
+    let mut dst = mem.create_with_band_type::<f32, _>("", w, h, chosen.len())?;
     dst.set_geo_transform(&[minx, res, 0.0, maxy, 0.0, -res])?;
     dst.set_spatial_ref(&SpatialRef::from_epsg(3857)?)?;
     for b in 1..=dst.raster_count() {
@@ -195,10 +193,10 @@ pub fn render_tile_styled(
         }
         warp_into(&open[&key], &dst, &chosen)
     })?;
-    let n = 256 * 256;
+    let n = w * h;
     let mut planes: Vec<Vec<f32>> = Vec::new();
     for b in 1..=(if use_rgb { 3 } else { 1 }) {
-        planes.push(dst.rasterband(b)?.read_as::<f32>((0, 0), (256, 256), (256, 256), None)?.data().to_vec());
+        planes.push(dst.rasterband(b)?.read_as::<f32>((0, 0), (w, h), (w, h), None)?.data().to_vec());
     }
     let stats: Vec<[f64; 2]> = chosen
         .iter()
@@ -248,9 +246,29 @@ pub fn render_tile_styled(
         rgba[i * 4 + 2] = b;
         rgba[i * 4 + 3] = 255;
     }
-    if !any {
-        return Ok(None);
+    Ok(any.then_some(rgba))
+}
+
+/// Render tile z/x/y with a display style; None when the tile has no data.
+pub fn render_tile_styled(
+    cog: &Path,
+    info: &RasterInfo,
+    z: u8,
+    x: u32,
+    y: u32,
+    style: &RenderStyle,
+) -> Result<Option<Vec<u8>>> {
+    if z > 24 || x >= (1 << z) || y >= (1 << z) {
+        bail!("tile out of range");
     }
+    let res = 2.0 * ORIGIN / (256.0 * (1u64 << z) as f64);
+    let minx = -ORIGIN + x as f64 * 256.0 * res;
+    let maxy = ORIGIN - y as f64 * 256.0 * res;
+    let Some(rgba) = render_window_rgba(cog, info, [minx, maxy], res, 256, 256, style)? else {
+        return Ok(None);
+    };
+    let mem = DriverManager::get_driver_by_name("MEM")?;
+    let n = 256 * 256;
     let out = mem.create_with_band_type::<u8, _>("", 256, 256, 4)?;
     for c in 0..4 {
         let plane: Vec<u8> = (0..n).map(|i| rgba[i * 4 + c]).collect();

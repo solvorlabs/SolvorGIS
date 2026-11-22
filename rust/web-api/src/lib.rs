@@ -11,12 +11,14 @@
 //!   /api/v1/tools, /projects/{id}/jobs, /jobs/{id}, /chains/{id}, recipes (Phase 3, see `jobs`)
 //!   /projects/{id}/location/{info,search,reverse}, /location/coordinates,
 //!   /projects/{id}/routing/{route,optimize}            (Phase 6, see `location`)
+//!   /projects/{id}/cartography/*, /layouts/{lid}/*      (Phase 7, see `cartography`)
 //!   GET  /data/{path}                      (public data set files, HTTP Range)
 //!   GET  /*                                (web app, SPA fallback)
 //! Every mutating /api request must carry `X-Solvor-Request: 1` (CSRF guard; no CORS is
 //! enabled, so cross-site pages cannot send it).
 
 pub mod auth;
+pub mod cartography;
 pub mod config;
 pub mod data;
 pub mod engine_routes;
@@ -178,6 +180,11 @@ pub fn router(state: Shared) -> Router {
         .route("/location/coordinates", post(location::coordinates))
         .route("/projects/{pid}/routing/route", post(location::route))
         .route("/projects/{pid}/routing/optimize", post(location::optimize))
+        // Phase 7: cartography, charts and print
+        .route("/projects/{pid}/cartography/summary", post(cartography::summary))
+        .route("/projects/{pid}/cartography/aggregate", post(cartography::aggregate))
+        .route("/projects/{pid}/layouts/{lid}/preview", post(cartography::preview))
+        .route("/projects/{pid}/layouts/{lid}/export", post(cartography::export))
         .layer(RequestBodyLimitLayer::new(2 * 1024 * 1024))
         .fallback(|| async { error::ApiError::new(StatusCode::NOT_FOUND, "not_found", "no such API route") });
 

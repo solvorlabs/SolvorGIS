@@ -7,6 +7,7 @@
 //! * Proof mode (`--proof <scenario.json> --out <report.json> [--exit]`) runs the scripted
 //!   rendering scenario in the webview and writes a report with Rust-side counters.
 
+mod cartography;
 mod eo;
 mod jobs;
 mod location;
@@ -261,6 +262,11 @@ pub fn run() {
             location::location_coordinates,
             location::routing_route,
             location::routing_optimize,
+            cartography::carto_summary,
+            cartography::carto_aggregate,
+            cartography::layout_preview,
+            cartography::layout_export,
+            cartography::save_export_file,
         ])
         .setup(move |app| {
             // Per-user workspace (projects, blobs, packs, cache, scratch) and the public data set.

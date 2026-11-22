@@ -4772,6 +4772,7 @@ name = "solvor-workspace-data"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "base64 0.22.1",
  "chrono",
  "flate2",
  "gdal",
@@ -4789,6 +4790,7 @@ dependencies = [
  "sha2 0.10.9",
  "solvor-contracts",
  "solvor-gis-engine",
+ "solvor-print-export",
  "sqlx",
  "thiserror 2.0.21",
  "tokio",

@@ -30,6 +30,7 @@ pub fn migrate_document(mut doc: Value) -> Result<(Value, Vec<i64>), MigrateErro
         doc = match v {
             1 => v1_to_v2(doc),
             2 => v2_to_v3(doc),
+            3 => v3_to_v4(doc),
             other => return Err(MigrateError::Invalid(format!("no migration from version {other}"))),
         };
         applied.push(v);
@@ -39,6 +40,13 @@ pub fn migrate_document(mut doc: Value) -> Result<(Value, Vec<i64>), MigrateErro
         return Err(MigrateError::Invalid(errors.join("; ")));
     }
     Ok((doc, applied))
+}
+
+/// v4 (Phase 7) added layer renderers and labels, the split view, print layouts, charts and
+/// dashboards; all optional, so every v3 document is a valid v4 document once bumped.
+fn v3_to_v4(mut doc: Value) -> Value {
+    doc["schemaVersion"] = json!(4);
+    doc
 }
 
 /// v3 added user-dataset and live-service layer sources and saved layer filters; every v2
@@ -138,8 +146,8 @@ mod tests {
     #[test]
     fn v1_example_rolls_forward_to_the_current_version() {
         let (doc, applied) = migrate_document(example("project-v1.minimal.json")).unwrap();
-        assert_eq!(applied, vec![1, 2]);
-        assert_eq!(doc["schemaVersion"], 3);
+        assert_eq!(applied, vec![1, 2, 3]);
+        assert_eq!(doc["schemaVersion"], 4);
         assert_eq!(doc["layerTree"][0]["kind"], "group");
         assert_eq!(doc["layerTree"][0]["name"], "Basemap");
         assert_eq!(doc["layerTree"][0]["children"][0]["id"], "osm-roads");
@@ -147,12 +155,22 @@ mod tests {
     }
 
     #[test]
-    fn v2_example_rolls_forward_to_v3_unchanged() {
+    fn v2_example_rolls_forward_to_v4_unchanged() {
         let v2 = example("project-v2.example.json");
         let (doc, applied) = migrate_document(v2.clone()).unwrap();
-        assert_eq!(applied, vec![2]);
-        assert_eq!(doc["schemaVersion"], 3);
+        assert_eq!(applied, vec![2, 3]);
+        assert_eq!(doc["schemaVersion"], 4);
         assert_eq!(doc["layerTree"], v2["layerTree"]);
+    }
+
+    #[test]
+    fn v3_example_rolls_forward_to_v4_unchanged() {
+        let v3 = example("project-v3.example.json");
+        let (doc, applied) = migrate_document(v3.clone()).unwrap();
+        assert_eq!(applied, vec![3]);
+        assert_eq!(doc["schemaVersion"], 4);
+        assert_eq!(doc["layerTree"], v3["layerTree"]);
+        assert!(doc.get("layouts").is_none());
     }
 
     #[test]

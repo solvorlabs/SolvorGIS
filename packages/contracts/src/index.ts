@@ -7,6 +7,7 @@ import featureQuery from "../schemas/feature-query.schema.json" with { type: "js
 import fixtureManifest from "../schemas/fixture-manifest.schema.json" with { type: "json" };
 import projectV1 from "../schemas/project-v1.schema.json" with { type: "json" };
 import projectV2 from "../schemas/project-v2.schema.json" with { type: "json" };
+import projectV3 from "../schemas/project-v3.schema.json" with { type: "json" };
 import project from "../schemas/project.schema.json" with { type: "json" };
 import publication from "../schemas/publication.schema.json" with { type: "json" };
 
@@ -22,6 +23,8 @@ export type {
 } from "../generated/project";
 export type { ProjectDocumentV1 } from "../generated/project-v1";
 export type { ProjectDocumentV2 } from "../generated/project-v2";
+export type { ProjectDocumentV3 } from "../generated/project-v3";
+export type { Renderer, LabelStyle, StyleRule, Condition, Category, Comparison, PrintLayout, LayoutElement, ChartSpec, Dashboard, DashboardWidget } from "../generated/project";
 export type { LayerSource, ServiceSource, TimeSlider } from "../generated/project";
 export type { DatasetRevision } from "../generated/dataset-revision";
 export type { SolvorError } from "../generated/error";
@@ -39,6 +42,7 @@ export const schemas = {
   fixtureManifest,
   projectV1,
   projectV2,
+  projectV3,
   project,
   catalog,
   featureQuery,

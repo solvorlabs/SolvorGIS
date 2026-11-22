@@ -99,7 +99,7 @@ pub(crate) fn store(state: &Shared, user: &AuthUser, pid: &str) -> PgStore {
     PgStore::new(state.db.clone(), tokio::runtime::Handle::current(), &user.id, Some(pid))
 }
 
-fn files_root(state: &Shared) -> anyhow::Result<PathBuf> {
+pub(crate) fn files_root(state: &Shared) -> anyhow::Result<PathBuf> {
     let r = state.config.files_root()?;
     std::fs::create_dir_all(&r)?;
     Ok(r)

@@ -40,6 +40,10 @@ export function useCommands(ws: Workspace, query: string): Command[] {
     for (const n of NAV) out.push({ id: `panel-${n.id}`, category: "Actions", label: `Open ${n.label}`, hint: `Alt+${n.key}`, run: () => ws.setState({ panel: n.id === "layers" ? null : n.id, layersOpen: n.id === "layers" ? true : ws.getState().layersOpen }) });
     out.push({ id: "panel-bookmarks", category: "Actions", label: "Open Bookmarks", run: () => ws.setState({ panel: "bookmarks" }) });
     out.push({ id: "panel-population", category: "Actions", label: "Open Population", run: () => ws.setState({ panel: "population" }) });
+    out.push({ id: "panel-compare", category: "Actions", label: "Open Compare (split view)", run: () => ws.setState({ panel: "compare" }) });
+    out.push({ id: "panel-dashboard", category: "Actions", label: "Open Dashboard (charts)", run: () => ws.setState({ panel: "dashboard" }) });
+    out.push({ id: "panel-print", category: "Actions", label: "Open Print layout", run: () => ws.setState({ panel: "print" }) });
+    out.push({ id: "panel-help", category: "Actions", label: "Open Help", run: () => ws.setState({ panel: "help" }) });
     out.push({ id: "north", category: "Actions", label: "Reset map to north", run: () => mapApi?.resetNorth() });
     for (const m of Object.keys(MODE_LABEL) as Mode[]) out.push({ id: `mode-${m}`, category: "Tools", label: MODE_LABEL[m], run: () => ws.getState().setMode(m) });
     for (const b of ["street", "satellite", "terrain"] as const) out.push({ id: `bm-${b}`, category: "Basemaps", label: `${b[0]?.toUpperCase()}${b.slice(1)} basemap`, run: () => ws.getState().update((d) => ({ ...d, basemap: b })) });
@@ -276,6 +280,24 @@ export function MapTools({ ws }: { ws: Workspace }) {
       <button type="button" className="tool" aria-label="Bookmarks" title="Bookmarks" onClick={() => ws.getState().togglePanel("bookmarks")}>
         <span aria-hidden="true">★</span>
       </button>
+      {/* Phase 7 panels open in the workspace's side panel; the read-only public viewer has none. */}
+      {!readOnly && (
+        <>
+          <span className="tool-sep" aria-hidden="true" />
+          <button type="button" className="tool" aria-label="Compare" title="Compare (split view)" data-testid="open-compare" onClick={() => ws.getState().togglePanel("compare")}>
+            <span aria-hidden="true">◫</span>
+          </button>
+          <button type="button" className="tool" aria-label="Dashboard" title="Dashboard (charts)" data-testid="open-dashboard" onClick={() => ws.getState().togglePanel("dashboard")}>
+            <span aria-hidden="true">▥</span>
+          </button>
+          <button type="button" className="tool" aria-label="Print layout" title="Print layout and export" data-testid="open-print" onClick={() => ws.getState().togglePanel("print")}>
+            <span aria-hidden="true">⎙</span>
+          </button>
+          <button type="button" className="tool" aria-label="Help" title="Help" data-testid="open-help" onClick={() => ws.getState().togglePanel("help")}>
+            <span aria-hidden="true">?</span>
+          </button>
+        </>
+      )}
     </div>
   );
 }

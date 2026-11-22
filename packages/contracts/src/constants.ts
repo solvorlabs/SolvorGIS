@@ -3,6 +3,6 @@
  *  allowed under the desktop's Content Security Policy. */
 
 /** Current project document schema version. Older documents are migrated by the store. */
-export const PROJECT_SCHEMA_VERSION = 3;
+export const PROJECT_SCHEMA_VERSION = 4;
 /** Highest public map viewer contract this build can render. */
 export const VIEWER_VERSION = 1;

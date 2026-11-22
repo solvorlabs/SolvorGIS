@@ -1,0 +1,135 @@
+{
+  "id": "project_01JCZ8R5Q6WJ3W1Y5ZB0M4V7XA",
+  "schemaVersion": 3,
+  "name": "Delft example",
+  "createdAt": "2026-11-19T12:00:00Z",
+  "dataSet": {
+    "id": "solvor-delft",
+    "version": "2026.11.19-abcdef12"
+  },
+  "basemap": "street",
+  "coordinatePreferences": {
+    "display": "decimal_degrees",
+    "distanceUnits": "metric"
+  },
+  "views": [
+    {
+      "id": "main",
+      "center": [
+        4.3571,
+        52.0116
+      ],
+      "zoom": 14.5,
+      "bearing": 0,
+      "pitch": 0
+    }
+  ],
+  "layerTree": [
+    {
+      "kind": "group",
+      "id": "g-poi",
+      "name": "Points of interest",
+      "visible": true,
+      "expanded": true,
+      "children": [
+        {
+          "kind": "layer",
+          "id": "l-pois",
+          "name": "Shops and amenities",
+          "source": {
+            "datasetLogicalId": "osm.pois"
+          },
+          "visible": true,
+          "opacity": 1
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "id": "g-base",
+      "name": "Base data",
+      "visible": true,
+      "children": [
+        {
+          "kind": "layer",
+          "id": "l-buildings",
+          "name": "Buildings",
+          "source": {
+            "datasetLogicalId": "osm.buildings",
+            "revisionId": "osm-zh-261118"
+          },
+          "visible": true,
+          "opacity": 0.8,
+          "style": {
+            "color": "#c8b8a4",
+            "outlineColor": "#8a7a66",
+            "labels": false
+          }
+        },
+        {
+          "kind": "group",
+          "id": "g-nested",
+          "name": "Transport",
+          "visible": false,
+          "children": [
+            {
+              "kind": "layer",
+              "id": "l-roads",
+              "name": "Roads",
+              "source": {
+                "datasetLogicalId": "osm.roads"
+              },
+              "visible": true,
+              "opacity": 1,
+              "style": {
+                "width": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "layer",
+      "id": "lyr-user-1",
+      "name": "Survey points",
+      "source": {
+        "userDatasetId": "01kc0000000000000000000000"
+      },
+      "visible": true,
+      "opacity": 1,
+      "filter": "status = 'checked'"
+    },
+    {
+      "kind": "layer",
+      "id": "lyr-wms-1",
+      "name": "Relief (WMS)",
+      "source": {
+        "service": {
+          "kind": "wms",
+          "url": "https://example.org/wms",
+          "layer": "dem",
+          "tiles": [
+            "https://example.org/wms?SERVICE=WMS&REQUEST=GetMap&LAYERS=dem&CRS=EPSG:3857&WIDTH=256&HEIGHT=256&FORMAT=image/png&BBOX={bbox-epsg-3857}"
+          ],
+          "tileSize": 256,
+          "attribution": "Example"
+        }
+      },
+      "visible": true,
+      "opacity": 0.7
+    }
+  ],
+  "bookmarks": [
+    {
+      "id": "bm-1",
+      "name": "Markt",
+      "center": [
+        4.3594,
+        52.0118
+      ],
+      "zoom": 17
+    }
+  ],
+  "firstUseTask": "inspect-building"
+}

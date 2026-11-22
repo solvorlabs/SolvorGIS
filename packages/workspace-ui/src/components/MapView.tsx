@@ -8,6 +8,7 @@ import { attachEditing, commitSketch, snappedPoint } from "../editing";
 import { compileStyle, datasetOf, routeFeatures } from "../style";
 import { loadEditTarget, runEdit } from "../userdata";
 import { FeaturePopup } from "./FeaturePopup";
+import { panes } from "./Compare";
 
 type DrawGeom = { type: "Point" | "LineString" | "Polygon"; coordinates: unknown };
 
@@ -33,13 +34,14 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
   const datasets = useWs(ws, (s) => s.datasets);
   const view3d = useWs(ws, (s) => s.view3d);
   const overlay = useWs(ws, (s) => s.overlay);
+  const crossFilter = useWs(ws, (s) => s.crossFilter);
   const units = doc.coordinatePreferences?.distanceUnits ?? "metric";
 
   // --- create the map once -------------------------------------------------
   useEffect(() => {
     ensureMapLibre();
     const s = ws.getState();
-    const compiled = compileStyle(s.catalog, s.doc, s.transport, { projectId: s.projectId, datasets: s.datasets, view3d: view3dCtx(s) });
+    const compiled = compileStyle(s.catalog, s.doc, s.transport, { projectId: s.projectId, datasets: s.datasets, view3d: view3dCtx(s), crossFilter: s.crossFilter });
     const v = s.doc.views[0];
     const map = new MlMap({
       container: container.current as HTMLDivElement,
@@ -56,6 +58,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
     });
     ws.setState({ styleLayers: compiled.layers, missingDatasets: compiled.missingDatasets, timeGaps: compiled.timeGaps });
     mapRef.current = map;
+    panes.left = map;
     map.addControl(new NavigationControl({ showCompass: true, visualizePitch: false }), "top-right");
     map.addControl(new ScaleControl({ unit: units, maxWidth: 140 }), "bottom-left");
     map.addControl(new AttributionControl({ compact: true }), "bottom-right");
@@ -368,6 +371,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       detachEditing();
       unsubMode();
       ws.setState({ mapApi: null, mapReady: false });
+      if (panes.left === map) panes.left = null;
       map.remove();
       mapRef.current = null;
     };
@@ -384,10 +388,10 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       return;
     }
     const st = ws.getState();
-    const compiled = compileStyle(catalog, doc, st.transport, { projectId: st.projectId, datasets, view3d: view3dCtx(st) });
+    const compiled = compileStyle(catalog, doc, st.transport, { projectId: st.projectId, datasets, view3d: view3dCtx(st), crossFilter });
     map.setStyle(compiled.style, { diff: true });
     ws.setState({ styleLayers: compiled.layers, missingDatasets: compiled.missingDatasets, timeGaps: compiled.timeGaps });
-  }, [doc.layerTree, doc.basemap, catalog, ws, doc, datasets, view3d]);
+  }, [doc.layerTree, doc.basemap, catalog, ws, doc, datasets, view3d, crossFilter]);
 
   // --- 3D camera: tilt allowed only in 3D; leaving 3D returns to a flat, north-up view ---------
   useEffect(() => {

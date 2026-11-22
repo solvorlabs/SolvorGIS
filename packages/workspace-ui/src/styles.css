@@ -78,7 +78,8 @@ input[type="search"], input[type="text"], input[type="number"], input:not([type]
 .topbar { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: var(--surface); border-bottom: 1px solid var(--line); flex-wrap: wrap; position: relative; z-index: 5; }
 .project-name { border: 1px solid transparent; background: transparent; font-weight: 600; font-size: 15px; min-width: 120px; max-width: 260px; }
 .project-name:hover, .project-name:focus { border-color: var(--line); }
-.save-state { font-size: 12px; color: var(--muted); white-space: nowrap; }
+/* A fixed width: the label changes on every edit and must not reflow the top bar (and resize the map). */
+.save-state { font-size: 12px; color: var(--muted); white-space: nowrap; display: inline-block; min-width: 13.5em; }
 .save-state.error, .save-state.conflict { color: var(--danger); }
 .primary-nav { display: flex; gap: 4px; margin-left: auto; }
 .nav-btn { min-height: 34px; padding: 6px 12px; border: 1px solid transparent; background: transparent; border-radius: 6px; cursor: pointer; white-space: nowrap; }
@@ -324,3 +325,56 @@ ol.lineage li { margin-bottom: 8px; }
 .reach { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
 .small { font-size: 0.85em; }
 .job-note { border-top: 1px solid var(--line); margin-top: 6px; }
+
+/* ---------------- Phase 7: split view, symbology, dashboard, print ---------------- */
+.map-split { position: absolute; inset: 0; display: flex; }
+.map-split .pane { position: relative; flex: 1; min-width: 0; min-height: 0; }
+.map-split.split.orient-stacked { flex-direction: column; }
+.map-split.split .pane { outline: 2px solid transparent; outline-offset: -2px; }
+.map-split.split .pane.active { outline-color: var(--accent); z-index: 1; }
+.map-split.split .pane.right { border-left: 2px solid var(--line); }
+.map-split.split.orient-stacked .pane.right { border-left: 0; border-top: 2px solid var(--line); }
+.pane-badge { position: absolute; left: 50%; transform: translateX(-50%); top: 8px; z-index: 2; font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); pointer-events: none; }
+.pane.active .pane-badge { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.pane-link { position: absolute; left: 8px; top: 8px; z-index: 2; font-size: 11px; padding: 2px 6px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+@media (max-width: 767px) {
+  .map-split.split.orient-auto { flex-direction: column; }
+  .map-split.split.orient-auto .pane.right { border-left: 0; border-top: 2px solid var(--line); }
+}
+.plain-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.compare-right, .symbology fieldset, .print-panel fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.compare-right legend, .symbology legend, .print-panel legend { font-size: 12px; color: var(--muted); padding: 0 4px; }
+.symbology { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 4px; }
+.symbology .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.symbology .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.class-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 3px; }
+.class-list li { display: grid; grid-template-columns: 28px 1fr auto; gap: 6px; align-items: center; font-size: 12px; }
+.class-list input[type="color"] { width: 26px; height: 20px; padding: 0; border: 1px solid var(--line); }
+.rule-card { border: 1px solid var(--line); border-radius: 6px; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+.cond-row { display: grid; grid-template-columns: 1.2fr 0.8fr 1fr auto; gap: 4px; align-items: center; }
+.disclosure { font-size: 11px; color: var(--muted); background: var(--accent-soft); border-radius: 6px; padding: 4px 6px; margin: 0; }
+.legend-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.legend-list li { display: flex; align-items: center; gap: 6px; }
+.legend-swatch { width: 16px; height: 12px; border: 1px solid rgba(0,0,0,0.25); display: inline-block; flex: none; }
+.legend-swatch.line { height: 3px; border: 0; }
+.legend-swatch.point { width: 10px; height: 10px; border-radius: 50%; }
+.legend-swatch.ramp { width: 60px; }
+.filter-chip { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 8px; background: var(--accent); color: var(--accent-fg); border-radius: 16px; padding: 4px 6px 4px 12px; font-size: 12px; box-shadow: var(--shadow); max-width: calc(100% - 120px); }
+.filter-chip button { background: var(--surface); color: var(--fg); border: 0; border-radius: 12px; padding: 2px 8px; cursor: pointer; }
+.dashboard { display: flex; flex-direction: column; gap: 10px; }
+.widget { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; display: flex; flex-direction: column; gap: 6px; background: var(--surface); }
+.widget-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.widget-head h3 { margin: 0; font-size: 13px; }
+.chart-svg { width: 100%; height: auto; display: block; }
+.chart-svg .bar { cursor: pointer; }
+.chart-svg .bar:focus { outline: 2px solid var(--accent); }
+.chart-svg text { fill: var(--muted); font-size: 10px; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.data-table th, .data-table td { border-bottom: 1px solid var(--line); padding: 2px 4px; text-align: left; }
+.data-table td.num, .data-table th.num { text-align: right; }
+.print-preview { border: 1px solid var(--line); background: #fff; width: 100%; height: auto; display: block; }
+.el-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 4px; }
+.el-card { border: 1px solid var(--line); border-radius: 6px; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+.export-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.widget-actions { display: flex; align-items: center; gap: 8px; }
+.viewer-legend { position: absolute; right: 10px; bottom: 34px; z-index: 3; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; max-height: 45%; overflow: auto; font-size: 12px; box-shadow: var(--shadow); max-width: min(260px, 70vw); display: flex; flex-direction: column; gap: 6px; }

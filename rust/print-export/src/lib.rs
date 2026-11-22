@@ -4,13 +4,14 @@
 //! pinned FreeType face) and to PNG/JPEG in bounded horizontal bands so memory does
 //! not grow with output size. Phase 0 proof; Phase 7 extends the scene model.
 
+pub mod map;
 pub mod memory;
 
 use std::{io::Write, path::Path};
 
 use anyhow::{Context as _, Result, bail};
 use cairo::{Context, Format, ImageSurface};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 pub const MM_PER_INCH: f64 = 25.4;
 pub const PT_PER_MM: f64 = 72.0 / MM_PER_INCH;
@@ -38,7 +39,7 @@ pub struct Page {
     pub background: [f64; 3],
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
 pub struct Rect {
     pub x_mm: f64,
     pub y_mm: f64,
@@ -267,7 +268,7 @@ pub fn render_pdf(scene: &Scene, res: &Resources, out: &Path) -> Result<()> {
 pub fn render_svg(scene: &Scene, res: &Resources, out: &Path) -> Result<()> {
     let mut surf =
         cairo::SvgSurface::new(scene.page.width_mm * PT_PER_MM, scene.page.height_mm * PT_PER_MM, Some(out))?;
-    surf.set_document_unit(cairo::SvgUnit::Mm);
+    surf.set_document_unit(cairo::SvgUnit::Pt);
     let cr = Context::new(&surf)?;
     cr.scale(PT_PER_MM, PT_PER_MM);
     draw(&cr, scene, res)?;

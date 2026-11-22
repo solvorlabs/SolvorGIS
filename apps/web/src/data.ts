@@ -148,6 +148,37 @@ export function hostedData(): UserDataApi {
       route: (pid, req) => call("POST", `${P(pid)}/routing/route`, req),
       optimize: (pid, req) => call("POST", `${P(pid)}/routing/optimize`, req),
     },
+    cartography: {
+      summary: (pid, source, field, opts) => call("POST", `${P(pid)}/cartography/summary`, { source, field, filter: opts?.filter ?? [], normalizeBy: opts?.normalizeBy }),
+      aggregate: (pid, source, req) => call("POST", `${P(pid)}/cartography/aggregate`, { source, ...req }),
+      preview: (pid, lid, dpi, document) => call("POST", `${P(pid)}/layouts/${encodeURIComponent(lid)}/preview`, { dpi, document }),
+      async exportLayout(pid, lid, req, document) {
+        const res = await fetch(`/api/v1${P(pid)}/layouts/${encodeURIComponent(lid)}/export`, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", "X-Solvor-Request": "1" },
+          body: JSON.stringify({ ...req, document }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new HostError(data.code ?? "internal", data.message ?? res.statusText, data.action);
+        }
+        const disp = res.headers.get("Content-Disposition") ?? "";
+        const fileName = /filename="([^"]+)"/.exec(disp)?.[1] ?? `map.${req.format}`;
+        let meta: { digest?: string; width?: number; height?: number };
+        try {
+          meta = JSON.parse(res.headers.get("X-Solvor-Export") ?? "{}");
+        } catch {
+          meta = {};
+        }
+        download(await res.blob(), fileName);
+        return { message: `Downloaded ${fileName}`, fileName, ...meta };
+      },
+      async saveFile(name, mime, text) {
+        download(new Blob([text], { type: mime }), name);
+        return { message: `Downloaded ${name}` };
+      },
+    },
     buildPackage: (pid, req) => call("POST", `${P(pid)}/packages`, req),
     listPackages: (pid) => call("GET", `${P(pid)}/packages`),
   };

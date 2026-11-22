@@ -31,8 +31,10 @@ ipnet = "2"
 rstar = "0.12"
 geographiclib-rs = "0.2"
 memmap2 = "0.9"
+base64 = "0.22"
 unicode-normalization = "0.1"
 solvor-gis-engine = { path = "../gis-engine" }
+solvor-print-export = { path = "../print-export" }
 solvor-contracts = { path = "../contracts" }
 sqlx = { version = "0.8", optional = true, default-features = false, features = ["runtime-tokio", "postgres", "json", "chrono"] }
 tokio = { workspace = true, optional = true }

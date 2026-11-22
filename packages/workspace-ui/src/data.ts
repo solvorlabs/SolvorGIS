@@ -4,7 +4,7 @@
  * Phase 2 user data: types mirrored from `solvor-workspace-data` (serde camelCase) and the
  * transport sub-interface both hosts implement (desktop: Tauri commands; hosted: web API).
  */
-import type { ServiceSource } from "@solvor/contracts";
+import type { Condition, ServiceSource } from "@solvor/contracts";
 
 export type FieldType = "integer" | "real" | "text" | "boolean" | "date" | "datetime";
 
@@ -434,6 +434,125 @@ export interface UserDataApi {
   eo?: EoApi;
   /** Phase 6: place search, coordinates and routing. */
   location?: LocationApi;
+  /** Phase 7: field summaries, chart aggregates, and print-layout preview and export. */
+  cartography?: CartographyApi;
+}
+
+// ------------------------------------------------------------------ Phase 7: cartography, charts, print
+
+
+/** The layer a summary or chart reads. */
+export type CartoSource = { kind: "public"; logicalId: string } | { kind: "dataset"; id: string };
+
+export interface FieldSummary {
+  field: string;
+  kind: "numeric" | "text" | "empty" | string;
+  rows: number;
+  count: number;
+  nulls: number;
+  min?: number;
+  max?: number;
+  mean?: number;
+  distinct: number;
+  /** Most common values (string form) with counts, largest first. */
+  categories: Array<[string, number]>;
+  /** Sorted numeric values used for classification (all of them, or a sample). */
+  sample: number[];
+  /** True when `sample` is a sample of the values rather than all of them. */
+  sampled: boolean;
+  /** True when the scan stopped at the row limit. */
+  truncated: boolean;
+}
+
+export interface AggregateRequest {
+  type: "bar" | "line" | "histogram";
+  field: string;
+  valueOp?: "count" | "sum" | "mean" | "min" | "max";
+  valueField?: string;
+  bins?: number;
+  limit?: number;
+  filter?: Condition[];
+  fids?: number[];
+  bbox?: [number, number, number, number];
+}
+
+export interface AggregateRow {
+  key: string;
+  label: string;
+  count: number;
+  value?: number;
+  /** The filter that selects this bar's features (what a click applies to the map). */
+  conditions: Condition[];
+}
+
+export interface Aggregate {
+  rows: AggregateRow[];
+  total: number;
+  nulls: number;
+  other: number;
+  valueOp: string;
+  valueField?: string;
+  truncated: boolean;
+}
+
+export interface RenderReport {
+  labelsPlaced: number;
+  labelsSkipped: number;
+  legendTruncated: boolean;
+  shapes: number;
+  images: number;
+  scaleBar: string | null;
+}
+
+export interface SceneInfo {
+  layout: string;
+  scale: number;
+  zoom: number;
+  boundsWgs84: [number, number, number, number];
+  attribution: string[];
+  layers: string[];
+  skipped: string[];
+  warnings: string[];
+  features: number;
+  projectRevision: number;
+  dataSet: string;
+}
+
+export interface LayoutPreview {
+  dataUrl: string;
+  digest: string;
+  report: RenderReport;
+  info: SceneInfo;
+  pageMm: [number, number];
+  dpi: number;
+}
+
+export type MapExportFormat = "pdf" | "svg" | "png" | "jpeg" | "geotiff";
+
+export interface LayoutExportRequest {
+  format: MapExportFormat;
+  dpi?: number;
+  quality?: number;
+  transparent?: boolean;
+}
+
+export interface LayoutExportResult {
+  message: string;
+  path?: string;
+  fileName: string;
+  digest?: string;
+  width?: number;
+  height?: number;
+}
+
+export interface CartographyApi {
+  summary(projectId: string, source: CartoSource, field: string, opts?: { filter?: Condition[]; normalizeBy?: string }): Promise<FieldSummary>;
+  aggregate(projectId: string, source: CartoSource, req: AggregateRequest): Promise<Aggregate>;
+  /** `document`: render unsaved edits; omitted, the saved project is used. */
+  preview(projectId: string, layoutId: string, dpi: number, document?: unknown): Promise<LayoutPreview>;
+  exportLayout(projectId: string, layoutId: string, req: LayoutExportRequest, document?: unknown): Promise<LayoutExportResult>;
+  /** Hand a generated text file (style, legend) to the user: a download, or the export folder. */
+  saveFile(name: string, mime: string, text: string): Promise<{ message: string; path?: string }>;
 }
 
 // ------------------------------------------------------------------ Phase 6: search, routing, population

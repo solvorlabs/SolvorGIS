@@ -162,6 +162,13 @@ def validate_pdf(path: Path) -> dict:
             "mediabox_pt": box, "reader": "pypdf (independent of Cairo)"}
 
 
+def _svg_mm(v: str) -> float | None:
+    for unit, k in (("mm", 1.0), ("pt", 25.4 / 72), ("in", 25.4), ("cm", 10.0)):
+        if v.endswith(unit):
+            return float(v[: -len(unit)]) * k
+    return None
+
+
 def validate_svg(path: Path) -> dict:
     tree = ET.parse(path)
     root = tree.getroot()
@@ -170,7 +177,10 @@ def validate_svg(path: Path) -> dict:
     count = lambda tag: sum(1 for e in allel if e.tag == ns + tag)  # noqa: E731
     glyph_symbols = sum(1 for e in allel if e.tag == ns + "symbol" or (e.tag == ns + "g" and "glyph" in (e.get("id") or "")))
     checks = {
-        "size_in_mm": root.get("width", "").endswith("mm") and root.get("height", "").endswith("mm"),
+        # The physical size (any unit) must be the A3 page; checking only the "mm" suffix once let
+        # point values labelled as millimetres through (a page 2.83 times too large).
+        "size_in_mm": _svg_mm(root.get("width", "")) is not None and abs(_svg_mm(root.get("width", "")) - A3[0]) < 0.01
+        and _svg_mm(root.get("height", "")) is not None and abs(_svg_mm(root.get("height", "")) - A3[1]) < 0.01,
         "vector_paths_present": count("path") > 100,
         "clip_path_present": count("clipPath") >= 1,
         "raster_image_embedded": count("image") >= 1,

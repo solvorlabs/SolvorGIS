@@ -18,6 +18,7 @@ macro_rules! generated {
 generated!(project, "project.rs");
 generated!(project_v1, "project_v1.rs");
 generated!(project_v2, "project_v2.rs");
+generated!(project_v3, "project_v3.rs");
 generated!(dataset_revision, "dataset_revision.rs");
 generated!(error, "error.rs");
 generated!(fixture_manifest, "fixture_manifest.rs");
@@ -26,7 +27,7 @@ generated!(feature_query, "feature_query.rs");
 generated!(publication, "publication.rs");
 
 /// Current project document schema version; older documents are migrated by the store.
-pub const PROJECT_SCHEMA_VERSION: i64 = 3;
+pub const PROJECT_SCHEMA_VERSION: i64 = 4;
 /// Highest public map viewer contract this build serves.
 pub const VIEWER_VERSION: i64 = 1;
 
@@ -41,6 +42,7 @@ pub const SCHEMA_SOURCES: &[(&str, &str)] = schema_sources![
     "project.schema.json",
     "project-v1.schema.json",
     "project-v2.schema.json",
+    "project-v3.schema.json",
     "dataset-revision.schema.json",
     "error.schema.json",
     "fixture-manifest.schema.json",

@@ -182,6 +182,83 @@ export interface LayerStyle {
    * Raster display ramp for one band.
    */
   colormap?: "gray" | "viridis" | "ndvi" | "rdbu" | "thermal";
+  renderer?: Renderer;
+  label?: LabelStyle;
+}
+/**
+ * How features are coloured (Phase 7). Breaks and categories are stored, so the map, the legend and every export use the same classes.
+ */
+export interface Renderer {
+  type: "single" | "categorized" | "graduated" | "choropleth" | "heatmap" | "rules";
+  field?: string;
+  /**
+   * Choropleth: divide `field` by this field.
+   */
+  normalizeBy?: string;
+  method?: "equalInterval" | "quantile" | "jenks" | "manual";
+  classes?: number;
+  /**
+   * Interior class boundaries, ascending (k classes have k-1 breaks); a value equal to a break belongs to the upper class.
+   */
+  breaks?: number[];
+  colors?: string[];
+  ramp?: string;
+  categories?: Category[];
+  otherColor?: string;
+  nullColor?: string;
+  showOther?: boolean;
+  rules?: StyleRule[];
+  elseColor?: string;
+  weightField?: string;
+  radiusPx?: number;
+  intensity?: number;
+  /**
+   * How the classes were computed: on all rows or a disclosed sample.
+   */
+  summary?: {
+    sampled?: boolean;
+    sampleSize?: number;
+    total?: number;
+    computedAt?: string;
+  };
+}
+export interface Category {
+  value: unknown;
+  label?: string;
+  color: string;
+}
+export interface StyleRule {
+  id: string;
+  label: string;
+  match?: "all" | "any";
+  conditions: Condition[];
+  color: string;
+  outlineColor?: string;
+  width?: number;
+  radius?: number;
+  minZoom?: number;
+  maxZoom?: number;
+}
+/**
+ * One typed test on an attribute. `value` is a JSON scalar; `in` takes an array.
+ */
+export interface Condition {
+  field: string;
+  op: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "isNull" | "notNull";
+  value?: unknown;
+}
+/**
+ * Label text template (`{field}` references, literal text around them), scale range and placement.
+ */
+export interface LabelStyle {
+  expression: string;
+  minZoom?: number;
+  maxZoom?: number;
+  sizePt?: number;
+  color?: string;
+  haloColor?: string;
+  placement?: "auto" | "point" | "line";
+  allowOverlap?: boolean;
 }
 export interface FileEntry {
   path: string;

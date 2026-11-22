@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { addBookmark, newLayer } from "../project";
 import { type Workspace, useWs } from "../store";
 import type { Publication } from "../transport";
+import { legendSvg, projectAttribution, projectLegend, styleDocument } from "../handoff";
+import { errorText } from "../data";
+import { LegendView } from "./Symbology";
 
 function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
@@ -251,14 +254,59 @@ export function SharePanel({ ws, baseUrl }: { ws: Workspace; baseUrl?: string })
       ) : (
         <p className="muted">Publishing is not available here.</p>
       )}
-      <h3>Export file</h3>
-      <button type="button" className="btn" disabled title="Map export (PDF, SVG, PNG, GeoTIFF) arrives with the print layout designer">
-        Export map…
+      <h3>Export map</h3>
+      <p className="muted">PDF and SVG (vector), PNG, JPEG and georeferenced GeoTIFF, from a print layout.</p>
+      <button type="button" className="btn" data-testid="share-print" disabled={!transport.data?.cartography} onClick={() => ws.setState({ panel: "print" })}>
+        Open print layout…
       </button>
-      <h3>Download project</h3>
-      <button type="button" className="btn" disabled title="Project packages arrive with offline downloads">
-        Download project…
+      <StyleHandoff ws={ws} />
+      <h3>Offline copy</h3>
+      <button type="button" className="btn" onClick={() => ws.setState({ panel: "offline" })}>
+        Package for offline use…
       </button>
     </section>
+  );
+}
+
+/** Styles, legend and attribution of the visible layers, for documents and other tools. */
+function StyleHandoff({ ws }: { ws: Workspace }) {
+  const doc = useWs(ws, (s) => s.doc);
+  const catalog = useWs(ws, (s) => s.catalog);
+  const datasets = useWs(ws, (s) => s.datasets);
+  const api = useWs(ws, (s) => s.transport.data?.cartography);
+  const [msg, setMsg] = useState<string | null>(null);
+  const ctx = { doc, catalog, datasets };
+  const groups = projectLegend(ctx);
+  const attribution = projectAttribution(ctx);
+  const base = (doc.name || "map").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-|-$/g, "") || "map";
+  const save = async (name: string, mime: string, text: string) => {
+    setMsg(null);
+    try {
+      setMsg((await (api ? api.saveFile(name, mime, text) : Promise.reject(new Error("Downloads need the Solvor host.")))).message);
+    } catch (e) {
+      setMsg(errorText(e));
+    }
+  };
+  return (
+    <>
+      <h3>Styles, legend and attribution</h3>
+      {groups.length === 0 ? <p className="muted">No visible vector layers.</p> : groups.map((g) => (
+        <div key={g.layerId}>
+          <strong style={{ fontSize: 12 }}>{g.name}</strong>
+          <LegendView entries={g.entries} />
+        </div>
+      ))}
+      <p className="attribution-note" data-testid="share-attribution">{attribution.join(" · ")}</p>
+      <div className="export-row">
+        <button type="button" className="btn" data-testid="download-style" disabled={!api} onClick={() => void save(`${base}-style.json`, "application/json", `${JSON.stringify(styleDocument(ctx), null, 2)}
+`)}>
+          Download style (JSON)
+        </button>
+        <button type="button" className="btn" data-testid="download-legend" disabled={!api} onClick={() => void save(`${base}-legend.svg`, "image/svg+xml", legendSvg(doc.name, groups, attribution))}>
+          Download legend (SVG)
+        </button>
+      </div>
+      {msg && <p role="status" data-testid="handoff-message">{msg}</p>}
+    </>
   );
 }

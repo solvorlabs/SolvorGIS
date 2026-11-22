@@ -277,6 +277,49 @@ jobs:
             tests/proof-output/e2e
           if-no-files-found: warn
 
+  phase7:
+    name: phase 7 exit gate (windows)
+    needs: [test, graphs, routing]
+    runs-on: windows-2025
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/dataset
+        with:
+          signing-key: ${{ secrets.DATASET_SIGNING_KEY }}
+      - uses: ./.github/actions/webview2
+      - uses: actions/download-artifact@v8
+        with:
+          name: graphs
+          path: .build/graphs
+      - uses: actions/download-artifact@v8
+        with:
+          name: routing-worker-windows-2025
+          path: workers/routing/dist
+      - name: Cache PostgreSQL/PostGIS downloads (pinned)
+        uses: actions/cache@v6
+        with:
+          path: ~/.solvor-build/downloads/postgis
+          key: postgis-${{ hashFiles('infra/postgis-native.pin.json') }}
+      - name: PostGIS (native)
+        run: pixi run python scripts/postgis_native.py start
+      - name: Cartography rules, summaries, label placement and every export format
+        run: pixi run python scripts/solvor.py cargo test --locked -p solvor-workspace-data --test cartography
+      - name: Exit gate (linked comparison, chart filter, styles, print; clean offline install; independent readers; parity)
+        env:
+          SOLVOR_EXIT_GATE_DB: native
+        run: pixi run exit-gate-phase7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: phase7-evidence
+          path: |
+            docs/evidence/phase7
+            tests/proof-output/phase7
+            tests/proof-output/e2e
+          if-no-files-found: warn
+
   graphs:
     name: routing graphs (linux container)
     runs-on: ubuntu-24.04

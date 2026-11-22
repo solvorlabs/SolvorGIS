@@ -2,8 +2,9 @@
 
     pixi run python scripts/native_bundle.py [--out DIR]
 
-* core bundle: gdal.dll (or libgdal) and its non-system shared-library closure, GDAL_DATA,
-  and PROJ data (proj.db) — shipped with the desktop shell.
+* core bundle: gdal.dll (or libgdal), cairo.dll and freetype.dll (map print and export, Phase 7)
+  and their non-system shared-library closure, GDAL_DATA, and PROJ data (proj.db) — shipped with
+  the desktop shell.
 * optional packs: the GDAL plugins for Arrow/Parquet and OpenJPEG plus whatever they add
   beyond the core closure — measured to decide pack boundaries (decision 0002).
 Writes <out>/bundle-manifest.json and docs/evidence/phase0/native-sizes.json.
@@ -82,7 +83,7 @@ def main() -> None:
     bindir = lib / "bin"
     plugins = lib / "lib" / "gdalplugins"
 
-    core = closure([bindir / "gdal.dll"], bindir, env)
+    core = closure([bindir / "gdal.dll", bindir / "cairo.dll", bindir / "freetype.dll"], bindir, env)
     plugin_sets = {}
     for label, pattern in (("arrow-parquet", "*arquet*.dll"), ("jpeg2000-openjpeg", "*JP2OpenJPEG*.dll")):
         roots = sorted(plugins.glob(pattern))
@@ -110,6 +111,7 @@ def main() -> None:
         "component": "native-core",
         "target": target_triple(),
         "gdal_closure_root": "gdal.dll",
+        "closure_roots": ["gdal.dll", "cairo.dll", "freetype.dll"],
         "files": [{"path": p.relative_to(out).as_posix(), "bytes": p.stat().st_size, "sha256": sha256_file(p)}
                   for p in files],
         "total_bytes": sum(p.stat().st_size for p in files),

@@ -2,17 +2,20 @@
   "target": "x86_64-pc-windows-msvc",
   "source_environment": "pixi default (conda-forge), see pixi.lock",
   "core_gdal_closure": {
-    "files": 48,
-    "bytes": 108606184,
-    "zip_bytes": 40173563,
+    "files": 53,
+    "bytes": 111608040,
+    "zip_bytes": 41534332,
     "names": [
       "archive.dll",
       "blosc.dll",
       "brotlicommon.dll",
       "brotlidec.dll",
       "brotlienc.dll",
+      "cairo.dll",
       "charset.dll",
       "deflate.dll",
+      "fontconfig-1.dll",
+      "freetype.dll",
       "freexl.dll",
       "gdal.dll",
       "geos.dll",
@@ -21,6 +24,7 @@
       "iconv.dll",
       "icudt78.dll",
       "icuuc78.dll",
+      "intl-8.dll",
       "jpeg8.dll",
       "jxl.dll",
       "jxl_cms.dll",
@@ -42,6 +46,7 @@
       "MSVCP140.dll",
       "muparser.dll",
       "pcre2-8.dll",
+      "pixman-1-0.dll",
       "proj_9.dll",
       "psl-5.dll",
       "snappy.dll",
@@ -121,5 +126,5 @@
       ]
     }
   },
-  "core_bundle_total_bytes": 120545177
+  "core_bundle_total_bytes": 123547033
 }

@@ -113,14 +113,14 @@ pub fn filter_sql(
     }
 }
 
-fn to_wgs84(rec: &DatasetRecord) -> Result<Option<Transformer>> {
+pub(crate) fn to_wgs84(rec: &DatasetRecord) -> Result<Option<Transformer>> {
     if rec.epsg == Some(4326) {
         return Ok(None);
     }
     Ok(Some(Transformer::new(&crs_definition(rec), "EPSG:4326", rec.bbox)?))
 }
 
-fn from_wgs84(rec: &DatasetRecord, aoi: Option<[f64; 4]>) -> Result<Option<Transformer>> {
+pub(crate) fn from_wgs84(rec: &DatasetRecord, aoi: Option<[f64; 4]>) -> Result<Option<Transformer>> {
     if rec.epsg == Some(4326) {
         return Ok(None);
     }

@@ -414,7 +414,88 @@ It builds its oracles from the data set with OGR, GDAL, PROJ and NumPy:
 Finally it runs `web-phase6` and one desktop session with networking blocked
 (`desktop-phase6`). Results go to `docs/evidence/phase6/exit-gate.json`.
 
-## 10. Root targets
+## 10. Phase 7: comparison, cartography, charts and print
+
+**What it adds.**
+- **Project schema v4.** Typed layer styles (`renderer`, `label`), plus `comparison`,
+  `layouts`, `charts` and `dashboards`. v3 projects roll forward unchanged. See
+  [0022](decisions/0022-comparison-cartography-charts-print.md).
+- **Style editor.** Layers → click a vector layer:
+  - single symbol, categorized, graduated, choropleth (optionally divided by a field), heatmap
+    and typed rules;
+  - labels with a template (`{name} ({height} m)`), a zoom range and placement;
+  - the legend these classes produce.
+
+  Classes come from a host summary of all values, or of a disclosed sample of 5,000.
+- **Compare.** The ◫ map tool:
+  - a right pane with its own basemap and layers;
+  - *Link panes* shares centre, scale and bearing;
+  - the active pane has an outline;
+  - the panes stack on narrow screens.
+- **Dashboard.** The ▥ map tool shows bar, line and histogram charts of a layer.
+  - Clicking a bar filters the map; the chip on the map resets it.
+  - Every chart has a data table.
+  - Order is saved, with a separate order for narrow screens.
+- **Print layout.** The ⎙ map tool, or *Share → Open print layout*:
+  - A4, A3 or a custom page, scale, centre, bearing and margins;
+  - title, text, legend, north arrow, scale bar, attribution and annotation, each anchored to
+    a page corner;
+  - a preview rendered from the same scene as the exports;
+  - export to PDF and SVG (vector), PNG and JPEG at a DPI (72–600 in the editor, at most
+    20,000 px per side and 250 megapixels), or a georeferenced GeoTIFF of the map frame
+    (EPSG:3857).
+- **Share.** The legend and attribution of the visible layers, *Download style (JSON)* and
+  *Download legend (SVG)*. Published maps show the same legend.
+- **Help.** The ? map tool or *Open Help* in the command search.
+
+**Where exports go.**
+- Hosted: the browser downloads the file.
+- Desktop: the export folder, which is `SOLVOR_EXPORT_DIR` if set, otherwise
+  `Downloads\Solvor exports`.
+
+**APIs.**
+- `POST /projects/{id}/cartography/summary`
+- `POST /projects/{id}/cartography/aggregate`
+- `POST /projects/{id}/layouts/{layout}/preview`
+- `POST /projects/{id}/layouts/{layout}/export`
+
+The desktop commands are `carto_summary`, `carto_aggregate`, `layout_preview`,
+`layout_export` and `save_export_file`.
+
+**Tests.**
+- `rust/workspace-data/tests/cartography.rs`:
+  - shared styling cases (`tests/cartography/cases.json`);
+  - summaries and aggregates, including the choropleth ratio;
+  - labels never overlap and stay in the frame;
+  - every export format, read back;
+  - preview labels equal export labels;
+  - opaque and transparent alpha;
+  - a rotated GeoTIFF is refused.
+- `packages/workspace-ui/test/cartography.test.ts` evaluates the compiled MapLibre expressions
+  against the same cases. `handoff.test.ts` covers the legend, attribution, style document and
+  example project.
+
+**Exit gate.**
+
+```powershell
+pixi run exit-gate-phase7    # --skip-build reuses the last build; --web-only; --no-installer uses the release binary
+```
+
+1. The gate builds the web app, the API and the signed installer.
+2. It runs `web-phase7` against the hosted API.
+3. It installs the desktop per user into an empty folder. It starts the app with PATH limited
+   to the Windows system folders and networking blocked, and runs `desktop-phase7`.
+4. `readers-phase7` opens every PDF in PDF.js and every SVG in the browser's SVG engine.
+5. In Python:
+   - pypdf and ElementTree read the page size and content;
+   - GDAL reads raster size, DPI, bands and alpha;
+   - the gate computes the GeoTIFF extent from the layout's centre and scale and compares it.
+6. The hosted and desktop scene digests and PNG pixels must be equal.
+
+Results go to `docs/evidence/phase7/exit-gate.json`. The final navigation test needs human
+participants; its protocol is in `docs/evidence/phase7/navigation-test.md`.
+
+## 11. Root targets
 
 `pixi task list` prints them. `pixi run python scripts/solvor.py help` gives the same list
 with details.
@@ -437,7 +518,7 @@ with details.
 | `pixi run exit-gate-phase4` | Phase 4 exit gate (STAC online/offline, cloud-masked NDVI, change, stations and zonal vs oracles; web/desktop parity) |
 | `pixi run python scripts/solvor.py cargo …` | cargo with the native GDAL/Cairo environment |
 
-## 11. Environments and configuration
+## 12. Environments and configuration
 
 - `config/{development,staging,production}.toml` hold hosted API settings. `SOLVOR_ENV`
   selects one. Secrets are never committed; each file names the variable that supplies them.
@@ -447,7 +528,7 @@ with details.
   Boost/Protobuf build dependencies for Valhalla), `hydrology` (GRASS 8.5 tool pack), `pack`
   (pixi-pack), and the `size-*` environments used for dependency-size measurements.
 
-## 12. Troubleshooting
+## 13. Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |

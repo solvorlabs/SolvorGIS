@@ -4,10 +4,11 @@
  * Selection highlight uses feature-state `selected` on the shared vector source, so popup,
  * table and selection all refer to the same stable feature id.
  */
-import type { CatalogDataset, DataSetCatalog, MapLayer, ProjectDocument, ServiceSource } from "@solvor/contracts";
+import type { CatalogDataset, Condition, DataSetCatalog, LayerStyle, MapLayer, ProjectDocument, ServiceSource } from "@solvor/contracts";
+import { colorExpr, compileLabel, rampColors, rendererFilter, ruleExpr } from "./cartography";
 import { currentFrame, overlaps, timeFilter } from "./time";
 import type { DatasetRecord } from "./data";
-import type { ExpressionSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from "maplibre-gl";
+import type { ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from "maplibre-gl";
 import { drawOrder } from "./project";
 import type { Transport } from "./transport";
 
@@ -118,7 +119,124 @@ function basemapLayers(id: ProjectDocument["basemap"]): LayerSpecification[] {
 
 const selected: ExpressionSpecification = ["boolean", ["feature-state", "selected"], false];
 
-function userLayers(l: MapLayer, d: CatalogDataset, visible: boolean): { specs: LayerSpecification[]; info: UserLayerInfo } {
+/** A transient chart cross-filter on one layer (Phase 7): typed conditions, never saved. */
+export interface CrossFilter {
+  layerId: string;
+  conditions: Condition[];
+  label: string;
+  /** The chart that set it: that chart keeps showing every category (no feedback loop). */
+  sourceId?: string;
+}
+
+function crossExpr(cf: CrossFilter | null | undefined, layerId: string): FilterSpecification | null {
+  if (!cf || cf.layerId !== layerId || cf.conditions.length === 0) return null;
+  return ruleExpr({ id: "cf", label: cf.label, conditions: cf.conditions, color: "#000000" }) as FilterSpecification;
+}
+
+function allOf(...fs: Array<FilterSpecification | null | undefined>): FilterSpecification | undefined {
+  const parts = fs.filter((f): f is FilterSpecification => !!f);
+  if (parts.length === 0) return undefined;
+  return parts.length === 1 ? parts[0] : (["all", ...parts] as FilterSpecification);
+}
+
+type Kind = "polygon" | "line" | "point";
+
+/**
+ * Fill/line/circle (and label, heatmap) layers for one vector layer under its renderer. Rule
+ * renderers get one style layer per rule (first match wins; per-rule scale range).
+ */
+function styledVector(
+  p: string,
+  base: { source: string; "source-layer"?: string; layout: { visibility: "visible" | "none" } },
+  kinds: Array<{ kind: Kind; filter?: FilterSpecification }>,
+  st: LayerStyle,
+  op: number,
+  fallback: string,
+  cross: FilterSpecification | null,
+  geometryName: string,
+  labelFallback?: string,
+): { specs: LayerSpecification[]; queryable: string[] } {
+  const specs: LayerSpecification[] = [];
+  const queryable: string[] = [];
+  const r = st.renderer;
+  if (r?.type === "heatmap") {
+    const ramp = rampColors(r.ramp ?? "magma", 6);
+    // Count density, or the sum of a weight field (each point contributes its value).
+    const weight: ExpressionSpecification | number = r.weightField ? ["max", 0, ["to-number", ["get", r.weightField], 0]] : 1;
+    specs.push({
+      id: `${p}-heat`, type: "heatmap", ...base, filter: allOf(kinds.find((k) => k.kind === "point")?.filter, cross),
+      paint: {
+        "heatmap-weight": weight,
+        "heatmap-radius": r.radiusPx ?? 20,
+        "heatmap-intensity": r.intensity ?? 1,
+        "heatmap-opacity": op,
+        "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(0,0,0,0)", ...ramp.flatMap((c, i) => [(i + 1) / ramp.length, c])] as ExpressionSpecification,
+      },
+    } as LayerSpecification);
+    return { specs, queryable };
+  }
+  type Group = { suffix: string; color: ExpressionSpecification | string; filter?: FilterSpecification | null; minzoom?: number; maxzoom?: number; outline?: string; width?: number; radius?: number };
+  let groups: Group[];
+  if (r?.type === "rules") {
+    const rules = r.rules ?? [];
+    groups = rules.map((rule, i) => ({
+      suffix: `-r${i}`,
+      color: rule.color,
+      filter: allOf(ruleExpr(rule) as FilterSpecification, ...rules.slice(0, i).map((x) => ["!", ruleExpr(x)] as FilterSpecification)) ?? null,
+      minzoom: rule.minZoom,
+      maxzoom: rule.maxZoom,
+      outline: rule.outlineColor,
+      width: rule.width,
+      radius: rule.radius,
+    }));
+    if (r.elseColor) groups.push({ suffix: "-else", color: r.elseColor, filter: allOf(...rules.map((x) => ["!", ruleExpr(x)] as FilterSpecification)) ?? null });
+  } else {
+    groups = [{ suffix: "", color: colorExpr(r, fallback), filter: rendererFilter(r) }];
+  }
+  const graded = !!r && r.type !== "single";
+  for (const g of groups) {
+    const zoom = { ...(g.minzoom !== undefined ? { minzoom: g.minzoom } : {}), ...(g.maxzoom !== undefined ? { maxzoom: g.maxzoom } : {}) };
+    for (const k of kinds) {
+      const filter = allOf(k.filter, g.filter, cross);
+      if (k.kind === "polygon") {
+        specs.push({ id: `${p}-fill${g.suffix}`, type: "fill", ...base, ...zoom, ...(filter ? { filter } : {}),
+          paint: { "fill-color": ["case", selected, HIGHLIGHT, g.color] as ExpressionSpecification, "fill-opacity": ["case", selected, Math.max(0.85, op), (graded ? 0.85 : 0.65) * op] } } as LayerSpecification);
+        specs.push({ id: `${p}-outline${g.suffix}`, type: "line", ...base, ...zoom, ...(filter ? { filter } : {}),
+          paint: { "line-color": ["case", selected, "#b57a00", g.outline ?? st.outlineColor ?? (graded ? "#ffffff" : (typeof g.color === "string" ? g.color : fallback))] as ExpressionSpecification, "line-width": ["case", selected, 2.5, graded ? 0.6 : 1.0], "line-opacity": op } } as LayerSpecification);
+        queryable.push(`${p}-fill${g.suffix}`);
+      } else if (k.kind === "line") {
+        const w = g.width ?? st.width ?? 2.5;
+        specs.push({ id: `${p}-line${g.suffix}`, type: "line", ...base, ...zoom, ...(filter ? { filter } : {}), layout: { ...base.layout, "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": ["case", selected, HIGHLIGHT, g.color] as ExpressionSpecification, "line-width": ["case", selected, w + 3, w], "line-opacity": op } } as LayerSpecification);
+        queryable.push(`${p}-line${g.suffix}`);
+      } else {
+        const rad = g.radius ?? st.radius ?? 5;
+        specs.push({ id: `${p}-circle${g.suffix}`, type: "circle", ...base, ...zoom, ...(filter ? { filter } : {}),
+          paint: { "circle-color": ["case", selected, HIGHLIGHT, g.color] as ExpressionSpecification, "circle-radius": ["case", selected, rad + 3, rad], "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.2, "circle-opacity": op, "circle-stroke-opacity": op } } as LayerSpecification);
+        queryable.push(`${p}-circle${g.suffix}`);
+      }
+    }
+  }
+  const label = st.label ?? (st.labels && labelFallback ? { expression: `{${labelFallback}}` } : undefined);
+  if (label) {
+    const L = compileLabel(label, geometryName);
+    const point = L.placement === "point" && kinds.every((k) => k.kind === "point");
+    specs.push({
+      id: `${p}-label`, type: "symbol", ...base,
+      ...(L.minzoom !== undefined ? { minzoom: L.minzoom } : {}), ...(L.maxzoom !== undefined ? { maxzoom: L.maxzoom } : {}),
+      ...(allOf(cross, rendererFilter(r)) ? { filter: allOf(cross, rendererFilter(r)) } : {}),
+      layout: {
+        ...base.layout, "text-field": L.textField, "text-font": FONT_REGULAR, "text-size": L.sizePx,
+        "symbol-placement": L.placement, "text-allow-overlap": L.allowOverlap, "text-optional": true,
+        ...(point ? { "text-offset": [0, 1.1], "text-anchor": "top" } : {}),
+      },
+      paint: { "text-color": L.color, "text-halo-color": L.halo, "text-halo-width": 1.3, "text-opacity": op },
+    } as LayerSpecification);
+  }
+  return { specs, queryable };
+}
+
+function userLayers(l: MapLayer, d: CatalogDataset, visible: boolean, cross?: CrossFilter | null): { specs: LayerSpecification[]; info: UserLayerInfo } {
   const st = { ...(d.defaultStyle ?? {}), ...(l.style ?? {}) };
   const vis = visible ? "visible" : "none";
   const p = `u-${l.id}`;
@@ -128,28 +246,11 @@ function userLayers(l: MapLayer, d: CatalogDataset, visible: boolean): { specs: 
   if (d.kind === "raster" && d.tiles) {
     specs.push({ id: `${p}-raster`, type: "raster", source: d.tiles.source, layout: { visibility: vis }, paint: { "raster-opacity": op, "raster-fade-duration": 0 } });
   } else if (d.tiles?.sourceLayer) {
-    const base = { source: d.tiles.source, "source-layer": d.tiles.sourceLayer, layout: { visibility: vis } } as const;
-    const color = st.color ?? "#3388cc";
-    if (d.geometryType === "polygon") {
-      specs.push({ id: `${p}-fill`, type: "fill", ...base, paint: { "fill-color": ["case", selected, HIGHLIGHT, color], "fill-opacity": ["case", selected, Math.max(0.85, op), 0.75 * op] } });
-      specs.push({ id: `${p}-line`, type: "line", ...base, paint: { "line-color": ["case", selected, "#b57a00", st.outlineColor ?? color], "line-width": ["case", selected, 2.5, 0.8], "line-opacity": op } });
-      queryable.push(`${p}-fill`);
-    } else if (d.geometryType === "line") {
-      const w = st.width ?? 2;
-      specs.push({ id: `${p}-line`, type: "line", ...base, layout: { ...base.layout, "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": ["case", selected, HIGHLIGHT, color], "line-width": ["case", selected, w + 3, w], "line-opacity": op } });
-      queryable.push(`${p}-line`);
-    } else {
-      const r = st.radius ?? 4;
-      specs.push({ id: `${p}-circle`, type: "circle", ...base,
-        paint: { "circle-color": ["case", selected, HIGHLIGHT, color], "circle-radius": ["case", selected, r + 3, r], "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.2, "circle-opacity": op, "circle-stroke-opacity": op } });
-      queryable.push(`${p}-circle`);
-    }
-    if (st.labels && d.titleAttribute) {
-      specs.push({ id: `${p}-label`, type: "symbol", ...base,
-        layout: { ...base.layout, "text-field": ["get", d.titleAttribute], "text-font": FONT_REGULAR, "text-size": 11, "text-offset": [0, d.geometryType === "point" ? 1.1 : 0], "text-anchor": d.geometryType === "point" ? "top" : "center", "text-optional": true },
-        paint: { "text-color": "#2b2b2b", "text-halo-color": "#ffffff", "text-halo-width": 1.3, "text-opacity": op } });
-    }
+    const base = { source: d.tiles.source, "source-layer": d.tiles.sourceLayer, layout: { visibility: vis } as { visibility: "visible" | "none" } };
+    const kind: Kind = d.geometryType === "polygon" ? "polygon" : d.geometryType === "line" ? "line" : "point";
+    const built = styledVector(p, base, [{ kind }], st, op, st.color ?? "#3388cc", crossExpr(cross, l.id), d.geometryType ?? "point", d.titleAttribute);
+    specs.push(...built.specs);
+    queryable.push(...built.queryable);
   }
   return {
     specs,
@@ -186,45 +287,26 @@ export function routeFeatures(o: { stops: Array<{ lon: number; lat: number; labe
 
 const PALETTE = ["#d1495b", "#2e86ab", "#3c9d5d", "#8e5fb5", "#e08e0b", "#00798c", "#c45ab3", "#6c757d"];
 
-function colorFor(id: string): string {
+export function colorFor(id: string): string {
   let h = 0;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return PALETTE[h % PALETTE.length] ?? "#2e86ab";
 }
 
 /** Vector layers for a GeoJSON or vector-tile source of any geometry type. */
-function genericVector(l: MapLayer, sourceId: string, geometryType: string, visible: boolean, sourceLayer?: string): { specs: LayerSpecification[]; queryable: string[] } {
+function genericVector(l: MapLayer, sourceId: string, geometryType: string, visible: boolean, sourceLayer?: string, cross?: CrossFilter | null): { specs: LayerSpecification[]; queryable: string[] } {
   const st = l.style ?? {};
   const vis = visible ? "visible" : "none";
   const p = `u-${l.id}`;
-  const op = l.opacity;
   const color = st.color ?? colorFor(l.id);
-  const base = { source: sourceId, ...(sourceLayer ? { "source-layer": sourceLayer } : {}), layout: { visibility: vis } } as const;
+  const base = { source: sourceId, ...(sourceLayer ? { "source-layer": sourceLayer } : {}), layout: { visibility: vis } as { visibility: "visible" | "none" } };
   const g = geometryType.replace("Multi", "");
-  const specs: LayerSpecification[] = [];
-  const queryable: string[] = [];
-  const isPoly: ExpressionSpecification = ["==", ["geometry-type"], "Polygon"];
-  const isLine: ExpressionSpecification = ["==", ["geometry-type"], "LineString"];
-  const isPoint: ExpressionSpecification = ["==", ["geometry-type"], "Point"];
   const any = g === "Geometry" || g === "None";
-  if (g === "Polygon" || any) {
-    specs.push({ id: `${p}-fill`, type: "fill", ...base, filter: isPoly, paint: { "fill-color": ["case", selected, HIGHLIGHT, color], "fill-opacity": ["case", selected, Math.max(0.85, op), 0.55 * op] } });
-    specs.push({ id: `${p}-outline`, type: "line", ...base, filter: isPoly, paint: { "line-color": ["case", selected, "#b57a00", st.outlineColor ?? color], "line-width": ["case", selected, 2.5, 1.2], "line-opacity": op } });
-    queryable.push(`${p}-fill`);
-  }
-  if (g === "LineString" || any) {
-    const w = st.width ?? 2.5;
-    specs.push({ id: `${p}-line`, type: "line", ...base, filter: isLine, layout: { ...base.layout, "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": ["case", selected, HIGHLIGHT, color], "line-width": ["case", selected, w + 3, w], "line-opacity": op } });
-    queryable.push(`${p}-line`);
-  }
-  if (g === "Point" || any) {
-    const r = st.radius ?? 5;
-    specs.push({ id: `${p}-circle`, type: "circle", ...base, filter: isPoint,
-      paint: { "circle-color": ["case", selected, HIGHLIGHT, color], "circle-radius": ["case", selected, r + 3, r], "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.5, "circle-opacity": op, "circle-stroke-opacity": op } });
-    queryable.push(`${p}-circle`);
-  }
-  return { specs, queryable };
+  const kinds: Array<{ kind: Kind; filter?: FilterSpecification }> = [];
+  if (g === "Polygon" || any) kinds.push({ kind: "polygon", filter: ["==", ["geometry-type"], "Polygon"] });
+  if (g === "LineString" || any) kinds.push({ kind: "line", filter: ["==", ["geometry-type"], "LineString"] });
+  if (g === "Point" || any) kinds.push({ kind: "point", filter: ["==", ["geometry-type"], "Point"] });
+  return styledVector(p, base, kinds, st, l.opacity, color, crossExpr(cross, l.id), geometryType);
 }
 
 function serviceSource(s: ServiceSource): SourceSpecification | null {
@@ -258,6 +340,8 @@ export interface UserDataContext {
   datasets: Record<string, DatasetRecord>;
   /** Phase 5: the 3D scene, when on (terrain tiles URL and building extrusions). */
   view3d?: { enabled: boolean; exaggeration: number; buildings: boolean; terrainUrl: string | null };
+  /** Phase 7: the active chart cross-filter. */
+  crossFilter?: CrossFilter | null;
 }
 
 /** Building heights for 3D: mapped `height`, else `levels` × 3 m (an estimate), else unknown. */
@@ -316,7 +400,7 @@ export function compileStyle(catalog: DataSetCatalog, doc: ProjectDocument, t: T
       } else {
         const sid = `ud-${rec.id}`;
         extra[sid] = { type: "geojson", data: t.data.geojsonUrl(ctx.projectId, rec.id, rec.revision, rowFilter) };
-        const { specs, queryable } = genericVector(layer, sid, rec.geometryType, visible);
+        const { specs, queryable } = genericVector(layer, sid, rec.geometryType, visible, undefined, ctx.crossFilter);
         layers.push(...specs);
         infos.push({ layerId: layer.id, kind: "user", datasetLogicalId: `user:${rec.id}`, userDatasetId: rec.id, sourceId: sid, styleLayerIds: specs.map((x) => x.id), queryableIds: queryable });
       }
@@ -346,7 +430,7 @@ export function compileStyle(catalog: DataSetCatalog, doc: ProjectDocument, t: T
       missing.push(layer.name);
       continue;
     }
-    const { specs, info } = userLayers(layer, d, visible);
+    const { specs, info } = userLayers(layer, d, visible, ctx?.crossFilter);
     layers.push(...specs);
     infos.push(info);
   }

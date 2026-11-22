@@ -110,7 +110,7 @@ fn err(e: anyhow::Error) -> CommandError {
     CommandError { code, message: format!("{e:#}") }
 }
 
-async fn run<T: Send + 'static>(f: impl FnOnce() -> anyhow::Result<T> + Send + 'static) -> Res<T> {
+pub(crate) async fn run<T: Send + 'static>(f: impl FnOnce() -> anyhow::Result<T> + Send + 'static) -> Res<T> {
     tauri::async_runtime::spawn_blocking(f)
         .await
         .map_err(|e| CommandError { code: "internal", message: e.to_string() })?
@@ -572,7 +572,7 @@ fn absolute(base: &str, rel: &str) -> String {
 
 /// Where exports and package files go when the caller gives no folder: `SOLVOR_EXPORT_DIR`
 /// (managed installs and automated tests) or Downloads/Solvor exports.
-fn export_dir(app: &AppHandle) -> PathBuf {
+pub(crate) fn export_dir(app: &AppHandle) -> PathBuf {
     use tauri::Manager;
     match std::env::var_os("SOLVOR_EXPORT_DIR") {
         Some(d) => PathBuf::from(d),

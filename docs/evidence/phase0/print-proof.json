@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-21T00:16:58+0530",
+  "generated": "2026-11-22T14:42:13+0530",
   "scene": {
     "paths": 17540,
     "labels": 17,
@@ -11,33 +11,33 @@
   "renders": {
     "vector": {
       "memory_after_render": {
-        "current_private_bytes": 12378112,
+        "current_private_bytes": 13213696,
         "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
-        "peak_resident_bytes": 42160128
+        "peak_resident_bytes": 42311680
       },
       "memory_before_render": {
-        "current_private_bytes": 9568256,
+        "current_private_bytes": 9179136,
         "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
-        "peak_resident_bytes": 16220160
+        "peak_resident_bytes": 16216064
       },
       "mode": "vector",
       "result": {
         "pdf_bytes": 1153826,
         "svg_bytes": 5665502
       },
-      "seconds": 0.2501569,
-      "process_wall_seconds": 0.34
+      "seconds": 0.2092845,
+      "process_wall_seconds": 0.23
     },
     "a3": {
       "memory_after_render": {
-        "current_private_bytes": 10948608,
+        "current_private_bytes": 10952704,
         "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
-        "peak_resident_bytes": 25288704
+        "peak_resident_bytes": 25284608
       },
       "memory_before_render": {
-        "current_private_bytes": 9216000,
+        "current_private_bytes": 9166848,
         "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
-        "peak_resident_bytes": 16236544
+        "peak_resident_bytes": 16244736
       },
       "mode": "a3",
       "result": {
@@ -47,23 +47,23 @@
           "bands": 14,
           "bytes_written": 14775468,
           "height": 3508,
-          "seconds": 1.9959369,
+          "seconds": 1.9956442,
           "width": 4961
         }
       },
-      "seconds": 1.9962632999999999,
+      "seconds": 1.9959852,
       "process_wall_seconds": 2.02
     },
     "a3-jpeg": {
       "memory_after_render": {
-        "current_private_bytes": 10702848,
+        "current_private_bytes": 10518528,
         "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
-        "peak_resident_bytes": 25128960
+        "peak_resident_bytes": 25092096
       },
       "memory_before_render": {
-        "current_private_bytes": 9191424,
+        "current_private_bytes": 9154560,
         "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
-        "peak_resident_bytes": 16224256
+        "peak_resident_bytes": 16207872
       },
       "mode": "a3-jpeg",
       "result": {
@@ -73,23 +73,23 @@
           "bands": 14,
           "bytes_written": 4268022,
           "height": 3508,
-          "seconds": 0.3273351,
+          "seconds": 0.32753,
           "width": 4961
         }
       },
-      "seconds": 0.3276829,
+      "seconds": 0.328113,
       "process_wall_seconds": 0.35
     },
     "large": {
       "memory_after_render": {
-        "current_private_bytes": 12038144,
+        "current_private_bytes": 12161024,
         "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
-        "peak_resident_bytes": 46825472
+        "peak_resident_bytes": 46817280
       },
       "memory_before_render": {
-        "current_private_bytes": 9199616,
+        "current_private_bytes": 9543680,
         "method": "K32GetProcessMemoryInfo (PeakWorkingSetSize, PagefileUsage)",
-        "peak_resident_bytes": 16187392
+        "peak_resident_bytes": 16240640
       },
       "mode": "large",
       "result": {
@@ -100,12 +100,12 @@
           "bands": 45,
           "bytes_written": 79127747,
           "height": 11272,
-          "seconds": 15.5547382,
+          "seconds": 15.6919574,
           "width": 15940
         }
       },
-      "seconds": 15.5558368,
-      "process_wall_seconds": 15.58
+      "seconds": 15.6932205,
+      "process_wall_seconds": 15.72
     }
   },
   "validation": {
@@ -147,8 +147,8 @@
         "raster_image_embedded": true,
         "text_as_glyph_outlines": true
       },
-      "width": "1190.551181mm",
-      "height": "841.889764mm",
+      "width": "1190.551181pt",
+      "height": "841.889764pt",
       "paths": 15095,
       "images": 1,
       "glyph_defs": 93,
@@ -217,9 +217,9 @@
   },
   "memory": {
     "vector": {
-      "peak_resident_mib": 40.2,
+      "peak_resident_mib": 40.4,
       "before_render_mib": 15.5,
-      "render_increase_mib": 24.7
+      "render_increase_mib": 24.9
     },
     "a3": {
       "peak_resident_mib": 24.1,
@@ -227,13 +227,13 @@
       "render_increase_mib": 8.6
     },
     "a3-jpeg": {
-      "peak_resident_mib": 24.0,
+      "peak_resident_mib": 23.9,
       "before_render_mib": 15.5,
       "render_increase_mib": 8.5
     },
     "large": {
-      "peak_resident_mib": 44.7,
-      "before_render_mib": 15.4,
+      "peak_resident_mib": 44.6,
+      "before_render_mib": 15.5,
       "render_increase_mib": 29.2
     }
   },

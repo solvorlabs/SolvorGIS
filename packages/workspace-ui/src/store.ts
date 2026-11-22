@@ -9,10 +9,10 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import { useStore } from "zustand";
 import type { LngLat } from "./geo";
 import type { DatasetRecord, PackageProgress, JobRecord, PixelValues } from "./data";
-import type { UserLayerInfo } from "./style";
+import type { CrossFilter, UserLayerInfo } from "./style";
 import { ConflictError, type Transport } from "./transport";
 
-export type Panel = "browse" | "layers" | "inspect" | "analyze" | "share" | "bookmarks" | "add-data" | "offline" | "details" | "imagery" | "georef" | "terrain" | "directions" | "population";
+export type Panel = "browse" | "layers" | "inspect" | "analyze" | "share" | "bookmarks" | "add-data" | "offline" | "details" | "imagery" | "georef" | "terrain" | "directions" | "population" | "compare" | "dashboard" | "print" | "help";
 export type Mode =
   | "inspect"
   | "select-box"
@@ -145,6 +145,8 @@ export interface WorkspaceState {
   overlay: RouteOverlay;
   /** Phase 6: stops of the Directions panel (search results and map clicks add to it). */
   routeStops: Array<PlaceRef | null>;
+  /** Phase 7: the chart filter applied to the map (transient; never saved). */
+  crossFilter: CrossFilter | null;
 }
 
 export interface PlaceRef {
@@ -224,6 +226,7 @@ export function createWorkspace(init: {
     view3d: { enabled: false, source: null, exaggeration: 1.5, buildings: true },
     overlay: { stops: [], legs: [], place: null },
     routeStops: [null, null],
+    crossFilter: null,
     update(fn) {
       const next = fn(get().doc);
       if (next === get().doc) return;

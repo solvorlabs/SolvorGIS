@@ -1,11 +1,13 @@
 import type { DataSetCatalog, PublicMap } from "@solvor/contracts";
 import { VIEWER_VERSION } from "@solvor/contracts/constants";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { LiveRegion, MapTools, ModeChip, StatusBar } from "./components/Chrome";
 import { BasemapGallery, LayersPanel } from "./components/LayersPanel";
 import { MapView } from "./components/MapView";
 import { createWorkspace, useWs } from "./store";
+import { projectLegend } from "./handoff";
+import { LegendView } from "./components/Symbology";
 import type { Transport } from "./transport";
 
 /**
@@ -18,6 +20,9 @@ export function PublicViewer({ map, catalog, transport }: { map: PublicMap; cata
     [map, catalog, transport],
   );
   const layersOpen = useWs(ws, (s) => s.layersOpen);
+  const doc = useWs(ws, (s) => s.doc);
+  const [legendOpen, setLegendOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 768);
+  const legend = projectLegend({ doc, catalog, datasets: {} });
   useEffect(() => {
     if (window.innerWidth < 768) ws.setState({ layersOpen: false });
     document.title = `${map.title} — Solvor GIS`;
@@ -40,6 +45,11 @@ export function PublicViewer({ map, catalog, transport }: { map: PublicMap; cata
         <button type="button" className={`nav-btn ${layersOpen ? "active" : ""}`} aria-pressed={layersOpen} onClick={() => ws.setState({ layersOpen: !layersOpen })}>
           Layers
         </button>
+        {legend.length > 0 && (
+          <button type="button" className={`nav-btn ${legendOpen ? "active" : ""}`} aria-pressed={legendOpen} onClick={() => setLegendOpen(!legendOpen)} data-testid="viewer-legend-toggle">
+            Legend
+          </button>
+        )}
       </header>
       <main className="stage" aria-label="Public map">
         {layersOpen && (
@@ -52,6 +62,16 @@ export function PublicViewer({ map, catalog, transport }: { map: PublicMap; cata
           <MapTools ws={ws} />
           <ModeChip ws={ws} />
           <StatusBar ws={ws} />
+          {legendOpen && legend.length > 0 && (
+            <aside className="viewer-legend" aria-label="Legend" data-testid="viewer-legend">
+              {legend.map((g) => (
+                <div key={g.layerId}>
+                  <strong>{g.name}</strong>
+                  <LegendView entries={g.entries} />
+                </div>
+              ))}
+            </aside>
+          )}
         </div>
       </main>
       <footer className="viewer-attribution">{map.attribution.join(" · ")}</footer>
