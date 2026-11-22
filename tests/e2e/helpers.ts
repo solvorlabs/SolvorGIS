@@ -35,6 +35,19 @@ export async function styleLayer(page: Page, id: string) {
   return page.locator(MAP).evaluate((el, lid) => (el as unknown as { __map: MapLike }).__map.getStyle().layers.find((l) => l.id === lid) ?? null, id);
 }
 
+/**
+ * Fill opacity of a layer's unselected features. Fill layers use
+ * ["case", <selected>, <highlight opacity>, <opacity>]; a plain number is returned as is.
+ */
+export function unselectedFillOpacity(layer: { paint?: Record<string, unknown> } | null): number | null {
+  const v = layer?.paint?.["fill-opacity"];
+  if (typeof v === "number") return v;
+  return Array.isArray(v) && typeof v[v.length - 1] === "number" ? (v[v.length - 1] as number) : null;
+}
+
+/** Single-colour polygon fills draw at this share of the layer opacity (see style.ts). */
+export const SINGLE_FILL_OPACITY = 0.65;
+
 export async function jumpTo(page: Page, center: [number, number], zoom: number) {
   await page.locator(MAP).evaluate((el, a) => (el as unknown as { __map: MapLike }).__map.jumpTo({ center: a.center, zoom: a.zoom, bearing: 0 }), { center, zoom });
   await waitMapIdle(page);

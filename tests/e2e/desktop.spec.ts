@@ -5,7 +5,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { type Browser, type Page, chromium, expect, test } from "@playwright/test";
-import { featurePoint, geodesicDistance, jumpTo, mapBox, mapState, styleLayer, unproject, waitMapIdle } from "./helpers";
+import { SINGLE_FILL_OPACITY, featurePoint, geodesicDistance, jumpTo, mapBox, mapState, styleLayer, unproject, unselectedFillOpacity, waitMapIdle } from "./helpers";
 
 const CDP = process.env.SOLVOR_DESKTOP_CDP ?? "http://127.0.0.1:9333";
 const CANARY = "https://example.com/";
@@ -85,7 +85,7 @@ test("@session1 offline first launch, inspect, exact selection, edit, measure, t
   await page.getByRole("radio", { name: "Terrain" }).check();
   await waitMapIdle(page);
   const bFill = `u-${await page.locator('li[aria-label="Buildings"]').getAttribute("data-layer-id")}-fill`;
-  expect(JSON.stringify((await styleLayer(page, bFill))?.paint?.["fill-opacity"])).toContain("0.30000000000000004");
+  expect(unselectedFillOpacity(await styleLayer(page, bFill))).toBeCloseTo(SINGLE_FILL_OPACITY * 0.4, 6);
   expect((await mapState(page)).layers).toContain("bm-hillshade");
   await page.getByRole("button", { name: "Bookmarks", exact: true }).click();
   await page.getByLabel("Bookmark name").fill("Oude Kerk");

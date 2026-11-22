@@ -4,7 +4,7 @@
  * narrow browser, unpublish propagation, account isolation).
  */
 import { type Browser, type Page, expect, test } from "@playwright/test";
-import { featurePoint, geodesicDistance, jumpTo, mapBox, mapState, randomCredentials, selectionTotal, styleLayer, unproject, waitMapIdle } from "./helpers";
+import { SINGLE_FILL_OPACITY, featurePoint, geodesicDistance, jumpTo, mapBox, mapState, randomCredentials, selectionTotal, styleLayer, unproject, unselectedFillOpacity, waitMapIdle } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -73,7 +73,7 @@ test("MAP-01: add and remove public layers, groups, visibility, opacity, order, 
   await page.getByRole("slider", { name: "Buildings opacity" }).fill("40");
   await waitMapIdle(page);
   const fill = await styleLayer(page, bFill);
-  expect(JSON.stringify(fill?.paint?.["fill-opacity"])).toContain("0.30000000000000004");
+  expect(unselectedFillOpacity(fill)).toBeCloseTo(SINGLE_FILL_OPACITY * 0.4, 6);
 
   // Reorder with keyboard-accessible buttons: Base data above Points of interest
   const before = (await mapState(page)).layers;
@@ -239,17 +239,18 @@ test("MAP-02: measurement, coordinates, scale/north, bookmarks survive reload", 
   await expect(page.locator(".maplibregl-ctrl-scale")).toBeVisible();
   await expect(page.locator(".maplibregl-ctrl-compass")).toBeVisible();
 
-  // Navigate by coordinates and by bounding box from the search field
-  await page.getByLabel("Search tools, layers and coordinates").fill("52.0080, 4.3700");
-  await expect(page.locator(".command-cat.loc")).toHaveText("Locations");
-  await page.keyboard.press("Enter");
+  // Navigate by coordinates and by bounding box from the search field. Place and coordinate
+  // results from the host arrive after a short delay and go first, so pick the result itself.
+  const search = page.getByLabel(/^Search places, addresses, coordinates/);
+  await search.fill("52.0080, 4.3700");
+  await page.getByRole("option", { name: /^Go to 52\.008/ }).first().dispatchEvent("mousedown");
   await page.waitForTimeout(900);
   await waitMapIdle(page);
   const c = (await mapState(page)).center;
   expect(c[0]).toBeCloseTo(4.37, 4);
   expect(c[1]).toBeCloseTo(52.008, 4);
-  await page.getByLabel("Search tools, layers and coordinates").fill("bbox 4.35,52.00,4.37,52.02");
-  await page.keyboard.press("Enter");
+  await search.fill("bbox 4.35,52.00,4.37,52.02");
+  await page.getByRole("option", { name: /^Zoom to box/ }).dispatchEvent("mousedown");
   await page.waitForTimeout(900);
   await waitMapIdle(page);
   const c2 = (await mapState(page)).center;
