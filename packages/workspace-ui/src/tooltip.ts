@@ -17,6 +17,26 @@ let current: HTMLElement | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let lastHidden = 0;
 let installed = false;
+const OFF_KEY = "solvor.tooltips.off";
+
+/** The Settings choice "Show tooltips on buttons" (kept on this device). */
+export function tooltipsEnabled(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(OFF_KEY) !== "1";
+  } catch {
+    return true;
+  }
+}
+
+export function setTooltipsEnabled(on: boolean): void {
+  try {
+    if (on) globalThis.localStorage?.removeItem(OFF_KEY);
+    else globalThis.localStorage?.setItem(OFF_KEY, "1");
+  } catch {
+    // Storage unavailable: the choice lasts until the page is reloaded.
+  }
+  if (!on) hide();
+}
 
 function textOf(el: HTMLElement): { text: string; keys: string | null; described: boolean } | null {
   if (el.dataset.tip === "") return null;
@@ -69,6 +89,7 @@ function place(el: HTMLElement, t: HTMLDivElement) {
 }
 
 function show(el: HTMLElement) {
+  if (!tooltipsEnabled()) return;
   const info = textOf(el);
   if (!info || !el.isConnected) return;
   const t = element();

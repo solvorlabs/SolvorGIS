@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { change, undoChange } from "../history";
+import { notify } from "../notify";
 import { addBookmark, newLayer } from "../project";
 import { type Workspace, useWs } from "../store";
 import type { Publication } from "../transport";
@@ -114,7 +116,16 @@ export function BookmarksPanel({ ws }: { ws: Workspace }) {
             </button>
             <span className="muted"> z{b.zoom.toFixed(1)}</span>
             {!readOnly && (
-              <button type="button" className="icon-btn" aria-label={`Delete bookmark ${b.name}`} onClick={() => ws.getState().update((d) => ({ ...d, bookmarks: d.bookmarks.filter((x) => x.id !== b.id) }))}>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={`Delete bookmark ${b.name}`}
+                data-tip="Delete this bookmark"
+                onClick={() => {
+                  const token = change(ws, `Delete bookmark ${b.name}`, (d) => ({ ...d, bookmarks: d.bookmarks.filter((x) => x.id !== b.id) }));
+                  notify(`Deleted bookmark “${b.name}”`, { action: { label: "Undo", run: () => undoChange(ws, token) } });
+                }}
+              >
                 ×
               </button>
             )}

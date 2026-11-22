@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { DataSetCatalog } from "@solvor/contracts";
 import {
   ConflictError,
+  CrashGuard,
   ProjectPicker,
   type ProofScenario,
   ProofWorkspace,
@@ -10,6 +11,7 @@ import {
   type Transport,
   ViewerMessage,
   Workspace,
+  setHostInfo,
 } from "@solvor/workspace-ui";
 import "@solvor/workspace-ui/styles.css";
 import { StrictMode, useEffect, useState } from "react";
@@ -23,6 +25,9 @@ interface LaunchInfo {
   forcedOffline: boolean;
   /** False when SOLVOR_NO_TOUR is set (automated test sessions). */
   tour?: boolean;
+  version?: string;
+  arch?: string;
+  webview?: string | null;
 }
 
 /** Typed command errors from the Rust adapter. */
@@ -105,7 +110,27 @@ function DesktopApp({ transport }: { transport: Transport }) {
   );
 }
 
-// The window opens fullscreen (tauri.conf.json); F11 leaves and re-enters it, as in browsers.
+// The window opens fullscreen (tauri.conf.json) unless Settings turned that off; F11 leaves and
+// re-enters it, as in browsers.
+const FULLSCREEN_KEY = "solvor.fullscreen";
+function startFullscreen(): boolean {
+  try {
+    return localStorage.getItem(FULLSCREEN_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+if (!startFullscreen()) void getCurrentWindow().setFullscreen(false).catch(() => undefined);
+
+// The webview's own right-click menu (Back, Reload, Inspect…) is not part of the app. Text fields
+// and selected text keep it for cut, copy and paste; the app's own menus prevent it themselves.
+document.addEventListener("contextmenu", (e) => {
+  if (e.defaultPrevented) return;
+  const t = e.target as HTMLElement | null;
+  const editable = t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || Boolean(t?.isContentEditable);
+  if (!editable && !window.getSelection()?.toString()) e.preventDefault();
+});
+
 window.addEventListener("keydown", (e) => {
   if (e.key !== "F11" || e.repeat) return;
   e.preventDefault();
@@ -115,6 +140,25 @@ window.addEventListener("keydown", (e) => {
 
 const info = await invoke<LaunchInfo>("launch_config");
 const transport = localTransport(info);
+const OS_NAME: Record<string, string> = { windows: "Windows", macos: "macOS", linux: "Linux" };
+setHostInfo({
+  host: "desktop",
+  version: info.version ?? "0.1.0",
+  platform: OS_NAME[info.platform] ?? info.platform,
+  details: { ...(info.webview ? { WebView: info.webview } : {}), ...(info.arch ? { Architecture: info.arch } : {}) },
+  saveFile: async (name, text) => `Saved ${(await call<{ path: string }>("save_export_file", { name, text, dir: null })).path}`,
+  fullscreen: {
+    startup: startFullscreen(),
+    set(on) {
+      try {
+        localStorage.setItem(FULLSCREEN_KEY, on ? "1" : "0");
+      } catch {
+        // Storage unavailable: the choice applies to this session only.
+      }
+      void getCurrentWindow().setFullscreen(on).catch(() => undefined);
+    },
+  },
+});
 const rootEl = document.getElementById("root");
 if (!rootEl) throw new Error("missing #root element");
 createRoot(rootEl).render(
@@ -122,7 +166,9 @@ createRoot(rootEl).render(
     {info.launch.proof ? (
       <ProofWorkspace transport={transport} proof={{ scenario: info.launch.proof, processStartUnixMs: info.startedUnixMs }} />
     ) : (
-      <DesktopApp transport={transport} />
+      <CrashGuard name="Solvor" variant="screen">
+        <DesktopApp transport={transport} />
+      </CrashGuard>
     )}
   </StrictMode>,
 );

@@ -2,8 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatCoordinate, parseLocation } from "../geo";
 import { drawOrder, findNode, updateNode } from "../project";
 import { MODE_LABEL, type Mode, type Panel, type Workspace, useWs } from "../store";
-import { THEME_LABEL, ThemeSelect, type ThemePref, setThemePref } from "../theme";
+import { THEME_LABEL, type ThemePref, setThemePref } from "../theme";
 import { startTour } from "./Tour";
+import { copyText } from "../clipboard";
+import { redoAction, undoAction, useHistory } from "../history";
+import { openMenu } from "./ContextMenu";
+import { openDialog } from "./Dialogs";
 
 const NAV: Array<{ id: Panel; label: string; key: string }> = [
   { id: "browse", label: "Browse Data", key: "1" },
@@ -72,6 +76,12 @@ export function useCommands(ws: Workspace, query: string): Command[] {
     out.push({ id: "panel-print", category: "Actions", label: "Open Print layout", run: () => ws.setState({ panel: "print" }) });
     out.push({ id: "panel-help", category: "Actions", label: "Open Help", run: () => ws.setState({ panel: "help" }) });
     out.push({ id: "product-tour", category: "Actions", label: "Take the product tour", run: () => startTour() });
+    out.push({ id: "undo", category: "Actions", label: "Undo", hint: "Ctrl+Z", run: () => undoAction(ws) });
+    out.push({ id: "redo", category: "Actions", label: "Redo", hint: "Ctrl+Y", run: () => redoAction(ws) });
+    out.push({ id: "settings", category: "Actions", label: "Settings", hint: "Ctrl+,", run: () => openDialog("settings") });
+    out.push({ id: "about", category: "Actions", label: "About Solvor GIS", run: () => openDialog("about") });
+    out.push({ id: "report", category: "Actions", label: "Report a problem", run: () => openDialog("report") });
+    out.push({ id: "copy-centre", category: "Actions", label: "Copy map centre coordinates", run: () => { const b = mapApi?.bounds(); if (b) void copyText(formatCoordinate([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], doc.coordinatePreferences?.display ?? "decimal_degrees"), "Coordinates"); } });
     for (const t of ["light", "dark", "system"] as ThemePref[]) out.push({ id: `theme-${t}`, category: "Actions", label: `Theme: ${THEME_LABEL[t]}`, run: () => setThemePref(t) });
     out.push({ id: "north", category: "Actions", label: "Reset map to north", run: () => mapApi?.resetNorth() });
     for (const m of Object.keys(MODE_LABEL) as Mode[]) out.push({ id: `mode-${m}`, category: "Tools", label: MODE_LABEL[m], run: () => ws.getState().setMode(m) });
@@ -256,6 +266,7 @@ export function TopBar({ ws, onExit, extra }: { ws: Workspace; onExit?: () => vo
           {offline ? " · offline" : ""}
         </span>
       )}
+      {!readOnly && <UndoRedo ws={ws} />}
       <SearchBox ws={ws} />
       <nav className="primary-nav" aria-label="Workspace" data-tour="nav">
         {NAV.map((n) => {
@@ -275,9 +286,39 @@ export function TopBar({ ws, onExit, extra }: { ws: Workspace; onExit?: () => vo
           );
         })}
       </nav>
-      <ThemeSelect />
+      <button type="button" className="icon-btn settings-btn" aria-label="Settings" aria-keyshortcuts="Control+," data-tip="Settings: theme, units and start-up" data-testid="open-settings" onClick={() => openDialog("settings")}>
+        <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+          <path
+            d="M10 12.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2Zm6.3-1.4.1-1.2-.1-1.2 1.6-1.3-1.6-2.8-2 .7a6.6 6.6 0 0 0-2-1.2L12 2.1H8.8l-.4 2.1c-.7.3-1.4.7-2 1.2l-2-.7-1.6 2.8 1.6 1.3-.1 1.2.1 1.2-1.6 1.3 1.6 2.8 2-.7c.6.5 1.3.9 2 1.2l.4 2.1H12l.4-2.1c.7-.3 1.4-.7 2-1.2l2 .7 1.6-2.8Z"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.3"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
       {extra}
     </header>
+  );
+}
+
+function UndoRedo({ ws }: { ws: Workspace }) {
+  const h = useHistory(ws);
+  const editing = useWs(ws, (s) => s.editing);
+  // While a layer is being edited, its own history answers (the buttons stay available).
+  return (
+    <span className="undo-redo" role="group" aria-label="Undo and redo">
+      <button type="button" className="icon-btn" aria-label="Undo" aria-keyshortcuts="Control+Z" data-tip={editing ? "Undo the last feature edit" : h.undo ? `Undo: ${h.undo}` : "Nothing to undo"} disabled={!editing && !h.undo} data-testid="undo" onClick={() => undoAction(ws)}>
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M5.5 3 2.5 6l3 3M2.5 6h7a4 4 0 0 1 0 8h-2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      <button type="button" className="icon-btn" aria-label="Redo" aria-keyshortcuts="Control+Y" data-tip={editing ? "Redo the last feature edit" : h.redo ? `Redo: ${h.redo}` : "Nothing to redo"} disabled={!editing && !h.redo} data-testid="redo" onClick={() => redoAction(ws)}>
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M10.5 3l3 3-3 3M13.5 6h-7a4 4 0 0 0 0 8h2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+    </span>
   );
 }
 
@@ -362,6 +403,17 @@ export function StatusBar({ ws }: { ws: Workspace }) {
         className="coord"
         title="Switch coordinate format"
         data-testid="cursor-coords"
+        onContextMenu={(e) =>
+          shown &&
+          openMenu(
+            e,
+            [
+              { label: "Copy coordinates", run: () => void copyText(formatCoordinate(shown, display), "Coordinates") },
+              { label: display === "dms" ? "Show decimal degrees" : "Show degrees, minutes, seconds", disabled: readOnly, run: () => ws.getState().update((d) => ({ ...d, coordinatePreferences: { ...d.coordinatePreferences, display: display === "dms" ? "decimal_degrees" : "dms" } })) },
+            ],
+            { label: "Coordinate actions" },
+          )
+        }
         onClick={() => !readOnly && ws.getState().update((d) => ({ ...d, coordinatePreferences: { ...d.coordinatePreferences, display: display === "dms" ? "decimal_degrees" : "dms" } }))}
       >
         {shown ? formatCoordinate(shown, display) : "—"}

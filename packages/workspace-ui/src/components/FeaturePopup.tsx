@@ -1,3 +1,7 @@
+import { attributesText, copyText } from "../clipboard";
+import { formatCoordinate } from "../geo";
+import { openMenu } from "./ContextMenu";
+import { CopyIcon } from "./icons";
 import { buildingHeight } from "./Terrain";
 import { type Workspace, useWs } from "../store";
 import { datasetOf } from "../style";
@@ -14,7 +18,27 @@ export function FeaturePopup({ ws, x, y }: { ws: Workspace; x: number; y: number
     .filter(([k, v]) => k !== "mvt_id" && v !== null && v !== "" && k !== (d?.titleAttribute ?? "name"))
     .slice(0, 4);
   return (
-    <div className="feature-popup" role="dialog" aria-label={`${popup.layerName}: ${title}`} style={{ left: x, top: y }} data-testid="feature-popup">
+    <div
+      className="feature-popup"
+      role="dialog"
+      aria-label={`${popup.layerName}: ${title}`}
+      style={{ left: x, top: y }}
+      data-testid="feature-popup"
+      onContextMenu={(e) => {
+        const dd = (e.target as Element).closest?.("[data-attr]") as HTMLElement | null;
+        const key = dd?.dataset.attr;
+        openMenu(
+          e,
+          [
+            ...(key ? [{ label: `Copy ${key}`, run: () => void copyText(String(popup.properties[key] ?? ""), "Value") }] : []),
+            { label: "Copy all attributes", run: () => void copyText(attributesText(popup.properties), "Attributes") },
+            { label: "Copy name", run: () => void copyText(title, "Name") },
+            { label: "Copy coordinates", run: () => void copyText(formatCoordinate(popup.lngLat, ws.getState().doc.coordinatePreferences?.display ?? "decimal_degrees"), "Coordinates") },
+          ],
+          { label: "Feature actions" },
+        );
+      }}
+    >
       <div className="feature-popup-head">
         <div>
           <div className="eyebrow">{popup.layerName}</div>
@@ -32,7 +56,7 @@ export function FeaturePopup({ ws, x, y }: { ws: Workspace; x: number; y: number
       {rows.length > 0 && (
         <dl className="kv">
           {rows.map(([k, v]) => (
-            <div key={k}>
+            <div key={k} data-attr={k}>
               <dt>{k}</dt>
               <dd>{String(v)}</dd>
             </div>
@@ -41,6 +65,9 @@ export function FeaturePopup({ ws, x, y }: { ws: Workspace; x: number; y: number
       )}
       <div className="feature-popup-foot">
         <span className="muted">ID {popup.id}</span>
+        <button type="button" className="icon-btn popup-copy" data-tip="Copy all attributes" aria-label="Copy all attributes" data-testid="popup-copy" onClick={() => void copyText(attributesText(popup.properties), "Attributes")}>
+          <CopyIcon />
+        </button>
         {popup.datasetLogicalId.startsWith("user:") ? (
           <button data-tip="Open the attribute table" type="button" className="link-btn" onClick={() => ws.setState({ tableDatasetId: popup.datasetLogicalId.slice(5) })}>
             Open table

@@ -1,4 +1,7 @@
 import type { DataSetCatalog } from "@solvor/contracts";
+import { openMenu } from "./components/ContextMenu";
+import { notify } from "./notify";
+import { AppOverlays } from "./Workspace";
 import { useEffect, useRef, useState } from "react";
 import { type PackageProgress, errorText, formatBytes } from "./data";
 import { blankProject, exampleProject } from "./project";
@@ -173,7 +176,34 @@ export function ProjectPicker({
         <ul className="start-recent" aria-label="Recent projects">
           {(projects.data ?? []).map((p) => (
             <li key={p.id}>
-              <button data-tip={`Open ${p.name}`} type="button" className="start-recent-open" onClick={() => open(p.id)} data-testid="recent-project">
+              <button
+                data-tip={`Open ${p.name}`}
+                type="button"
+                className="start-recent-open"
+                onClick={() => open(p.id)}
+                data-testid="recent-project"
+                onContextMenu={(e) =>
+                  openMenu(
+                    e,
+                    [
+                      { label: "Open", run: () => open(p.id) },
+                      {
+                        label: "Move to the trash",
+                        danger: true,
+                        divider: true,
+                        run: async () => {
+                          if (window.confirm(`Move “${p.name}” to the trash?`)) {
+                            await transport.deleteProject(p.id);
+                            projects.reload();
+                            notify(`Moved “${p.name}” to the trash`);
+                          }
+                        },
+                      },
+                    ],
+                    { label: `${p.name} actions` },
+                  )
+                }
+              >
                 {p.name}
               </button>
               <span className="start-recent-meta">
@@ -199,6 +229,7 @@ export function ProjectPicker({
           ))}
           {projects.data?.length === 0 && <li className="start-empty">No projects yet. Open the example project to see what Solvor can do with this region.</li>}
         </ul>
+        <AppOverlays />
     </StartShell>
   );
 }

@@ -5,6 +5,9 @@ import { type Cursor, type DatasetRecord, type FieldType, type HistoryEntry, typ
 import { type Workspace, useWs } from "../store";
 import { isReadOnlyDataset, layersOfDataset, runEdit, undoRedo } from "../userdata";
 import { updateNode } from "../project";
+import { copyText, isTextField, toTsv } from "../clipboard";
+import { notify } from "../notify";
+import { openMenu } from "./ContextMenu";
 
 const OPS = [
   { op: "=", label: "equals" },
@@ -269,8 +272,60 @@ export function AttributeTable({ ws }: { ws: Workspace }) {
 
   const toggleSel = (fid: number) => setSelected((s) => (s.includes(fid) ? s.filter((x) => x !== fid) : [...s, fid]));
 
+  /** Copy rows as tab-separated text (pastes into a spreadsheet as cells). */
+  const copyRows = async (fids: number[]) => {
+    let list = rows.filter((r) => fids.includes(r.fid));
+    if (list.length < fids.length && transport.data) {
+      try {
+        list = (await transport.data.table(projectId, rec.id, { fids: fids.slice(0, 5000), limit: 5000 })).rows;
+      } catch (e) {
+        setError(errorText(e));
+        return;
+      }
+    }
+    const names = fields.map((f) => f.name);
+    void copyText(toTsv(["fid", ...names], list.map((r) => [r.fid, ...names.map((n) => r.properties[n])])), list.length === 1 ? "Row" : `${list.length} rows`);
+  };
+
+  const deleteRows = async (fids: number[]) => {
+    try {
+      await runEdit(ws, rec.id, { op: "delete", fids });
+      setSelected((s) => s.filter((x) => !fids.includes(x)));
+      notify(`Deleted ${fids.length} row${fids.length === 1 ? "" : "s"}`, { action: { label: "Undo", run: () => void undoRedo(ws, rec.id, "undo") } });
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const rowMenu = (e: React.MouseEvent, r: TableRow) => {
+    const field = (e.target as Element).closest?.("td[data-field]")?.getAttribute("data-field") ?? null;
+    const many = selected.includes(r.fid) && selected.length > 1 ? selected : [r.fid];
+    openMenu(
+      e,
+      [
+        ...(field ? [{ label: `Copy ${field}`, run: () => void copyText(String(r.properties[field] ?? ""), "Value") }] : []),
+        { label: many.length > 1 ? `Copy ${many.length} selected rows` : "Copy row", run: () => void copyRows(many) },
+        { label: "Zoom to feature", divider: true, disabled: !r.bbox, run: () => r.bbox && mapApi?.fitBounds(r.bbox) },
+        { label: many.length > 1 ? "Show selected on map" : "Show on map", run: () => ws.setState({ selection: { byDataset: { [`user:${rec.id}`]: many }, method: "list", truncated: false, pending: false } }) },
+        ...(!readOnly && field ? [{ label: `Edit ${field}`, run: () => setEditing({ fid: r.fid, field, value: r.properties[field] === null || r.properties[field] === undefined ? "" : String(r.properties[field]) }) }] : []),
+        ...(!readOnly ? [{ label: many.length > 1 ? `Delete ${many.length} rows` : "Delete row", danger: true, divider: true, run: () => void deleteRows(many) }] : []),
+      ],
+      { label: `Row ${r.fid} actions` },
+    );
+  };
+
   return (
-    <section className="table-drawer" aria-label={`${rec.name} attribute table`} data-testid="attribute-table">
+    <section
+      className="table-drawer"
+      aria-label={`${rec.name} attribute table`}
+      data-testid="attribute-table"
+      onKeyDown={(e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c" && selected.length && !isTextField(e.target) && !window.getSelection()?.toString()) {
+          e.preventDefault();
+          void copyRows(selected);
+        }
+      }}
+    >
       <header className="table-head">
         <h2>
           {rec.name} <span className="muted">· {total?.toLocaleString() ?? "…"} rows · revision {rec.revision}</span>
@@ -433,7 +488,7 @@ export function AttributeTable({ ws }: { ws: Workspace }) {
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.fid} className={selected.includes(r.fid) ? "selected" : ""} data-fid={r.fid}>
+              <tr key={r.fid} className={selected.includes(r.fid) ? "selected" : ""} data-fid={r.fid} onContextMenu={(e) => rowMenu(e, r)}>
                 <td>
                   <input type="checkbox" aria-label={`Select row ${r.fid}`} checked={selected.includes(r.fid)} onChange={() => toggleSel(r.fid)} />
                 </td>
@@ -478,9 +533,17 @@ export function AttributeTable({ ws }: { ws: Workspace }) {
         <button data-tip="Next page" type="button" className="btn" disabled={!next} onClick={() => next && setCursors([...cursors, next])} data-testid="table-next">
           Next ›
         </button>
+        {selected.length > 0 && readOnly && (
+          <button data-tip="Copy the selected rows (Ctrl+C)" type="button" className="btn" onClick={() => void copyRows(selected)}>
+            Copy {selected.length}
+          </button>
+        )}
         {selected.length > 0 && !readOnly && (
           <>
             <span className="muted">{selected.length} selected</span>
+            <button data-tip="Copy the selected rows (Ctrl+C)" type="button" className="btn" data-testid="copy-rows" onClick={() => void copyRows(selected)}>
+              Copy
+            </button>
             <button data-tip="Select these rows on the map" type="button" className="btn" onClick={() => ws.setState({ selection: { byDataset: { [`user:${rec.id}`]: selected }, method: "list", truncated: false, pending: false } })}>
               Show on map
             </button>
@@ -488,14 +551,7 @@ export function AttributeTable({ ws }: { ws: Workspace }) {
               type="button"
               className="btn danger"
               data-testid="delete-rows"
-              onClick={async () => {
-                try {
-                  await runEdit(ws, rec.id, { op: "delete", fids: selected });
-                  setSelected([]);
-                } catch (e) {
-                  setError(errorText(e));
-                }
-              }}
+              onClick={() => void deleteRows(selected)}
             >
               Delete
             </button>

@@ -1,6 +1,10 @@
 import { AttributionControl, Map as MlMap, type MapGeoJSONFeature, type MapMouseEvent, NavigationControl, ScaleControl } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
-import { bearing, formatArea as formatAr, formatDistance as formatLen, type LngLat, lineLength, polygonArea } from "../geo";
+import { bearing, formatArea as formatAr, formatCoordinate, formatDistance as formatLen, type LngLat, lineLength, polygonArea } from "../geo";
+import { attributesText, copyText } from "../clipboard";
+import { notify } from "../notify";
+import { type MenuItem, openMenu } from "./ContextMenu";
+import { CopyIcon } from "./icons";
 import { ensureMapLibre } from "../maplibre";
 import { circlePolygon, runSelection } from "../selection";
 import { type Workspace, useWs } from "../store";
@@ -24,6 +28,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const draw = useRef<{ pts: LngLat[]; boxStart: LngLat | null; free: boolean }>({ pts: [], boxStart: null, free: false });
+  const scaleRef = useRef<ScaleControl | null>(null);
   const [, tick] = useState(0);
   const doc = useWs(ws, (s) => s.doc);
   const catalog = useWs(ws, (s) => s.catalog);
@@ -60,7 +65,9 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
     mapRef.current = map;
     panes.left = map;
     map.addControl(new NavigationControl({ showCompass: true, visualizePitch: false }), "top-right");
-    map.addControl(new ScaleControl({ unit: units, maxWidth: 140 }), "bottom-left");
+    const scale = new ScaleControl({ unit: units, maxWidth: 140 });
+    scaleRef.current = scale;
+    map.addControl(scale, "bottom-left");
     map.addControl(new AttributionControl({ compact: true }), "bottom-right");
     map.getCanvas().setAttribute("aria-label", `${label}. Use arrow keys to pan, plus and minus to zoom.`);
     map.getCanvas().setAttribute("role", "application");
@@ -292,6 +299,93 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       }
     });
 
+    // Right-click menu. A right-drag rotates the map, so only a click without movement opens it.
+    let rightDown: { x: number; y: number } | null = null;
+    const onRightDown = (ev: MouseEvent) => {
+      if (ev.button === 2) rightDown = { x: ev.clientX, y: ev.clientY };
+    };
+    map.getCanvasContainer().addEventListener("mousedown", onRightDown, true);
+    map.on("contextmenu", (e: MapMouseEvent) => {
+      const oe = e.originalEvent;
+      const moved = rightDown && Math.hypot(oe.clientX - rightDown.x, oe.clientY - rightDown.y) > 5;
+      rightDown = null;
+      if (moved) return;
+      const keyboard = !oe.clientX && !oe.clientY;
+      const ll = keyboard ? map.getCenter() : e.lngLat;
+      const pt = keyboard ? map.project(ll) : e.point;
+      const rect = map.getContainer().getBoundingClientRect();
+      const st = ws.getState();
+      const p: LngLat = [ll.lng, ll.lat];
+      const display = st.doc.coordinatePreferences?.display ?? "decimal_degrees";
+      const shown = formatCoordinate(p, display);
+      const other = display === "dms" ? formatCoordinate(p, "decimal_degrees") : formatCoordinate(p, "dms");
+      const hits = renderedFeatures(map.queryRenderedFeatures([[pt.x - 4, pt.y - 4], [pt.x + 4, pt.y + 4]], { layers: queryableIds() }));
+      const top = hits[0];
+      const items: MenuItem[] = [
+        { label: "Copy coordinates", run: () => void copyText(shown, "Coordinates") },
+        { label: display === "dms" ? "Copy as decimal degrees" : "Copy as degrees, minutes, seconds", run: () => void copyText(other, "Coordinates") },
+      ];
+      if (top) {
+        const name = typeof top.properties.name === "string" ? top.properties.name : null;
+        items.push(
+          {
+            label: name ? `Details of ${name.length > 28 ? `${name.slice(0, 27)}…` : name}` : `${top.layerName.replace(/s$/, "")} details`,
+            divider: true,
+            run: () => ws.setState({ mode: "inspect", popup: { lngLat: p, ...top }, selection: { byDataset: { [top.datasetLogicalId]: [top.id] }, method: "click", truncated: false, pending: false } }),
+          },
+          { label: "Copy feature attributes", run: () => void copyText(attributesText(top.properties), "Attributes") },
+        );
+        if (top.datasetLogicalId.startsWith("user:")) items.push({ label: "Open attribute table", run: () => ws.setState({ tableDatasetId: top.datasetLogicalId.slice(5) }) });
+      }
+      const loc = st.transport.data?.location;
+      if (loc) {
+        items.push({
+          label: "What's here?",
+          divider: true,
+          run: () =>
+            void loc
+              .reverse(st.projectId, { lon: p[0], lat: p[1], limit: 1 })
+              .then((r) => {
+                const near = r.nearest[0];
+                const area = [...r.admin].sort((a, b) => b.level - a.level)[0];
+                const text = near ? `${near.label} (${near.category}), ${Math.round(near.distance)} ${near.units} away` : area ? `In ${area.name}` : (r.message ?? "Nothing recorded here");
+                notify(text, { action: { label: "Copy", run: () => void copyText(near?.label ?? area?.name ?? shown, "Place") }, ms: 9000 });
+              })
+              .catch((err: unknown) => notify(`Could not look up this place: ${err instanceof Error ? err.message : String(err)}`, { tone: "error" })),
+        });
+      }
+      items.push({
+        label: "Elevation here",
+        divider: !loc,
+        run: () =>
+          void st.transport
+            .sampleElevation([p])
+            .then(([z]) => notify(z === null || z === undefined ? "No elevation data here" : `Elevation ${z.toFixed(1)} m`, { ms: 6000 }))
+            .catch((err: unknown) => notify(`Elevation not available: ${err instanceof Error ? err.message : String(err)}`, { tone: "error" })),
+      });
+      if (loc?.route && !st.readOnly) {
+        const stop = (i: "first" | "last") => () => {
+          const stops = [...ws.getState().routeStops];
+          stops[i === "first" ? 0 : stops.length - 1] = { lon: p[0], lat: p[1], label: shown };
+          ws.setState({ routeStops: stops, panel: "directions" });
+        };
+        items.push({ label: "Directions from here", run: stop("first") }, { label: "Directions to here", run: stop("last") });
+      }
+      items.push(
+        {
+          label: "Measure distance from here",
+          divider: true,
+          run: () => {
+            ws.getState().setMode("measure-distance");
+            map.fire("click", { lngLat: ll, point: pt, originalEvent: oe } as unknown as MapMouseEvent);
+          },
+        },
+        { label: "Centre map here", run: () => map.easeTo({ center: ll, duration: 400 }) },
+        { label: "Zoom in here", run: () => map.easeTo({ center: ll, zoom: map.getZoom() + 1.5, duration: 400 }) },
+      );
+      openMenu({ x: rect.left + pt.x, y: rect.top + pt.y }, items, { label: "Map actions", title: shown });
+    });
+
     map.on("dblclick", (e) => {
       const st = ws.getState();
       if (st.mode === "select-polygon" || st.mode === "measure-distance" || st.mode === "measure-area" || SKETCH.includes(st.mode)) {
@@ -368,6 +462,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
 
     return () => {
       window.removeEventListener("keydown", onKey);
+      map.getCanvasContainer().removeEventListener("mousedown", onRightDown, true);
       detachEditing();
       unsubMode();
       ws.setState({ mapApi: null, mapReady: false });
@@ -392,6 +487,11 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
     map.setStyle(compiled.style, { diff: true });
     ws.setState({ styleLayers: compiled.layers, missingDatasets: compiled.missingDatasets, timeGaps: compiled.timeGaps });
   }, [doc.layerTree, doc.basemap, catalog, ws, doc, datasets, view3d, crossFilter]);
+
+  // --- the scale bar follows the project's units (Settings → Units and coordinates)
+  useEffect(() => {
+    scaleRef.current?.setUnit(units);
+  }, [units]);
 
   // --- 3D camera: tilt allowed only in 3D; leaving 3D returns to a flat, north-up view ---------
   useEffect(() => {
@@ -490,6 +590,7 @@ function MeasureReadout({ ws, units }: { ws: Workspace; units: "metric" | "imper
   }
   if (!mode.startsWith("measure") && mode !== "elevation") return null;
   let text = "Click on the map to start. Double-click or press Enter to finish.";
+  if ((mode === "measure-distance" || mode === "measure-area") && m.points.length > 0 && !m.done) text = "Click the next point. Double-click or press Enter to finish.";
   if (mode === "measure-distance" && m.points.length > 1) text = `Distance ${formatLen(lineLength(m.points), units)}`;
   if (mode === "measure-area" && m.points.length > 2) {
     const a = polygonArea(m.points);
@@ -504,9 +605,15 @@ function MeasureReadout({ ws, units }: { ws: Workspace; units: "metric" | "imper
   if (mode === "elevation") {
     text = m.points.length === 0 ? "Click a point to sample the DEM." : m.elevations === undefined ? "Sampling…" : m.elevations[0] === null ? "No elevation data at this point." : `Elevation ${(m.elevations[0] as number).toFixed(2)} m (Copernicus DEM, EGM2008)`;
   }
+  const result = /^(Distance|Area|Bearing|Elevation) /.test(text);
   return (
     <output className="measure-readout" data-testid="measure-readout" aria-live="polite">
       {text}
+      {result && (
+        <button type="button" className="readout-copy" data-tip="Copy the measurement" aria-label="Copy the measurement" onClick={() => void copyText(text, "Measurement")}>
+          <CopyIcon />
+        </button>
+      )}
     </output>
   );
 }

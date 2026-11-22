@@ -1,6 +1,7 @@
 import type { DataSetCatalog, PublicMap } from "@solvor/contracts";
 import {
   ConflictError,
+  CrashGuard,
   ProjectPicker,
   PublicViewer,
   StartShell,
@@ -8,6 +9,7 @@ import {
   type Transport,
   ViewerMessage,
   Workspace,
+  setHostInfo,
   useAsync,
 } from "@solvor/workspace-ui";
 import "@solvor/workspace-ui/styles.css";
@@ -227,10 +229,15 @@ function App() {
   );
 }
 
+declare const __APP_VERSION__: string;
+setHostInfo({ host: "web", version: typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "0.1.0" });
+
 const rootEl = document.getElementById("root");
 if (!rootEl) throw new Error("missing #root element");
 createRoot(rootEl).render(
   <StrictMode>
-    <App />
+    <CrashGuard name="Solvor" variant="screen">
+      <App />
+    </CrashGuard>
   </StrictMode>,
 );

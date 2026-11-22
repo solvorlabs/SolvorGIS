@@ -194,6 +194,27 @@ export function reparentNode(nodes: LayerNode[], id: string, parentId: string | 
   });
 }
 
+/** Copy a layer or group (with new ids) and place the copy just above the original. */
+export function duplicateNode(nodes: LayerNode[], id: string): { tree: LayerNode[]; copyId: string | null } {
+  const node = findNode(nodes, id);
+  if (!node) return { tree: nodes, copyId: null };
+  const fresh = (n: LayerNode): LayerNode =>
+    n.kind === "group" ? { ...structuredClone(n), id: localId("group"), children: n.children.map(fresh) } : { ...structuredClone(n), id: localId("layer") };
+  const copy = { ...fresh(node), name: `${node.name} (copy)` } as LayerNode;
+  const parent = parentOf(nodes, id);
+  const siblings = parent ? parent.children : nodes;
+  const index = siblings.findIndex((n) => n.id === id);
+  const withCopy = parent === null ? [...nodes.slice(0, index), copy, ...nodes.slice(index)] : mapTree(nodes, (n) => (n.id === parent.id && n.kind === "group" ? { ...n, children: [...n.children.slice(0, index), copy, ...n.children.slice(index)] } : n));
+  return { tree: withCopy, copyId: copy.id };
+}
+
+/** Move a node to the top or the bottom of its group. */
+export function moveToEnd(nodes: LayerNode[], id: string, end: "top" | "bottom"): LayerNode[] {
+  const parent = parentOf(nodes, id);
+  const siblings = parent ? parent.children : nodes;
+  return reparentNode(nodes, id, parent?.id ?? null, end === "top" ? 0 : siblings.length);
+}
+
 export function addGroup(nodes: LayerNode[], name: string): LayerNode[] {
   return [{ kind: "group", id: localId("group"), name, visible: true, expanded: true, children: [] }, ...nodes];
 }

@@ -3,6 +3,15 @@ import { selectionCount } from "../selection";
 import { type Workspace, useWs } from "../store";
 import { datasetOf } from "../style";
 import type { FeatureRecord } from "../transport";
+import { copyText, toTsv } from "../clipboard";
+import { openMenu } from "./ContextMenu";
+
+/** Copy features of a public layer as tab-separated text (first 5,000). */
+async function copyFeatures(ws: Workspace, datasetLogicalId: string, ids: number[], columns: string[]) {
+  const recs = await ws.getState().transport.getFeatures(datasetLogicalId, ids.slice(0, 5000));
+  const attrs = columns.filter((c) => c !== "id");
+  void copyText(toTsv(columns, recs.map((r) => [r.id, ...attrs.map((a) => r.properties[a])])), recs.length === 1 ? "Feature" : `${recs.length} features`);
+}
 
 const ROW_H = 30;
 const PAGE = 200;
@@ -49,7 +58,22 @@ function VirtualTable({ ws, datasetLogicalId, ids }: { ws: Workspace; datasetLog
     const id = ids[i] as number;
     const r = records.get(id);
     rows.push(
-      <tr key={id} style={{ position: "absolute", top: (i + 1) * ROW_H, height: ROW_H, display: "flex", width: "100%" }} aria-rowindex={i + 2}>
+      <tr
+        key={id}
+        style={{ position: "absolute", top: (i + 1) * ROW_H, height: ROW_H, display: "flex", width: "100%" }}
+        aria-rowindex={i + 2}
+        onContextMenu={(e) =>
+          openMenu(
+            e,
+            [
+              { label: "Copy row", disabled: !r, run: () => r && void copyText(toTsv(columns, [[r.id, ...columns.slice(1).map((c) => r.properties[c])]]), "Row") },
+              { label: `Copy all ${ids.length} rows`, run: () => void copyFeatures(ws, datasetLogicalId, ids, columns) },
+              { label: "Zoom to feature", divider: true, disabled: !r?.bbox, run: () => r?.bbox && mapApi?.fitBounds(r.bbox) },
+            ],
+            { label: `Feature ${id} actions` },
+          )
+        }
+      >
         {columns.map((c) => (
           <td key={c} className={c === "id" ? "num" : undefined}>
             {c === "id" ? (
@@ -122,8 +146,20 @@ export function InspectPanel({ ws }: { ws: Workspace }) {
       {selection && !selection.pending &&
         Object.entries(selection.byDataset).map(([ds, ids]) => (
           <div key={ds} className="selection-group">
-            <h3>
-              {datasetOf(catalog, ds)?.title ?? ds} <span className="muted">({ids.length})</span>
+            <h3 className="selection-head">
+              <span>
+                {datasetOf(catalog, ds)?.title ?? ds} <span className="muted">({ids.length})</span>
+              </span>
+              {datasetOf(catalog, ds)?.features && (
+                <button
+                  type="button"
+                  className="link-btn"
+                  data-tip="Copy the attributes as a table"
+                  onClick={() => void copyFeatures(ws, ds, ids, ["id", ...(datasetOf(catalog, ds)?.attributes ?? []).map((a) => a.name)])}
+                >
+                  Copy
+                </button>
+              )}
             </h3>
             <VirtualTable ws={ws} datasetLogicalId={ds} ids={ids} />
           </div>

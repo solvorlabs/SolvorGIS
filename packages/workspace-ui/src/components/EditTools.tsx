@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { notify } from "../notify";
 import { errorText } from "../data";
 import { MODE_LABEL, type Mode, type Workspace, useWs } from "../store";
 import { runEdit, undoRedo } from "../userdata";
@@ -63,8 +64,10 @@ export function EditToolbar({ ws }: { ws: Workspace }) {
           data-testid="edit-delete"
           onClick={() =>
             act(async () => {
-              await runEdit(ws, rec.id, { op: "delete", fids: selected.length ? selected : [editing.fid as number] });
+              const fids = selected.length ? selected : [editing.fid as number];
+              await runEdit(ws, rec.id, { op: "delete", fids });
               ws.setState({ editing: { ...editing, fid: null, geometry: null }, selection: null });
+              notify(`Deleted ${fids.length} feature${fids.length === 1 ? "" : "s"}`, { action: { label: "Undo", run: () => void undoRedo(ws, rec.id, "undo") } });
             })
           }
         >

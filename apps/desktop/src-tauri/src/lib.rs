@@ -94,6 +94,8 @@ fn launch_config(state: tauri::State<'_, Arc<AppState>>) -> Value {
         "startedUnixMs": state.started_unix_ms,
         "platform": std::env::consts::OS,
         "arch": std::env::consts::ARCH,
+        "version": env!("CARGO_PKG_VERSION"),
+        "webview": tauri::webview_version().ok(),
         "tileLayers": state.tiles.layer_ids(),
         "forcedOffline": std::env::var_os("SOLVOR_FORCE_OFFLINE").is_some(),
         // Automated sessions turn off the automatic product tour (it would cover the UI).

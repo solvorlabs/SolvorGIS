@@ -16,7 +16,7 @@ use crate::{
 type Res<T> = Result<T, CommandError>;
 type W<'a> = tauri::State<'a, Arc<LocalWorkspace>>;
 
-/// Write a generated text file (style document, legend SVG) to the export folder.
+/// Write a generated text file (style document, legend SVG, problem report) to the export folder.
 #[tauri::command]
 pub async fn save_export_file(app: AppHandle, name: String, text: String, dir: Option<String>) -> Res<Value> {
     let target = dir.map(PathBuf::from).unwrap_or_else(|| export_dir(&app));
@@ -26,8 +26,8 @@ pub async fn save_export_file(app: AppHandle, name: String, text: String, dir: O
             .map(|c| if c.is_alphanumeric() || matches!(c, '-' | '_' | '.') { c } else { '-' })
             .collect();
         let safe = safe.trim_matches(|c| c == '.' || c == '-').to_string();
-        if safe.is_empty() || !(safe.ends_with(".json") || safe.ends_with(".svg")) {
-            anyhow::bail!("only .json and .svg files can be saved here");
+        if safe.is_empty() || !(safe.ends_with(".json") || safe.ends_with(".svg") || safe.ends_with(".txt")) {
+            anyhow::bail!("only .json, .svg and .txt files can be saved here");
         }
         std::fs::create_dir_all(&target)?;
         let path = target.join(&safe);

@@ -20,6 +20,12 @@ import { DashboardPanel, FilterChip } from "./components/Dashboard";
 import { PrintPanel } from "./components/Print";
 import { HelpPanel } from "./components/Help";
 import { ProductTour } from "./components/Tour";
+import { ContextMenuHost } from "./components/ContextMenu";
+import { CrashGuard } from "./components/CrashGuard";
+import { DialogHost, openDialog } from "./components/Dialogs";
+import { Notices } from "./components/Notices";
+import { attachHistory, redoAction, undoAction } from "./history";
+import { isTextField } from "./clipboard";
 import { BookmarksPanel, BrowsePanel, SharePanel } from "./components/Panels";
 import { refreshJobs } from "./analysis";
 import { type Panel, type Workspace as WorkspaceStore, createWorkspace, startAutosave, useWs } from "./store";
@@ -41,11 +47,46 @@ export interface WorkspaceProps {
   tour?: boolean;
 }
 
+const PANEL_NAME: Record<Panel, string> = {
+  browse: "Browse Data",
+  layers: "Layers",
+  inspect: "Inspect",
+  analyze: "Analyze",
+  share: "Share",
+  bookmarks: "Bookmarks",
+  "add-data": "Add Data",
+  offline: "Offline",
+  details: "Layer details",
+  imagery: "Imagery",
+  georef: "Georeferencing",
+  terrain: "Terrain",
+  directions: "Directions",
+  population: "Population",
+  compare: "Compare",
+  dashboard: "Dashboard",
+  print: "Print layout",
+  help: "Help",
+};
+
 const PANEL_KEYS: Record<string, Panel | "layers"> = { "1": "browse", "2": "layers", "3": "inspect", "4": "analyze", "5": "share", "6": "add-data", "7": "offline", "8": "imagery", "9": "terrain", "0": "directions" };
+
 
 function useKeyboard(ws: WorkspaceStore) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+      if (mod && !e.altKey && (key === "z" || key === "y") && !isTextField(e.target)) {
+        e.preventDefault();
+        if (key === "y" || e.shiftKey) redoAction(ws);
+        else undoAction(ws);
+        return;
+      }
+      if (mod && e.key === ",") {
+        e.preventDefault();
+        openDialog("settings");
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         ws.setState({ commandOpen: true });
@@ -88,15 +129,23 @@ export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl, onOpenPr
       <main className="stage" aria-label="Map workspace">
         {layersOpen && (
           <div className="side left">
-            <LayersPanel ws={ws} />
+            <CrashGuard name="Layers" onClose={() => ws.setState({ layersOpen: false })}>
+              <LayersPanel ws={ws} />
+            </CrashGuard>
           </div>
         )}
         <div className="map-area">
-          <MapSplit ws={ws}>
-            <MapView ws={ws} />
-          </MapSplit>
-          <FilterChip ws={ws} />
-          <EditToolbar ws={ws} />
+          <CrashGuard name="The map" variant="overlay">
+            <MapSplit ws={ws}>
+              <MapView ws={ws} />
+            </MapSplit>
+          </CrashGuard>
+          <CrashGuard name="The chart filter" variant="quiet">
+            <FilterChip ws={ws} />
+          </CrashGuard>
+          <CrashGuard name="The editing toolbar" variant="quiet">
+            <EditToolbar ws={ws} />
+          </CrashGuard>
           <MapTools ws={ws} />
           <ModeChip ws={ws} />
           <FirstUseTask ws={ws} />
@@ -105,13 +154,20 @@ export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl, onOpenPr
               Layers
             </button>
           )}
-          <TimeBar ws={ws} />
-          <RasterPopup ws={ws} />
+          <CrashGuard name="The time bar" variant="quiet">
+            <TimeBar ws={ws} />
+            <RasterPopup ws={ws} />
+          </CrashGuard>
           <StatusBar ws={ws} />
-          {table && <AttributeTable ws={ws} />}
+          {table && (
+            <CrashGuard name="The attribute table" resetKey={table} onClose={() => ws.setState({ tableDatasetId: null })}>
+              <AttributeTable ws={ws} />
+            </CrashGuard>
+          )}
         </div>
         {panel && (
           <div className="side right">
+            <CrashGuard name={PANEL_NAME[panel]} resetKey={panel} onClose={() => ws.getState().openPanel(null)}>
             {panel === "browse" && <BrowsePanel ws={ws} />}
             {panel === "inspect" && <InspectPanel ws={ws} />}
             {panel === "analyze" && <AnalyzePanel ws={ws} />}
@@ -130,11 +186,14 @@ export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl, onOpenPr
             {panel === "dashboard" && <DashboardPanel ws={ws} />}
             {panel === "print" && <PrintPanel ws={ws} />}
             {panel === "help" && <HelpPanel ws={ws} />}
+            </CrashGuard>
           </div>
         )}
       </main>
       <LiveRegion ws={ws} />
-      <ProductTour ws={ws} auto={tour} />
+      <CrashGuard name="The product tour" variant="quiet">
+        <ProductTour ws={ws} auto={tour} />
+      </CrashGuard>
     </div>
   );
 }
@@ -156,6 +215,7 @@ export function Workspace({ transport, catalog, project, onExit, registerFlush, 
     // Narrow screens start map-first with panels closed.
     if (window.innerWidth < 768) ws.setState({ layersOpen: false });
     const autosave = startAutosave(ws);
+    const stopHistory = attachHistory(ws);
     registerRef.current?.(autosave.flush);
     const onHide = () => {
       if (document.visibilityState === "hidden") void autosave.flush();
@@ -200,10 +260,29 @@ export function Workspace({ transport, catalog, project, onExit, registerFlush, 
       clearInterval(jobsTimer);
       off?.();
       document.removeEventListener("visibilitychange", onHide);
+      stopHistory();
       void autosave.flush().finally(() => autosave.stop());
     };
   }, [ws]);
-  return <WorkspaceView ws={ws} onExit={onExit} topBarExtra={topBarExtra} publicBaseUrl={publicBaseUrl} onOpenProject={onOpenProject} tour={tour} />;
+  return (
+    <>
+      <CrashGuard name="The workspace" variant="screen" onExit={onExit}>
+        <WorkspaceView ws={ws} onExit={onExit} topBarExtra={topBarExtra} publicBaseUrl={publicBaseUrl} onOpenProject={onOpenProject} tour={tour} />
+      </CrashGuard>
+      <AppOverlays ws={ws} />
+    </>
+  );
+}
+
+/** Notices, right-click menus and dialogs: drawn once, above everything. */
+export function AppOverlays({ ws }: { ws?: WorkspaceStore | null }) {
+  return (
+    <>
+      <Notices />
+      <ContextMenuHost />
+      <DialogHost ws={ws} />
+    </>
+  );
 }
 
 export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): { data: T | null; error: string | null; reload: () => void } {

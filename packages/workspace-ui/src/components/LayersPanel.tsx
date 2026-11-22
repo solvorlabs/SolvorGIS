@@ -1,6 +1,9 @@
 import type { LayerGroup, LayerNode, MapLayer, ProjectDocument } from "@solvor/contracts";
 import { useState } from "react";
-import { addGroup, findNode, moveNode, parentOf, removeNode, reparentNode, updateNode } from "../project";
+import { copyText } from "../clipboard";
+import { change, undoChange } from "../history";
+import { notify } from "../notify";
+import { addGroup, drawOrder, duplicateNode, findNode, moveNode, moveToEnd, parentOf, removeNode, reparentNode, updateNode } from "../project";
 import { type Workspace, useWs } from "../store";
 import { datasetOf } from "../style";
 import { errorText } from "../data";
@@ -8,6 +11,17 @@ import { addUserLayer, isReadOnlyDataset } from "../userdata";
 import { RasterStyleFor } from "./Imagery";
 import { SymbologyEditor } from "./Symbology";
 import { PRODUCT_LABEL } from "../time";
+import { type MenuItem, openMenu } from "./ContextMenu";
+
+/** Remove a layer or group, with "Undo" in the confirmation. */
+export function removeLayerNode(ws: Workspace, node: LayerNode): void {
+  const count = node.kind === "group" ? drawOrder(node.children).length : 0;
+  const token = change(ws, `Remove ${node.name}`, (d) => ({ ...d, layerTree: removeNode(d.layerTree, node.id) }));
+  if (ws.getState().inspectorLayerId === node.id) ws.setState({ inspectorLayerId: null });
+  notify(node.kind === "group" ? `Removed group “${node.name}”${count ? ` and its ${count} layer${count === 1 ? "" : "s"}` : ""}` : `Removed “${node.name}”`, {
+    action: { label: "Undo", run: () => undoChange(ws, token) },
+  });
+}
 
 const BASEMAPS: Array<{ id: ProjectDocument["basemap"]; title: string; swatch: string }> = [
   { id: "street", title: "Street", swatch: "linear-gradient(135deg,#f2efe9 55%,#a8cbe8 55%)" },
@@ -44,6 +58,7 @@ function Row({ ws, node, depth }: { ws: Workspace; node: LayerNode; depth: numbe
   const inspector = useWs(ws, (s) => s.inspectorLayerId);
   const readOnly = useWs(ws, (s) => s.readOnly);
   const tree = useWs(ws, (s) => s.doc.layerTree);
+  const [renaming, setRenaming] = useState(false);
   const set = (patch: Partial<MapLayer> | Partial<LayerGroup>) => {
     if (readOnly) ws.setState({ doc: { ...ws.getState().doc, layerTree: updateNode(ws.getState().doc.layerTree, node.id, patch) } });
     else ws.getState().setTree((t) => updateNode(t, node.id, patch));
@@ -57,6 +72,73 @@ function Row({ ws, node, depth }: { ws: Workspace; node: LayerNode; depth: numbe
   collect(tree);
   const parent = parentOf(tree, node.id);
   const d = node.kind === "layer" && node.source.datasetLogicalId ? datasetOf(catalog, node.source.datasetLogicalId) : undefined;
+
+  const rename = (name: string) => {
+    setRenaming(false);
+    const v = name.trim().slice(0, 200);
+    if (v && v !== node.name) change(ws, `Rename ${node.name}`, (doc) => ({ ...doc, layerTree: updateNode(doc.layerTree, node.id, { name: v }) }));
+  };
+
+  const menu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const s = ws.getState();
+    const rec = node.kind === "layer" && node.source.userDatasetId ? s.datasets[node.source.userDatasetId] : undefined;
+    const bounds = rec?.bbox ?? (d?.bounds as [number, number, number, number] | undefined);
+    const editable = rec?.kind === "vector" && !readOnly && !isReadOnlyDataset(rec);
+    const editingThis = Boolean(rec) && s.editing?.datasetId === rec?.id;
+    const items: MenuItem[] = [];
+    items.push({ label: inspector === node.id ? "Close settings" : node.kind === "layer" ? "Style and settings" : "Group settings", run: () => ws.setState({ inspectorLayerId: inspector === node.id ? null : node.id }) });
+    if (node.kind === "layer") items.push({ label: "Zoom to layer", disabled: !bounds, run: () => bounds && s.mapApi?.fitBounds(bounds) });
+    if (rec?.kind === "vector") items.push({ label: "Attribute table", run: () => ws.setState({ tableDatasetId: rec.id }) });
+    if (editable && rec)
+      items.push({
+        label: editingThis ? "Stop editing" : "Edit features",
+        run: () => ws.setState({ editing: editingThis ? null : { datasetId: rec.id, layerId: node.id, fid: null, geometry: null, snapping: true, allowInvalid: false, message: null } }),
+      });
+    if (rec) items.push({ label: "Source and export", run: () => ws.setState({ detailsDatasetId: rec.id, panel: "details" }) });
+    if (node.kind === "group") items.push({ label: node.expanded !== false ? "Collapse" : "Expand", run: () => set({ expanded: node.expanded === false }) });
+    items.push({ label: node.visible ? "Hide" : "Show", divider: true, run: () => set({ visible: !node.visible }) });
+    if (node.kind === "layer" && !readOnly) {
+      items.push({
+        label: "Show only this layer",
+        run: () => {
+          const others = drawOrder(ws.getState().doc.layerTree).filter((x) => x.layer.id !== node.id && x.layer.visible);
+          const token = change(ws, `Show only ${node.name}`, (doc) => ({
+            ...doc,
+            layerTree: others.reduce((t, x) => updateNode(t, x.layer.id, { visible: false }), updateNode(doc.layerTree, node.id, { visible: true })),
+          }));
+          if (token) notify(`Showing only “${node.name}”`, { action: { label: "Undo", run: () => undoChange(ws, token) } });
+        },
+      });
+    }
+    if (d) items.push({ label: "Copy source and licence", run: () => void copyText(`${d.title}: ${d.provider}, ${d.licence}. ${d.attribution}`, "Source and licence") });
+    if (!readOnly) {
+      const sib = (parent ? parent.children : tree).map((n) => n.id);
+      const at = sib.indexOf(node.id);
+      items.push(
+        { label: "Rename", hint: "F2", divider: true, run: () => setRenaming(true) },
+        {
+          label: "Duplicate",
+          run: () => {
+            let copyId: string | null = null;
+            change(ws, `Duplicate ${node.name}`, (doc) => {
+              const r = duplicateNode(doc.layerTree, node.id);
+              copyId = r.copyId;
+              return { ...doc, layerTree: r.tree };
+            });
+            if (copyId) notify(`Duplicated “${node.name}”`, { tone: "success" });
+          },
+        },
+        { label: "Move up", disabled: at <= 0, divider: true, run: () => move(-1) },
+        { label: "Move down", disabled: at >= sib.length - 1, run: () => move(1) },
+        { label: "Move to top", disabled: at <= 0, run: () => change(ws, `Move ${node.name}`, (doc) => ({ ...doc, layerTree: moveToEnd(doc.layerTree, node.id, "top") })) },
+        { label: "Move to bottom", disabled: at >= sib.length - 1, run: () => change(ws, `Move ${node.name}`, (doc) => ({ ...doc, layerTree: moveToEnd(doc.layerTree, node.id, "bottom") })) },
+        { label: node.kind === "group" ? "Remove group" : "Remove layer", hint: "Del", danger: true, divider: true, run: () => removeLayerNode(ws, node) },
+      );
+    }
+    openMenu(e, items, { label: `${node.name} actions` });
+  };
 
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -78,6 +160,7 @@ function Row({ ws, node, depth }: { ws: Workspace; node: LayerNode; depth: numbe
         onDragStart={(e) => e.dataTransfer.setData("text/solvor-layer", node.id)}
         onDragOver={(e) => !readOnly && e.preventDefault()}
         onDrop={onDrop}
+        onContextMenu={menu}
         style={{ paddingLeft: 6 + depth * 14 }}
       >
         {node.kind === "group" && (
@@ -86,9 +169,45 @@ function Row({ ws, node, depth }: { ws: Workspace; node: LayerNode; depth: numbe
           </button>
         )}
         <input type="checkbox" checked={node.visible} aria-label={`Show ${node.name}`} onChange={(e) => set({ visible: e.target.checked })} />
-        <button data-tip={`Settings for ${node.name}`} type="button" className="layer-name" onClick={() => ws.setState({ inspectorLayerId: inspector === node.id ? null : node.id })} title={d ? `${d.provider} · ${d.licence}` : undefined}>
-          {node.kind === "group" ? <strong>{node.name}</strong> : node.name}
-        </button>
+        {renaming ? (
+          <input
+            className="layer-rename"
+            defaultValue={node.name}
+            aria-label={`New name for ${node.name}`}
+            autoFocus
+            onFocus={(e) => e.target.select()}
+            onBlur={(e) => rename(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") rename(e.currentTarget.value);
+              else if (e.key === "Escape") {
+                e.preventDefault();
+                e.stopPropagation();
+                e.nativeEvent.stopImmediatePropagation();
+                setRenaming(false);
+              }
+            }}
+          />
+        ) : (
+          <button
+            data-tip={`Settings for ${node.name}`}
+            type="button"
+            className="layer-name"
+            onClick={() => ws.setState({ inspectorLayerId: inspector === node.id ? null : node.id })}
+            onKeyDown={(e) => {
+              if (readOnly) return;
+              if (e.key === "F2") {
+                e.preventDefault();
+                setRenaming(true);
+              } else if (e.key === "Delete") {
+                e.preventDefault();
+                removeLayerNode(ws, node);
+              }
+            }}
+            title={d ? `${d.provider} · ${d.licence}` : undefined}
+          >
+            {node.kind === "group" ? <strong>{node.name}</strong> : node.name}
+          </button>
+        )}
         {!readOnly && (
           <span className="row-actions">
             <button type="button" className="icon-btn" aria-label={`Move ${node.name} up`} onClick={() => move(-1)}>
@@ -181,7 +300,16 @@ function LayerInspector({ ws, node, groups, parentId }: { ws: Workspace; node: L
                   Labels
                 </label>
               )}
-              <button data-tip="Back to the default style" type="button" className="link-btn" onClick={() => node.kind === "layer" && ws.getState().setTree((t) => updateNode(t, node.id, { style: undefined }))}>
+              <button
+                data-tip="Back to the default style"
+                type="button"
+                className="link-btn"
+                onClick={() => {
+                  if (node.kind !== "layer") return;
+                  const token = change(ws, `Reset style of ${node.name}`, (doc) => ({ ...doc, layerTree: updateNode(doc.layerTree, node.id, { style: undefined }) }));
+                  if (token) notify(`Style of “${node.name}” reset`, { action: { label: "Undo", run: () => undoChange(ws, token) } });
+                }}
+              >
                 Reset style
               </button>
             </div>
@@ -296,15 +424,7 @@ function LayerInspector({ ws, node, groups, parentId }: { ws: Workspace; node: L
                 ))}
               </select>
             </label>
-            <button data-tip="Remove the layer from the map"
-              type="button"
-              className="btn danger"
-              onClick={() => {
-                ws.getState().setTree((t) => removeNode(t, node.id));
-                ws.setState({ inspectorLayerId: null });
-                ws.getState().announce(`${node.name} removed.`);
-              }}
-            >
+            <button data-tip="Remove the layer from the map" type="button" className="btn danger" onClick={() => removeLayerNode(ws, node)}>
               Remove
             </button>
           </>
