@@ -96,6 +96,8 @@ fn launch_config(state: tauri::State<'_, Arc<AppState>>) -> Value {
         "arch": std::env::consts::ARCH,
         "tileLayers": state.tiles.layer_ids(),
         "forcedOffline": std::env::var_os("SOLVOR_FORCE_OFFLINE").is_some(),
+        // Automated sessions turn off the automatic product tour (it would cover the UI).
+        "tour": std::env::var_os("SOLVOR_NO_TOUR").is_none(),
         "packs": state.packs.ids(),
     })
 }

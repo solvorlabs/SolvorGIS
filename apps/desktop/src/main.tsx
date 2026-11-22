@@ -21,6 +21,8 @@ interface LaunchInfo {
   startedUnixMs: number;
   platform: string;
   forcedOffline: boolean;
+  /** False when SOLVOR_NO_TOUR is set (automated test sessions). */
+  tour?: boolean;
 }
 
 /** Typed command errors from the Rust adapter. */
@@ -86,6 +88,7 @@ function DesktopApp({ transport }: { transport: Transport }) {
   return (
     <Workspace
       key={project.id}
+      tour={info.tour !== false}
       transport={transport}
       catalog={project.catalog ?? catalog}
       project={project}

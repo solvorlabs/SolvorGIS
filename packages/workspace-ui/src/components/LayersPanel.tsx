@@ -320,7 +320,7 @@ export function LayersPanel({ ws }: { ws: Workspace }) {
   const missing = useWs(ws, (s) => s.missingDatasets);
   const [groupName, setGroupName] = useState("");
   return (
-    <section className="panel layers-panel" aria-label="Layers">
+    <section className="panel layers-panel" aria-label="Layers" data-tour="layers">
       <header className="panel-head">
         <h2>Layers</h2>
         <button type="button" className="icon-btn panel-close" aria-label="Hide layers" onClick={() => ws.setState({ layersOpen: false })}>

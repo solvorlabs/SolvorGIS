@@ -3,6 +3,7 @@ import { formatCoordinate, parseLocation } from "../geo";
 import { drawOrder, findNode, updateNode } from "../project";
 import { MODE_LABEL, type Mode, type Panel, type Workspace, useWs } from "../store";
 import { THEME_LABEL, ThemeSelect, type ThemePref, setThemePref } from "../theme";
+import { startTour } from "./Tour";
 
 const NAV: Array<{ id: Panel; label: string; key: string }> = [
   { id: "browse", label: "Browse Data", key: "1" },
@@ -70,6 +71,7 @@ export function useCommands(ws: Workspace, query: string): Command[] {
     out.push({ id: "panel-dashboard", category: "Actions", label: "Open Dashboard (charts)", run: () => ws.setState({ panel: "dashboard" }) });
     out.push({ id: "panel-print", category: "Actions", label: "Open Print layout", run: () => ws.setState({ panel: "print" }) });
     out.push({ id: "panel-help", category: "Actions", label: "Open Help", run: () => ws.setState({ panel: "help" }) });
+    out.push({ id: "product-tour", category: "Actions", label: "Take the product tour", run: () => startTour() });
     for (const t of ["light", "dark", "system"] as ThemePref[]) out.push({ id: `theme-${t}`, category: "Actions", label: `Theme: ${THEME_LABEL[t]}`, run: () => setThemePref(t) });
     out.push({ id: "north", category: "Actions", label: "Reset map to north", run: () => mapApi?.resetNorth() });
     for (const m of Object.keys(MODE_LABEL) as Mode[]) out.push({ id: `mode-${m}`, category: "Tools", label: MODE_LABEL[m], run: () => ws.getState().setMode(m) });
@@ -175,7 +177,7 @@ function SearchBox({ ws }: { ws: Workspace }) {
   const grouped = commands.slice(0, 40).reduce<Record<string, Command[]>>((acc, c) => ((acc[c.category] ??= []).push(c), acc), {});
   let index = -1;
   return (
-    <div className="search" role="combobox" aria-expanded={open} aria-haspopup="listbox" aria-owns="command-results">
+    <div className="search" data-tour="search" role="combobox" aria-expanded={open} aria-haspopup="listbox" aria-owns="command-results">
       <input
         ref={input}
         type="search"
@@ -255,13 +257,14 @@ export function TopBar({ ws, onExit, extra }: { ws: Workspace; onExit?: () => vo
         </span>
       )}
       <SearchBox ws={ws} />
-      <nav className="primary-nav" aria-label="Workspace">
+      <nav className="primary-nav" aria-label="Workspace" data-tour="nav">
         {NAV.map((n) => {
           const pressed = n.id === "layers" ? layersOpen : panel === n.id;
           return (
             <button data-tip={NAV_TIP[n.id]}
               key={n.id}
               type="button"
+              data-tour={`nav-${n.id}`}
               className={`nav-btn ${pressed ? "active" : ""}`}
               aria-pressed={pressed}
               aria-keyshortcuts={`Alt+${n.key}`}
@@ -295,7 +298,7 @@ export function MapTools({ ws }: { ws: Workspace }) {
   const readOnly = useWs(ws, (s) => s.readOnly);
   const tools = readOnly ? TOOLS.filter((t) => t.mode === "inspect" || t.group === "measure").filter((t) => t.mode !== "elevation") : TOOLS;
   return (
-    <div className="map-tools" role="toolbar" aria-label="Map tools" aria-orientation="vertical" data-tip-side="right">
+    <div className="map-tools" role="toolbar" aria-label="Map tools" aria-orientation="vertical" data-tip-side="right" data-tour="tools">
       {tools.map((t, i) => (
         <span key={t.mode} style={{ display: "contents" }}>
           {i > 0 && tools[i - 1]?.group !== t.group && <span className="tool-sep" aria-hidden="true" />}
@@ -312,13 +315,13 @@ export function MapTools({ ws }: { ws: Workspace }) {
       {!readOnly && (
         <>
           <span className="tool-sep" aria-hidden="true" />
-          <button data-tip="Compare two maps side by side" type="button" className="tool" aria-label="Compare" title="Compare (split view)" data-testid="open-compare" onClick={() => ws.getState().togglePanel("compare")}>
+          <button data-tip="Compare two maps side by side" type="button" className="tool" aria-label="Compare" title="Compare (split view)" data-testid="open-compare" data-tour="views" onClick={() => ws.getState().togglePanel("compare")}>
             <span aria-hidden="true">◫</span>
           </button>
-          <button data-tip="Charts that filter the map" type="button" className="tool" aria-label="Dashboard" title="Dashboard (charts)" data-testid="open-dashboard" onClick={() => ws.getState().togglePanel("dashboard")}>
+          <button data-tip="Charts that filter the map" type="button" className="tool" aria-label="Dashboard" title="Dashboard (charts)" data-testid="open-dashboard" data-tour="views" onClick={() => ws.getState().togglePanel("dashboard")}>
             <span aria-hidden="true">▥</span>
           </button>
-          <button data-tip="Print and export the map" type="button" className="tool" aria-label="Print layout" title="Print layout and export" data-testid="open-print" onClick={() => ws.getState().togglePanel("print")}>
+          <button data-tip="Print and export the map" type="button" className="tool" aria-label="Print layout" title="Print layout and export" data-testid="open-print" data-tour="views" onClick={() => ws.getState().togglePanel("print")}>
             <span aria-hidden="true">⎙</span>
           </button>
           <button data-tip="Help and keyboard shortcuts" type="button" className="tool" aria-label="Help" title="Help" data-testid="open-help" onClick={() => ws.getState().togglePanel("help")}>

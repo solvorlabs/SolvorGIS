@@ -19,6 +19,7 @@ import { ComparePanel, MapSplit } from "./components/Compare";
 import { DashboardPanel, FilterChip } from "./components/Dashboard";
 import { PrintPanel } from "./components/Print";
 import { HelpPanel } from "./components/Help";
+import { ProductTour } from "./components/Tour";
 import { BookmarksPanel, BrowsePanel, SharePanel } from "./components/Panels";
 import { refreshJobs } from "./analysis";
 import { type Panel, type Workspace as WorkspaceStore, createWorkspace, startAutosave, useWs } from "./store";
@@ -36,6 +37,8 @@ export interface WorkspaceProps {
   publicBaseUrl?: string;
   /** Desktop: open another local project (e.g. one created from an offline package). */
   onOpenProject?: (id: string) => void;
+  /** Start the product tour by itself once per app start (off in automated test sessions). */
+  tour?: boolean;
 }
 
 const PANEL_KEYS: Record<string, Panel | "layers"> = { "1": "browse", "2": "layers", "3": "inspect", "4": "analyze", "5": "share", "6": "add-data", "7": "offline", "8": "imagery", "9": "terrain", "0": "directions" };
@@ -62,7 +65,7 @@ function useKeyboard(ws: WorkspaceStore) {
   }, [ws]);
 }
 
-export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl, onOpenProject }: { ws: WorkspaceStore; onExit?: () => void; topBarExtra?: React.ReactNode; publicBaseUrl?: string; onOpenProject?: (id: string) => void }) {
+export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl, onOpenProject, tour = true }: { ws: WorkspaceStore; onExit?: () => void; topBarExtra?: React.ReactNode; publicBaseUrl?: string; onOpenProject?: (id: string) => void; tour?: boolean }) {
   const panel = useWs(ws, (s) => s.panel);
   const layersOpen = useWs(ws, (s) => s.layersOpen);
   const saveState = useWs(ws, (s) => s.saveState);
@@ -131,11 +134,12 @@ export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl, onOpenPr
         )}
       </main>
       <LiveRegion ws={ws} />
+      <ProductTour ws={ws} auto={tour} />
     </div>
   );
 }
 
-export function Workspace({ transport, catalog, project, onExit, registerFlush, topBarExtra, publicBaseUrl, onOpenProject }: WorkspaceProps) {
+export function Workspace({ transport, catalog, project, onExit, registerFlush, topBarExtra, publicBaseUrl, onOpenProject, tour = true }: WorkspaceProps) {
   const ws = useMemo(
     () => createWorkspace({ transport, catalog, projectId: project.id, revision: project.revision, doc: project.document }),
     // A new store per opened project.
@@ -199,7 +203,7 @@ export function Workspace({ transport, catalog, project, onExit, registerFlush, 
       void autosave.flush().finally(() => autosave.stop());
     };
   }, [ws]);
-  return <WorkspaceView ws={ws} onExit={onExit} topBarExtra={topBarExtra} publicBaseUrl={publicBaseUrl} onOpenProject={onOpenProject} />;
+  return <WorkspaceView ws={ws} onExit={onExit} topBarExtra={topBarExtra} publicBaseUrl={publicBaseUrl} onOpenProject={onOpenProject} tour={tour} />;
 }
 
 export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): { data: T | null; error: string | null; reload: () => void } {

@@ -538,3 +538,23 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 .solvor-tip[data-side="left"] { transform: translateX(2px); }
 .solvor-tip.show { opacity: 1; transform: none; }
 .solvor-tip kbd { display: inline-block; margin-left: 8px; padding: 0 5px; border: 1px solid color-mix(in srgb, var(--tip-fg) 30%, transparent); border-radius: 4px; font: inherit; font-size: 11px; opacity: 0.8; }
+
+/* ---------------- product tour (Tour.tsx) ---------------- */
+.tour { position: fixed; inset: 0; z-index: 900; }
+.tour-dim { position: absolute; inset: 0; background: rgba(6, 12, 16, 0.6); }
+.tour-spot { position: absolute; border-radius: 10px; box-shadow: 0 0 0 200vmax rgba(6, 12, 16, 0.6); outline: 2px solid var(--accent-text); outline-offset: 0; transition: left 220ms ease, top 220ms ease, width 220ms ease, height 220ms ease; pointer-events: none; }
+.tour-card { position: absolute; padding: 18px 20px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35); transition: left 220ms ease, top 220ms ease; }
+.tour-card h2 { margin: 0 0 6px; font-size: 18px; font-weight: 700; letter-spacing: -0.015em; }
+.tour-card #tour-body { margin: 0 0 14px; font-size: 14px; line-height: 1.5; }
+.tour-progress { margin: 0 0 4px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tour-dots { display: flex; gap: 5px; align-items: center; }
+.tour-dots span { width: 6px; height: 6px; border-radius: 3px; background: var(--line-strong); transition: width 160ms ease, background-color 160ms ease; }
+.tour-dots span.done { background: var(--accent-text); opacity: 0.45; }
+.tour-dots span.on { width: 18px; background: var(--accent-text); }
+.tour-hide { display: flex; align-items: center; gap: 8px; margin: 14px 0 12px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tour-nav { display: flex; gap: 8px; }
+.tour-nav .btn { min-width: 76px; }
+@media (max-width: 767px) {
+  .tour-card { left: 12px !important; right: 12px; width: auto !important; top: auto !important; bottom: 12px; }
+}

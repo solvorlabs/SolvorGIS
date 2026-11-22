@@ -1,5 +1,6 @@
 /** In-app help: where each action lives in the shipped navigation, and the keyboard shortcuts. */
 import { type Workspace, useWs } from "../store";
+import { startTour } from "./Tour";
 
 const TOPICS: Array<{ title: string; body: string }> = [
   { title: "Find and add data", body: "Browse Data (Alt+1) lists the public layers of the installed data set. Add Data (Alt+6) imports your own files, web services and STAC imagery." },
@@ -24,6 +25,18 @@ export function HelpPanel({ ws }: { ws: Workspace }) {
           ×
         </button>
       </header>
+      <button
+        type="button"
+        className="btn primary"
+        data-tip="A one-minute walk through the workspace"
+        data-testid="start-tour"
+        onClick={() => {
+          ws.getState().openPanel(null);
+          startTour();
+        }}
+      >
+        Take the product tour
+      </button>
       {offline && <p className="muted">You are offline: everything below except publishing and live services works with the installed data.</p>}
       {TOPICS.map((t) => (
         <details key={t.title}>
