@@ -8,6 +8,7 @@ import { MapView } from "./components/MapView";
 import { createWorkspace, useWs } from "./store";
 import { projectLegend } from "./handoff";
 import { LegendView } from "./components/Symbology";
+import { ThemeSelect } from "./theme";
 import type { Transport } from "./transport";
 
 /**
@@ -45,6 +46,7 @@ export function PublicViewer({ map, catalog, transport }: { map: PublicMap; cata
         <button type="button" className={`nav-btn ${layersOpen ? "active" : ""}`} aria-pressed={layersOpen} onClick={() => ws.setState({ layersOpen: !layersOpen })}>
           Layers
         </button>
+        <ThemeSelect />
         {legend.length > 0 && (
           <button type="button" className={`nav-btn ${legendOpen ? "active" : ""}`} aria-pressed={legendOpen} onClick={() => setLegendOpen(!legendOpen)} data-testid="viewer-legend-toggle">
             Legend

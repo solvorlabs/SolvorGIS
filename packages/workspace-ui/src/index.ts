@@ -11,3 +11,7 @@ export { createWorkspace, startAutosave } from "./store";
 export { compileStyle } from "./style";
 export * as geo from "./geo";
 export * as projectOps from "./project";
+export { ThemeSelect, applyStoredTheme, getThemePref, setThemePref, useThemePref, type ThemePref } from "./theme";
+import { applyStoredTheme } from "./theme";
+
+applyStoredTheme();

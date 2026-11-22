@@ -3,6 +3,7 @@ import {
   ConflictError,
   ProjectPicker,
   PublicViewer,
+  ThemeSelect,
   type StoredProject,
   type Transport,
   ViewerMessage,
@@ -102,6 +103,9 @@ function SignIn({ onDone }: { onDone: (email: string) => void }) {
           }
         }}
       >
+        <div className="picker-top">
+          <ThemeSelect />
+        </div>
         <h1>{mode === "signin" ? "Sign in to Solvor GIS" : "Create your Solvor account"}</h1>
         <label className="field">
           Email

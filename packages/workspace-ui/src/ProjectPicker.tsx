@@ -1,4 +1,5 @@
 import type { DataSetCatalog } from "@solvor/contracts";
+import { ThemeSelect } from "./theme";
 import { useEffect, useRef, useState } from "react";
 import { type PackageProgress, errorText, formatBytes } from "./data";
 import { blankProject, exampleProject } from "./project";
@@ -65,7 +66,10 @@ export function ProjectPicker({
   return (
     <main className="picker" aria-label="Projects">
       <div className="picker-card">
-        {header}
+        <div className="picker-top">
+          {header}
+          <ThemeSelect />
+        </div>
         <h1>Solvor GIS</h1>
         <p className="muted">
           {catalog.region.name} public data · {transport.offline ? "working offline from data on this device" : "online"}

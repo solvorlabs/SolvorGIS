@@ -10,6 +10,7 @@ const TOPICS: Array<{ title: string; body: string }> = [
   { title: "Print and export", body: "Share (Alt+5) → Open print layout, or the print button (⎙). Choose A4, A3 or a custom page, the scale and the elements; the preview is rendered from the same scene as the files. Export PDF or SVG (vector), PNG or JPEG at a DPI, or a georeferenced GeoTIFF of the map frame." },
   { title: "Styles, legend and attribution", body: "Share (Alt+5) shows the legend and sources of the visible layers and downloads the style (JSON) and the legend (SVG). Published maps show the same legend and attribution." },
   { title: "Analysis, imagery, terrain and routes", body: "Analyze (Alt+4) runs tools and chains; Imagery (Alt+8) handles rasters, time and weather; Terrain (Alt+9) elevation profiles and 3D; Directions (Alt+0) routes and stops; the command search (Ctrl+K) finds places, coordinates and actions." },
+  { title: "Light or dark", body: "The Theme menu in the top bar switches between Light, Dark and System (follows your operating system). The choice is kept on this device. Command search: “Theme”." },
   { title: "Work offline", body: "Offline (Alt+7) packages a project with its data for use without a network. On the desktop, print and export work offline with the installed data set." },
 ];
 

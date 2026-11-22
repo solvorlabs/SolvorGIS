@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatCoordinate, parseLocation } from "../geo";
 import { drawOrder, findNode, updateNode } from "../project";
 import { MODE_LABEL, type Mode, type Panel, type Workspace, useWs } from "../store";
+import { THEME_LABEL, ThemeSelect, type ThemePref, setThemePref } from "../theme";
 
 const NAV: Array<{ id: Panel; label: string; key: string }> = [
   { id: "browse", label: "Browse Data", key: "1" },
@@ -44,6 +45,7 @@ export function useCommands(ws: Workspace, query: string): Command[] {
     out.push({ id: "panel-dashboard", category: "Actions", label: "Open Dashboard (charts)", run: () => ws.setState({ panel: "dashboard" }) });
     out.push({ id: "panel-print", category: "Actions", label: "Open Print layout", run: () => ws.setState({ panel: "print" }) });
     out.push({ id: "panel-help", category: "Actions", label: "Open Help", run: () => ws.setState({ panel: "help" }) });
+    for (const t of ["light", "dark", "system"] as ThemePref[]) out.push({ id: `theme-${t}`, category: "Actions", label: `Theme: ${THEME_LABEL[t]}`, run: () => setThemePref(t) });
     out.push({ id: "north", category: "Actions", label: "Reset map to north", run: () => mapApi?.resetNorth() });
     for (const m of Object.keys(MODE_LABEL) as Mode[]) out.push({ id: `mode-${m}`, category: "Tools", label: MODE_LABEL[m], run: () => ws.getState().setMode(m) });
     for (const b of ["street", "satellite", "terrain"] as const) out.push({ id: `bm-${b}`, category: "Basemaps", label: `${b[0]?.toUpperCase()}${b.slice(1)} basemap`, run: () => ws.getState().update((d) => ({ ...d, basemap: b })) });
@@ -245,6 +247,7 @@ export function TopBar({ ws, onExit, extra }: { ws: Workspace; onExit?: () => vo
           );
         })}
       </nav>
+      <ThemeSelect />
       {extra}
     </header>
   );
