@@ -3,7 +3,7 @@ import {
   ConflictError,
   ProjectPicker,
   PublicViewer,
-  ThemeSelect,
+  StartShell,
   type StoredProject,
   type Transport,
   ViewerMessage,
@@ -79,16 +79,18 @@ function usePath(): string {
   return path;
 }
 
-function SignIn({ onDone }: { onDone: (email: string) => void }) {
+function SignIn({ catalog, transport, onDone }: { catalog: DataSetCatalog; transport: Transport; onDone: (email: string) => void }) {
   const [mode, setMode] = useState<"signin" | "register">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <main className="picker">
+    <StartShell catalog={catalog} transport={transport} label={mode === "signin" ? "Sign in" : "Create account"}>
+      <h1 className="start-title">{mode === "signin" ? "Sign in to Solvor GIS" : "Create your Solvor account"}</h1>
+      <p className="start-lede">Your projects and published maps for {catalog.region.name}.</p>
       <form
-        className="picker-card auth-form"
+        className="start-form auth-form"
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
@@ -103,10 +105,6 @@ function SignIn({ onDone }: { onDone: (email: string) => void }) {
           }
         }}
       >
-        <div className="picker-top">
-          <ThemeSelect />
-        </div>
-        <h1>{mode === "signin" ? "Sign in to Solvor GIS" : "Create your Solvor account"}</h1>
         <label className="field">
           Email
           <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -123,7 +121,7 @@ function SignIn({ onDone }: { onDone: (email: string) => void }) {
           {mode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}
         </button>
       </form>
-    </main>
+    </StartShell>
   );
 }
 
@@ -189,7 +187,7 @@ function App() {
   if (!catalog.data || !transport) return <ViewerMessage title="Loading…" text="" />;
   if (path.startsWith("/m/")) return <PublicMapRoute token={path.slice(3)} catalog={catalog.data} />;
   if (me === undefined) return <ViewerMessage title="Loading…" text="" />;
-  if (me === null) return <SignIn onDone={(email) => setMe({ email })} />;
+  if (me === null) return <SignIn catalog={catalog.data} transport={transport} onDone={(email) => setMe({ email })} />;
   const signOut = async () => {
     await flush?.();
     await api("POST", "/auth/logout");

@@ -17,7 +17,8 @@
         "title": "Solvor GIS",
         "width": 1600,
         "height": 900,
-        "resizable": true
+        "resizable": true,
+        "fullscreen": true
       }
     ],
     "security": {

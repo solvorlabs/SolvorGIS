@@ -134,6 +134,9 @@ importers:
 
   packages/workspace-ui:
     dependencies:
+      '@fontsource-variable/overpass':
+        specifier: 5.3.0
+        version: 5.3.0
       '@geomatico/maplibre-cog-protocol':
         specifier: 0.10.0
         version: 0.10.0(maplibre-gl@6.19.0(@types/react@19.3.0)(react@19.3.1))
@@ -304,6 +307,9 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@fontsource-variable/overpass@5.3.0':
+    resolution: {integrity: sha512-HviVvVvKCwhXjxM61GjnCW2cKoeEWFkoBANaArzIHliC+7mV4lmKKIBAa0O7E5ISHnkV3sihgOHXxzpnsbP3Xg==}
 
   '@geomatico/maplibre-cog-protocol@0.10.0':
     resolution: {integrity: sha512-6E0VdMJdozai6hbTIKcfaJAlUmYkKPVaiXvEZ8e6BH0tP9dy86p2zDiehExsG4eivzfBY+t196ThBhkYkDAwXA==}
@@ -1757,6 +1763,8 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@fontsource-variable/overpass@5.3.0': {}
 
   '@geomatico/maplibre-cog-protocol@0.10.0(maplibre-gl@6.19.0(@types/react@19.3.0)(react@19.3.1))':
     dependencies:

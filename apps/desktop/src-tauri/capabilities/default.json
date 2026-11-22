@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Main window: core events/window APIs and the app's typed commands only",
   "windows": ["main"],
-  "permissions": ["core:default", "core:window:allow-close", "core:window:allow-destroy"]
+  "permissions": ["core:default", "core:window:allow-close", "core:window:allow-destroy", "core:window:allow-set-fullscreen", "core:window:allow-is-fullscreen"]
 }

@@ -50,6 +50,10 @@ export function HelpPanel({ ws }: { ws: Workspace }) {
           <dd>Add a point at the centre, finish, undo (drawing tools)</dd>
         </div>
         <div>
+          <dt>F11</dt>
+          <dd>Leave or enter fullscreen (desktop app)</dd>
+        </div>
+        <div>
           <dt>Escape</dt>
           <dd>Close the innermost tool, popup or panel</dd>
         </div>

@@ -102,6 +102,14 @@ function DesktopApp({ transport }: { transport: Transport }) {
   );
 }
 
+// The window opens fullscreen (tauri.conf.json); F11 leaves and re-enters it, as in browsers.
+window.addEventListener("keydown", (e) => {
+  if (e.key !== "F11" || e.repeat) return;
+  e.preventDefault();
+  const w = getCurrentWindow();
+  void w.isFullscreen().then((on) => w.setFullscreen(!on)).catch(() => undefined);
+});
+
 const info = await invoke<LaunchInfo>("launch_config");
 const transport = localTransport(info);
 const rootEl = document.getElementById("root");

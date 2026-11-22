@@ -6,6 +6,7 @@ export { runProof, type ProofReport } from "./proof/runner";
 export { ProofWorkspace } from "./ProofWorkspace";
 export { Workspace, WorkspaceView, useAsync } from "./Workspace";
 export { ProjectPicker } from "./ProjectPicker";
+export { BrandMark, StartShell } from "./StartScreen";
 export { PublicViewer, ViewerMessage } from "./PublicViewer";
 export { createWorkspace, startAutosave } from "./store";
 export { compileStyle } from "./style";

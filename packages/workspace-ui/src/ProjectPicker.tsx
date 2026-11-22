@@ -1,9 +1,9 @@
 import type { DataSetCatalog } from "@solvor/contracts";
-import { ThemeSelect } from "./theme";
 import { useEffect, useRef, useState } from "react";
 import { type PackageProgress, errorText, formatBytes } from "./data";
 import { blankProject, exampleProject } from "./project";
 import type { ProjectSummary, StoredProject, Transport } from "./transport";
+import { StartShell, relativeTime } from "./StartScreen";
 import { useAsync } from "./Workspace";
 
 /** Single entry point: example project, blank project, recent projects and offline packages. */
@@ -63,29 +63,60 @@ export function ProjectPicker({
       setBusy(false);
     }
   };
+  const local = transport.kind === "local";
   return (
-    <main className="picker" aria-label="Projects">
-      <div className="picker-card">
-        <div className="picker-top">
-          {header}
-          <ThemeSelect />
-        </div>
-        <h1>Solvor GIS</h1>
-        <p className="muted">
-          {catalog.region.name} public data · {transport.offline ? "working offline from data on this device" : "online"}
+    <StartShell
+      catalog={catalog}
+      transport={transport}
+      label="Projects"
+      footer={
+        <>
+          <dl className="start-status">
+            <div>
+              <dt>Region</dt>
+              <dd>{catalog.region.name}</dd>
+            </div>
+            <div>
+              <dt>Data set</dt>
+              <dd>{catalog.version}</dd>
+            </div>
+            <div>
+              <dt>Connection</dt>
+              <dd>
+                <span className={`status-dot ${transport.offline ? "off" : "on"}`} aria-hidden="true" />
+                {transport.offline ? "Offline, using data on this device" : "Online"}
+              </dd>
+            </div>
+          </dl>
+          {header && <div className="start-account">{header}</div>}
+        </>
+      }
+    >
+        <h1 className="start-title">Open a map</h1>
+        <p className="start-lede">
+          {local ? `Public map data for ${catalog.region.name} is installed on this device.` : `Public map data for ${catalog.region.name}.`}
         </p>
-        <div className="picker-actions">
-          <button type="button" className="btn primary big" disabled={busy} onClick={() => create("example")} data-testid="new-example">
-            Open the example project
-            <span>A small map of Delft with one task to try</span>
+        <div className="start-actions">
+          <button type="button" className="start-action primary" disabled={busy} onClick={() => create("example")} data-testid="new-example">
+            <ActionIcon kind="example" />
+            <span className="start-action-text">
+              <strong>Open the example project</strong>
+              <span>A small map of {catalog.region.name.split(",")[0]} with one task to try</span>
+            </span>
           </button>
-          <button type="button" className="btn big" disabled={busy} onClick={() => create("blank")} data-testid="new-blank">
-            New blank project
-            <span>Start from a basemap and add public data</span>
+          <button type="button" className="start-action" disabled={busy} onClick={() => create("blank")} data-testid="new-blank">
+            <ActionIcon kind="blank" />
+            <span className="start-action-text">
+              <strong>New blank project</strong>
+              <span>Start from a basemap and add public data</span>
+            </span>
           </button>
-          <button type="button" className="btn big" disabled={busy} onClick={() => setShowPack((v) => !v)} aria-expanded={showPack} data-testid="import-pack">
-            Import offline package
-            <span>{packages ? "From a package link or a .solvorpack file" : "Offline packages open in the desktop app"}</span>
+          <button type="button" className="start-action" disabled={busy} onClick={() => setShowPack((v) => !v)} aria-expanded={showPack} data-testid="import-pack">
+            <ActionIcon kind="import" />
+            <span className="start-action-text">
+              <strong>Import offline package</strong>
+              <span>{packages ? "From a package link or a .solvorpack file" : "Offline packages open in the desktop app"}</span>
+            </span>
           </button>
         </div>
         {showPack && (
@@ -137,19 +168,22 @@ export function ProjectPicker({
           </div>
         )}
         {error && <p className="warning" role="alert">{error}</p>}
-        <h2>Recent projects</h2>
+        <h2 className="start-h2">Recent projects</h2>
         {projects.error && <p className="warning">{projects.error}</p>}
-        <ul className="recent" aria-label="Recent projects">
+        <ul className="start-recent" aria-label="Recent projects">
           {(projects.data ?? []).map((p) => (
             <li key={p.id}>
-              <button type="button" className="link-btn" onClick={() => open(p.id)} data-testid="recent-project">
+              <button type="button" className="start-recent-open" onClick={() => open(p.id)} data-testid="recent-project">
                 {p.name}
               </button>
-              <span className="muted"> · revision {p.revision} · {new Date(p.updatedAt).toLocaleString()}</span>
+              <span className="start-recent-meta">
+                Edited <time dateTime={p.updatedAt} title={new Date(p.updatedAt).toLocaleString()}>{relativeTime(p.updatedAt)}</time>
+              </span>
               <button
                 type="button"
-                className="icon-btn"
+                className="icon-btn start-recent-delete"
                 aria-label={`Delete ${p.name}`}
+                title="Move to the trash"
                 onClick={async () => {
                   if (window.confirm(`Move “${p.name}” to the trash?`)) {
                     await transport.deleteProject(p.id);
@@ -157,13 +191,25 @@ export function ProjectPicker({
                   }
                 }}
               >
-                ×
+                <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+                </svg>
               </button>
             </li>
           ))}
-          {projects.data?.length === 0 && <li className="muted">No projects yet.</li>}
+          {projects.data?.length === 0 && <li className="start-empty">No projects yet. Open the example project to see what Solvor can do with this region.</li>}
         </ul>
-      </div>
-    </main>
+    </StartShell>
+  );
+}
+
+function ActionIcon({ kind }: { kind: "example" | "blank" | "import" }) {
+  const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  return (
+    <svg className="start-action-icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+      {kind === "example" && <path {...common} d="M2.5 5l5-2 5 2 5-2v12l-5 2-5-2-5 2zM7.5 3v12M12.5 5v12" />}
+      {kind === "blank" && <path {...common} d="M10 4v12M4 10h12" />}
+      {kind === "import" && <path {...common} d="M10 3v9M6.5 8.5L10 12l3.5-3.5M3.5 13v3h13v-3" />}
+    </svg>
   );
 }

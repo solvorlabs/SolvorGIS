@@ -45,6 +45,46 @@ function sources(catalog: DataSetCatalog, t: Transport): Record<string, SourceSp
   return out;
 }
 
+/** Colours of the start-screen map, read from the theme's CSS variables. */
+export interface StartPalette {
+  bg: string;
+  water: string;
+  green: string;
+  road: string;
+  building: string;
+  coverage: string;
+}
+
+/**
+ * The quiet, label-free map of the installed region behind the start screen: land, water,
+ * green areas, roads and buildings in the theme's map colours, and the data set's coverage as a
+ * dashed outline. Built from the same local tile sources as the workspace basemap.
+ */
+export function startStyle(catalog: DataSetCatalog, t: Transport, c: StartPalette): StyleSpecification {
+  const [w, s, e, n] = catalog.region.bbox as [number, number, number, number];
+  const osm = Object.keys(catalog.sources).includes("osm");
+  const layers: LayerSpecification[] = [{ id: "start-bg", type: "background", paint: { "background-color": c.bg } }];
+  if (osm) {
+    layers.push(
+      { id: "start-green", type: "fill", source: "osm", "source-layer": "landuse", filter: ["match", ["get", "class"], ["park", "garden", "grass", "grassland", "recreation_ground", "meadow", "wood", "forest", "nature_reserve", "village_green"], true, false], paint: { "fill-color": c.green } },
+      { id: "start-water", type: "fill", source: "osm", "source-layer": "water", paint: { "fill-color": c.water } },
+      { id: "start-waterways", type: "line", source: "osm", "source-layer": "waterways", paint: { "line-color": c.water, "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.6, 16, 3] } },
+      { id: "start-buildings", type: "fill", source: "osm", "source-layer": "buildings", minzoom: 13, paint: { "fill-color": c.building } },
+      { id: "start-roads", type: "line", source: "osm", "source-layer": "roads", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": c.road, "line-width": roadWidth(0.7) } },
+    );
+  }
+  layers.push({ id: "start-coverage", type: "line", source: "start-coverage", paint: { "line-color": c.coverage, "line-width": 1.5, "line-dasharray": [3, 3], "line-opacity": 0.9 } });
+  const all = sources(catalog, t);
+  return {
+    version: 8,
+    sources: {
+      ...(osm && all.osm ? { osm: all.osm } : {}),
+      "start-coverage": { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] } } },
+    },
+    layers,
+  };
+}
+
 /** Zoom-interpolated road width; `add` widens it (casings). Zoom must stay the top-level input. */
 const roadWidth = (scale: number, add = 0): ExpressionSpecification => [
   "interpolate", ["exponential", 1.6], ["zoom"],

@@ -36,7 +36,7 @@ const invoke = (cmd: string, args?: unknown) => page.evaluate(([c, a]) => (windo
 
 test("@session1 offline first launch, inspect, exact selection, edit, measure, then close", async () => {
   await expect(page.getByRole("button", { name: /Open the example project/ })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText(/working offline from data on this device/)).toBeVisible();
+  await expect(page.getByText(/Offline, using data on this device/)).toBeVisible();
   await page.getByRole("button", { name: /Open the example project/ }).click();
   await waitMapIdle(page);
 

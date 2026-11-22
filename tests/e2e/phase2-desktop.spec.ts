@@ -147,7 +147,7 @@ test("@pkg-resume relaunch: the same link resumes from the kept bytes, verifies 
 });
 
 test("@offline-edit network blocked: open the installed project, edit, undo, redo and export the working copy", async () => {
-  await expect(page.getByText(/working offline from data on this device/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/Offline, using data on this device/)).toBeVisible({ timeout: 30_000 });
   const name = String(state().projectName ?? "");
   await page.getByRole("button", { name, exact: true }).click();
   await waitMapIdle(page);
