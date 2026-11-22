@@ -33,6 +33,8 @@
   --map-road: #ffffff;
   --map-building: #d6dde2;
   --map-coverage: #0e6e73;
+  --tip-bg: #1a2329;
+  --tip-fg: #f4f7f8;
   --brand-ring: #9be3dd;
   --radius: 8px;
   color-scheme: light dark;
@@ -71,6 +73,8 @@
     --map-road: #2a3a44;
     --map-building: #18232a;
     --map-coverage: #74d1ca;
+    --tip-bg: #e4eaee;
+    --tip-fg: #10171c;
     --brand-ring: #a8ece6;
     color-scheme: dark;
   }
@@ -102,6 +106,8 @@
   --map-road: #2a3a44;
   --map-building: #18232a;
   --map-coverage: #74d1ca;
+  --tip-bg: #e4eaee;
+  --tip-fg: #10171c;
   --brand-ring: #a8ece6;
   color-scheme: dark;
 }
@@ -524,3 +530,11 @@ h1, h2, h3 { letter-spacing: -0.01em; }
   .start { grid-template-rows: auto; }
   .start-map { display: none; }
 }
+
+/* Tooltip (tooltip.ts): inverted against the theme, one line where it fits. */
+.solvor-tip { position: fixed; z-index: 1000; display: none; max-width: 260px; padding: 5px 9px; border-radius: 6px; background: var(--tip-bg); color: var(--tip-fg); font-size: 12px; line-height: 1.35; font-weight: 500; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22); pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity 90ms ease, transform 90ms ease; }
+.solvor-tip[data-side="below"] { transform: translateY(-2px); }
+.solvor-tip[data-side="right"] { transform: translateX(-2px); }
+.solvor-tip[data-side="left"] { transform: translateX(2px); }
+.solvor-tip.show { opacity: 1; transform: none; }
+.solvor-tip kbd { display: inline-block; margin-left: 8px; padding: 0 5px; border: 1px solid color-mix(in srgb, var(--tip-fg) 30%, transparent); border-radius: 4px; font: inherit; font-size: 11px; opacity: 0.8; }

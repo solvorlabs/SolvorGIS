@@ -10,7 +10,7 @@ function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
     <header className="panel-head">
       <h2>{title}</h2>
-      <button type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
+      <button data-tip="Close" type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
         ×
       </button>
     </header>
@@ -48,7 +48,7 @@ export function BrowsePanel({ ws }: { ws: Workspace }) {
               <div><dt>Transfer</dt><dd>{transport.offline ? "on this device" : `≈ ${mb(d.bytes)} (shared)`}</dd></div>
             </dl>
             <div className="catalog-actions">
-              <button
+              <button data-tip={d.kind === "population" ? "Choose a year and field" : "Add this layer to the map"}
                 type="button"
                 className="btn primary"
                 disabled={readOnly}
@@ -101,7 +101,7 @@ export function BookmarksPanel({ ws }: { ws: Workspace }) {
           }}
         >
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Bookmark name" aria-label="Bookmark name" />
-          <button type="submit" className="btn primary">
+          <button data-tip="Bookmark the current view" type="submit" className="btn primary">
             Save current view
           </button>
         </form>
@@ -109,7 +109,7 @@ export function BookmarksPanel({ ws }: { ws: Workspace }) {
       <ul className="bookmarks" aria-label="Saved views">
         {bookmarks.map((b) => (
           <li key={b.id}>
-            <button type="button" className="link-btn" onClick={() => mapApi?.flyTo([b.center[0] ?? 0, b.center[1] ?? 0], b.zoom, b.bearing ?? 0)}>
+            <button data-tip="Go to this view" type="button" className="link-btn" onClick={() => mapApi?.flyTo([b.center[0] ?? 0, b.center[1] ?? 0], b.zoom, b.bearing ?? 0)}>
               {b.name}
             </button>
             <span className="muted"> z{b.zoom.toFixed(1)}</span>
@@ -198,7 +198,7 @@ export function SharePanel({ ws, baseUrl }: { ws: Workspace; baseUrl?: string })
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} data-testid="publish-consent" />
             I consent to publishing this map revision and its layers publicly. Anyone with the link can view it.
           </label>
-          <button type="button" className="btn primary" disabled={!consent || busy || saveState !== "saved"} onClick={publish} data-testid="publish">
+          <button data-tip="Publish this revision publicly" type="button" className="btn primary" disabled={!consent || busy || saveState !== "saved"} onClick={publish} data-testid="publish">
             {saveState !== "saved" ? "Waiting for save…" : busy ? "Publishing…" : `Publish revision ${revision}`}
           </button>
           {message && <p role="status">{message}</p>}
@@ -215,7 +215,7 @@ export function SharePanel({ ws, baseUrl }: { ws: Workspace; baseUrl?: string })
                 )}
                 {!p.revokedAt && verified[p.token] === undefined && <span className="muted">Verifying link…</span>}
                 {!p.revokedAt && (
-                  <button
+                  <button data-tip="Take the public map offline"
                     type="button"
                     className="btn danger"
                     data-testid="unpublish"
@@ -235,7 +235,7 @@ export function SharePanel({ ws, baseUrl }: { ws: Workspace; baseUrl?: string })
       ) : transport.capabilities.snapshot ? (
         <>
           <p className="muted">Publishing needs a Solvor account and a connection. Save a ready-to-publish snapshot now and publish it from the web app when you are online.</p>
-          <button
+          <button data-tip="Save a snapshot to publish later"
             type="button"
             className="btn primary"
             onClick={async () => {
@@ -256,12 +256,12 @@ export function SharePanel({ ws, baseUrl }: { ws: Workspace; baseUrl?: string })
       )}
       <h3>Export map</h3>
       <p className="muted">PDF and SVG (vector), PNG, JPEG and georeferenced GeoTIFF, from a print layout.</p>
-      <button type="button" className="btn" data-testid="share-print" disabled={!transport.data?.cartography} onClick={() => ws.setState({ panel: "print" })}>
+      <button data-tip="Set up a page and export" type="button" className="btn" data-testid="share-print" disabled={!transport.data?.cartography} onClick={() => ws.setState({ panel: "print" })}>
         Open print layout…
       </button>
       <StyleHandoff ws={ws} />
       <h3>Offline copy</h3>
-      <button type="button" className="btn" onClick={() => ws.setState({ panel: "offline" })}>
+      <button data-tip="Package for use without a network" type="button" className="btn" onClick={() => ws.setState({ panel: "offline" })}>
         Package for offline use…
       </button>
     </section>
@@ -298,11 +298,11 @@ function StyleHandoff({ ws }: { ws: Workspace }) {
       ))}
       <p className="attribution-note" data-testid="share-attribution">{attribution.join(" · ")}</p>
       <div className="export-row">
-        <button type="button" className="btn" data-testid="download-style" disabled={!api} onClick={() => void save(`${base}-style.json`, "application/json", `${JSON.stringify(styleDocument(ctx), null, 2)}
+        <button data-tip="Save the layer styles as JSON" type="button" className="btn" data-testid="download-style" disabled={!api} onClick={() => void save(`${base}-style.json`, "application/json", `${JSON.stringify(styleDocument(ctx), null, 2)}
 `)}>
           Download style (JSON)
         </button>
-        <button type="button" className="btn" data-testid="download-legend" disabled={!api} onClick={() => void save(`${base}-legend.svg`, "image/svg+xml", legendSvg(doc.name, groups, attribution))}>
+        <button data-tip="Save the legend as SVG" type="button" className="btn" data-testid="download-legend" disabled={!api} onClick={() => void save(`${base}-legend.svg`, "image/svg+xml", legendSvg(doc.name, groups, attribution))}>
           Download legend (SVG)
         </button>
       </div>

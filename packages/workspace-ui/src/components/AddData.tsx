@@ -9,7 +9,7 @@ function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
     <header className="panel-head">
       <h2>{title}</h2>
-      <button type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
+      <button data-tip="Close" type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
         ×
       </button>
     </header>
@@ -201,10 +201,10 @@ function ImportReview({ ws, pending, onDone }: { ws: Workspace; pending: Pending
         );
       })}
       <div className="catalog-actions">
-        <button type="button" className="btn primary" disabled={busy} onClick={run} data-testid="import-run">
+        <button data-tip="Import the chosen files" type="button" className="btn primary" disabled={busy} onClick={run} data-testid="import-run">
           {busy ? "Importing…" : "Import"}
         </button>
-        <button type="button" className="btn" onClick={onDone}>
+        <button data-tip="Close the import list" type="button" className="btn" onClick={onDone}>
           Done
         </button>
       </div>
@@ -311,7 +311,7 @@ function ServiceConnect({ ws }: { ws: Workspace }) {
         <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={SERVICE_KINDS.find((k) => k.kind === kind)?.hint} aria-label="Service address" />
       </label>
       <div className="catalog-actions">
-        <button type="button" className="btn" disabled={busy || !url.trim() || transport.offline} onClick={connect} data-testid="service-connect-btn">
+        <button data-tip="List the service's layers" type="button" className="btn" disabled={busy || !url.trim() || transport.offline} onClick={connect} data-testid="service-connect-btn">
           Connect
         </button>
       </div>
@@ -345,7 +345,7 @@ function ServiceConnect({ ws }: { ws: Workspace }) {
             <input value={name} onChange={(e) => setName(e.target.value)} aria-label="New layer name" />
           </label>
           <div className="catalog-actions">
-            <button type="button" className="btn primary" disabled={busy} onClick={add} data-testid="service-add">
+            <button data-tip={["wfs", "ogcapi", "rest", "stac"].includes(kind) ? "Save a copy of the service data" : "Add the live service to the map"} type="button" className="btn primary" disabled={busy} onClick={add} data-testid="service-add">
               {["wfs", "ogcapi", "rest", "stac"].includes(kind) ? "Download snapshot" : "Add to map"}
             </button>
           </div>
@@ -428,7 +428,7 @@ export function AddDataPanel({ ws }: { ws: Workspace }) {
             <p>
               Drop files here: GeoJSON, GeoPackage, Shapefile (all parts or a .zip), KML/KMZ, CSV/Excel, GeoTIFF/COG, JPEG2000, GeoParquet.
             </p>
-            <button type="button" className="btn primary" disabled={busy} onClick={() => input.current?.click()}>
+            <button data-tip="Pick files from this device" type="button" className="btn primary" disabled={busy} onClick={() => input.current?.click()}>
               {busy ? "Reading…" : "Choose files"}
             </button>
             <input ref={input} type="file" multiple hidden data-testid="file-input" onChange={(e) => void probeFiles([...(e.target.files ?? [])])} />
@@ -438,7 +438,7 @@ export function AddDataPanel({ ws }: { ws: Workspace }) {
               Or a web address (COG, GeoJSON…)
               <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/image.tif" aria-label="Data address" />
             </label>
-            <button type="button" className="btn" disabled={busy || !url.trim() || transport.offline} onClick={probeUrl}>
+            <button data-tip="Read the file at this link" type="button" className="btn" disabled={busy || !url.trim() || transport.offline} onClick={probeUrl}>
               Read
             </button>
           </div>

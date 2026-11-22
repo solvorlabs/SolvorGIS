@@ -50,13 +50,13 @@ export function EditToolbar({ ws }: { ws: Workspace }) {
           <input type="checkbox" checked={editing.allowInvalid} onChange={(e) => ws.setState({ editing: { ...editing, allowInvalid: e.target.checked } })} />
           Allow invalid
         </label>
-        <button type="button" className="btn" disabled={busy || selected.length < 2} data-testid="edit-merge" onClick={() => act(() => runEdit(ws, rec.id, { op: "merge", fids: selected }))}>
+        <button data-tip="Merge the selected features" type="button" className="btn" disabled={busy || selected.length < 2} data-testid="edit-merge" onClick={() => act(() => runEdit(ws, rec.id, { op: "merge", fids: selected }))}>
           Merge {selected.length > 1 ? selected.length : ""}
         </button>
-        <button type="button" className="btn" disabled={busy || editing.fid === null} data-testid="edit-explode" onClick={() => act(() => runEdit(ws, rec.id, { op: "explode", fid: editing.fid as number }))}>
+        <button data-tip="Split multi-part features" type="button" className="btn" disabled={busy || editing.fid === null} data-testid="edit-explode" onClick={() => act(() => runEdit(ws, rec.id, { op: "explode", fid: editing.fid as number }))}>
           Explode parts
         </button>
-        <button
+        <button data-tip="Delete the selected features"
           type="button"
           className="btn danger"
           disabled={busy || (selected.length === 0 && editing.fid === null)}
@@ -72,7 +72,7 @@ export function EditToolbar({ ws }: { ws: Workspace }) {
         </button>
       </div>
       <div className="edit-tools">
-        <button
+        <button data-tip="Check geometries for errors"
           type="button"
           className="btn"
           disabled={busy}
@@ -91,23 +91,23 @@ export function EditToolbar({ ws }: { ws: Workspace }) {
         >
           Validate
         </button>
-        <button type="button" className="btn" disabled={busy} data-testid="edit-repair" onClick={() => act(() => runEdit(ws, rec.id, { op: "repair", fids: selected.length ? selected : null }))}>
+        <button data-tip="Fix invalid geometries" type="button" className="btn" disabled={busy} data-testid="edit-repair" onClick={() => act(() => runEdit(ws, rec.id, { op: "repair", fids: selected.length ? selected : null }))}>
           Repair
         </button>
         <label className="field inline">
           Simplify (m)
           <input type="number" min={0.1} step={0.5} value={tolerance} onChange={(e) => setTolerance(Number(e.target.value))} style={{ width: 64 }} aria-label="Simplify tolerance in metres" />
         </label>
-        <button type="button" className="btn" disabled={busy} data-testid="edit-simplify" onClick={() => act(() => runEdit(ws, rec.id, { op: "simplify", fids: selected.length ? selected : null, toleranceM: tolerance }))}>
+        <button data-tip="Remove unneeded vertices" type="button" className="btn" disabled={busy} data-testid="edit-simplify" onClick={() => act(() => runEdit(ws, rec.id, { op: "simplify", fids: selected.length ? selected : null, toleranceM: tolerance }))}>
           Simplify
         </button>
-        <button type="button" className="btn" data-testid="edit-undo" onClick={() => act(() => undoRedo(ws, rec.id, "undo"))}>
+        <button data-tip="Undo the last edit" type="button" className="btn" data-testid="edit-undo" onClick={() => act(() => undoRedo(ws, rec.id, "undo"))}>
           ↶ Undo
         </button>
-        <button type="button" className="btn" data-testid="edit-redo" onClick={() => act(() => undoRedo(ws, rec.id, "redo"))}>
+        <button data-tip="Redo the last undone edit" type="button" className="btn" data-testid="edit-redo" onClick={() => act(() => undoRedo(ws, rec.id, "redo"))}>
           ↷ Redo
         </button>
-        <button
+        <button data-tip="Finish editing this layer"
           type="button"
           className="btn primary"
           onClick={() => {

@@ -13,7 +13,7 @@ function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
     <header className="panel-head">
       <h2>{title}</h2>
-      <button type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
+      <button data-tip="Close" type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
         ×
       </button>
     </header>
@@ -160,10 +160,10 @@ export function TerrainPanel({ ws }: { ws: Workspace }) {
         </label>
       </div>
       <div className="catalog-actions">
-        <button type="button" className={`btn ${drawing ? "active" : ""}`} data-testid="profile-draw" onClick={() => { if (!drawing) setLine([]); setDrawing(!drawing); }}>
+        <button data-tip={drawing ? "Finish the line" : "Draw the profile line"} type="button" className={`btn ${drawing ? "active" : ""}`} data-testid="profile-draw" onClick={() => { if (!drawing) setLine([]); setDrawing(!drawing); }}>
           {drawing ? `Finish line (${line.length} points)` : "Draw a line on the map"}
         </button>
-        <button type="button" className="btn primary" disabled={line.length < 2 || drawing} data-testid="profile-run" onClick={() => void run()}>Profile</button>
+        <button data-tip="Compute the elevation profile" type="button" className="btn primary" disabled={line.length < 2 || drawing} data-testid="profile-run" onClick={() => void run()}>Profile</button>
       </div>
       {profile && (
         <div data-testid="profile-result">

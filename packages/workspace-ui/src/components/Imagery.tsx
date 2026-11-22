@@ -15,7 +15,7 @@ function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
     <header className="panel-head">
       <h2>{title}</h2>
-      <button type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
+      <button data-tip="Close" type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
         ×
       </button>
     </header>
@@ -179,8 +179,8 @@ export function ImageryPanel({ ws }: { ws: Workspace }) {
         </label>
         <p className="muted">Area: the current map view. Dates are UTC.</p>
         <div className="catalog-actions">
-          <button type="submit" className="btn primary" disabled={busy || transport.offline} data-testid="stac-search">Search</button>
-          <button type="button" className="btn" disabled={busy || readOnly || transport.offline} data-testid="stac-save" onClick={() => void save()}>Save results for offline</button>
+          <button data-tip="Search for images" type="submit" className="btn primary" disabled={busy || transport.offline} data-testid="stac-search">Search</button>
+          <button data-tip="Keep results for offline search" type="button" className="btn" disabled={busy || readOnly || transport.offline} data-testid="stac-save" onClick={() => void save()}>Save results for offline</button>
         </div>
       </form>
       {msg && <p className="service-message" role="status" data-testid="imagery-message">{msg}</p>}
@@ -205,7 +205,7 @@ export function ImageryPanel({ ws }: { ws: Workspace }) {
               ))}
             </select>
           </label>
-          <button type="button" className="btn" disabled={busy} data-testid="stac-offline-search" onClick={() => void lookup()}>Search saved records</button>
+          <button data-tip="Search saved results offline" type="button" className="btn" disabled={busy} data-testid="stac-offline-search" onClick={() => void lookup()}>Search saved records</button>
           {offline && (
             <ul className="job-list" aria-label="Saved scenes" data-testid="stac-offline-results">
               {offline.map((f) => (
@@ -327,7 +327,7 @@ export function GeorefPanel({ ws }: { ws: Workspace }) {
           })}
         </tbody>
       </table>
-      <button type="button" className="link-btn" onClick={() => setGcps([...gcps, { id: String(gcps.length + 1), pixel: NaN, line: NaN, x: NaN, y: NaN }])}>Add a point by typing</button>
+      <button data-tip="Type coordinates for a point" type="button" className="link-btn" onClick={() => setGcps([...gcps, { id: String(gcps.length + 1), pixel: NaN, line: NaN, x: NaN, y: NaN }])}>Add a point by typing</button>
       <div className="mapping">
         <label className="field">Point CRS<input value={crs} aria-label="Point CRS" onChange={(e) => setCrs(e.target.value)} /></label>
         <label className="field">
@@ -340,9 +340,9 @@ export function GeorefPanel({ ws }: { ws: Workspace }) {
         </label>
       </div>
       <div className="catalog-actions">
-        <button type="button" className="btn primary" data-testid="georef-fit" onClick={() => void doFit()}>Fit ({complete.length} points)</button>
-        <button type="button" className="btn" disabled={!fit} onClick={() => void warp(true)}>Preview</button>
-        <button type="button" className="btn" disabled={!fit} data-testid="georef-run" onClick={() => void warp(false)}>Georeference</button>
+        <button data-tip="Fit the points to the map" type="button" className="btn primary" data-testid="georef-fit" onClick={() => void doFit()}>Fit ({complete.length} points)</button>
+        <button data-tip="Show the fitted image" type="button" className="btn" disabled={!fit} onClick={() => void warp(true)}>Preview</button>
+        <button data-tip="Save the georeferenced image" type="button" className="btn" disabled={!fit} data-testid="georef-run" onClick={() => void warp(false)}>Georeference</button>
       </div>
       {fit && (
         <div className="service-message" data-testid="georef-result">
@@ -447,7 +447,7 @@ export function RasterPopup({ ws }: { ws: Workspace }) {
           <div className="eyebrow">{rv.layerName}</div>
           <strong>Pixel {rv.values.pixel?.join(", ")}</strong>
         </div>
-        <button type="button" className="icon-btn" aria-label="Close" onClick={() => ws.setState({ rasterValues: null })}>×</button>
+        <button data-tip="Close" type="button" className="icon-btn" aria-label="Close" onClick={() => ws.setState({ rasterValues: null })}>×</button>
       </div>
       <dl className="kv">
         {(rv.values.bands ?? []).map((b) => (
@@ -540,7 +540,7 @@ export function RasterStyleEditor({ ws, layer, rec }: { ws: Workspace; layer: Ma
           </select>
         </label>
       )}
-      <button type="button" className="link-btn" data-testid="raster-auto-stretch" onClick={() => save({ stretch: undefined })}>Auto stretch (2–98 %)</button>
+      <button data-tip="Stretch to the 2–98 % values" type="button" className="link-btn" data-testid="raster-auto-stretch" onClick={() => save({ stretch: undefined })}>Auto stretch (2–98 %)</button>
       <p className="muted">Display only: analysis and identify use the stored values.</p>
     </fieldset>
   );
@@ -710,7 +710,7 @@ export function TimeDetails({ ws, rec }: { ws: Workspace; rec: DatasetRecord }) 
       {!readOnly && eo && !t?.field && (
         <div className="mapping">
           <input type="date" aria-label="Date (UTC)" value={date} onChange={(e) => setDate(e.target.value)} />
-          <button type="button" className="btn" disabled={!date} onClick={() => void setTime()}>Set date</button>
+          <button data-tip="Set the image date" type="button" className="btn" disabled={!date} onClick={() => void setTime()}>Set date</button>
         </div>
       )}
       {msg && <p className="muted" role="status">{msg}</p>}
@@ -763,7 +763,7 @@ export function WeatherImport({ ws }: { ws: Workspace }) {
         <input placeholder="Longitude" aria-label="Station longitude" value={station.lon} onChange={(e) => setStation({ ...station, lon: e.target.value })} />
         <input placeholder="Latitude" aria-label="Station latitude" value={station.lat} onChange={(e) => setStation({ ...station, lat: e.target.value })} />
       </div>
-      <button
+      <button data-tip="Import the station file"
         type="button"
         className="btn"
         disabled={busy || !file || !data.eo}
@@ -787,7 +787,7 @@ export function WeatherImport({ ws }: { ws: Workspace }) {
         <input type="date" aria-label="NCEI end" value={ncei.end} onChange={(e) => setNcei({ ...ncei, end: e.target.value })} />
       </div>
       <input aria-label="NCEI service" value={ncei.url} onChange={(e) => setNcei({ ...ncei, url: e.target.value })} />
-      <button
+      <button data-tip="Download station observations"
         type="button"
         className="btn"
         disabled={busy || transport.offline}

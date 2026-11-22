@@ -8,7 +8,7 @@ function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
     <header className="panel-head">
       <h2>{title}</h2>
-      <button type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
+      <button data-tip="Close" type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
         ×
       </button>
     </header>
@@ -283,7 +283,7 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
         <form className="analysis-form" data-testid="analysis-form" onSubmit={(e) => { e.preventDefault(); void run(); }}>
           <div className="analysis-head">
             <h3>{tool.title}</h3>
-            <button type="button" className="link-btn" onClick={() => setTool(null)}>
+            <button data-tip="Show every tool" type="button" className="link-btn" onClick={() => setTool(null)}>
               All tools
             </button>
           </div>
@@ -375,11 +375,11 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
             <input value={outputName} onChange={(e) => setOutputName(e.target.value)} aria-label="Result name" />
           </label>
           <div className="catalog-actions">
-            <button type="submit" className="btn primary" data-testid="analysis-run">
+            <button data-tip="Start the analysis" type="submit" className="btn primary" data-testid="analysis-run">
               {draft.length > 0 ? `Run chain (${draft.length + 1} steps)` : batch ? `Run batch (${batch.length})` : "Run"}
             </button>
             {!batch && (
-              <button
+              <button data-tip="Chain another tool after this one"
                 type="button"
                 className="btn"
                 data-testid="analysis-add-step"
@@ -397,7 +397,7 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
               </button>
             )}
             {draft.length > 0 && (
-              <button type="button" className="link-btn" onClick={() => setDraft([])}>
+              <button data-tip="Drop the unsaved chain" type="button" className="link-btn" onClick={() => setDraft([])}>
                 Discard chain
               </button>
             )}
@@ -423,7 +423,7 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
           <li key={r.id} className="job-item" data-testid="recipe-item">
             <strong>{r.name}</strong> <span className="muted">· {r.definition.steps.length} step(s) · {r.definition.engine.split(" ")[0]}</span>
             <span className="row-actions">
-              <button
+              <button data-tip="Run this recipe again"
                 type="button"
                 className="link-btn"
                 data-testid="recipe-replay"
@@ -440,7 +440,7 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
               >
                 Run again
               </button>
-              <button type="button" className="link-btn danger" onClick={() => act(async () => { await api.deleteRecipe(r.id); setRecipes(recipes.filter((x) => x.id !== r.id)); })}>
+              <button data-tip="Delete this recipe" type="button" className="link-btn danger" onClick={() => act(async () => { await api.deleteRecipe(r.id); setRecipes(recipes.filter((x) => x.id !== r.id)); })}>
                 Delete
               </button>
             </span>
@@ -498,8 +498,8 @@ function ParamField({ p, value, fields, onChange, ws }: { p: ToolParam; value: u
             <input type="number" step="any" placeholder="Longitude" aria-label={`${p.label} longitude`} value={v?.[0] ?? ""} onChange={(e) => onChange([Number(e.target.value), v?.[1] ?? 0])} />
             <input type="number" step="any" placeholder="Latitude" aria-label={`${p.label} latitude`} value={v?.[1] ?? ""} onChange={(e) => onChange([v?.[0] ?? 0, Number(e.target.value)])} />
           </div>
-          <button type="button" className="link-btn" onClick={centre}>Map centre</button>{" "}
-          <button type="button" className="link-btn" onClick={() => ws.setState({ pick: (q) => onChange([Number(q[0].toFixed(6)), Number(q[1].toFixed(6))]) })}>
+          <button data-tip="Use the map centre" type="button" className="link-btn" onClick={centre}>Map centre</button>{" "}
+          <button data-tip="Pick a point on the map" type="button" className="link-btn" onClick={() => ws.setState({ pick: (q) => onChange([Number(q[0].toFixed(6)), Number(q[1].toFixed(6))]) })}>
             Click on the map
           </button>
         </fieldset>
@@ -519,7 +519,7 @@ function ParamField({ p, value, fields, onChange, ws }: { p: ToolParam; value: u
               <button type="button" className="icon-btn" aria-label={`Remove class ${n + 1}`} onClick={() => onChange(rows.filter((_, k) => k !== n))}>×</button>
             </div>
           ))}
-          <button type="button" className="link-btn" onClick={() => onChange([...rows, { value: rows.length + 1 }])}>Add class</button>
+          <button data-tip="Add a value class" type="button" className="link-btn" onClick={() => onChange([...rows, { value: rows.length + 1 }])}>Add class</button>
         </fieldset>
       );
     }
@@ -608,7 +608,7 @@ function ParamField({ p, value, fields, onChange, ws }: { p: ToolParam; value: u
               </button>
             </div>
           ))}
-          <button type="button" className="link-btn" onClick={() => onChange([...list, { fn: "count" }])}>
+          <button data-tip="Add a summary field" type="button" className="link-btn" onClick={() => onChange([...list, { fn: "count" }])}>
             Add summary
           </button>
         </fieldset>
@@ -701,17 +701,17 @@ function JobItem({
       )}
       <span className="row-actions">
         {active && api && (
-          <button type="button" className="link-btn" data-testid="job-cancel" disabled={j.state === "cancel_requested"} onClick={() => onAct(() => api.cancel(j.id))}>
+          <button data-tip="Stop this job" type="button" className="link-btn" data-testid="job-cancel" disabled={j.state === "cancel_requested"} onClick={() => onAct(() => api.cancel(j.id))}>
             {j.state === "cancel_requested" ? "Stopping…" : "Cancel"}
           </button>
         )}
         {(j.state === "failed" || j.state === "cancelled") && api && j.error?.code !== "choice_required" && (
-          <button type="button" className="link-btn" data-testid="job-retry" onClick={() => onAct(async () => { track(ws, []); ws.setState({ trackedJobs: [...ws.getState().trackedJobs, j.id] }); return api.retry(j.id); })}>
+          <button data-tip="Run this job again" type="button" className="link-btn" data-testid="job-retry" onClick={() => onAct(async () => { track(ws, []); ws.setState({ trackedJobs: [...ws.getState().trackedJobs, j.id] }); return api.retry(j.id); })}>
             Retry
           </button>
         )}
         {j.state === "succeeded" && j.result?.outputs[0] && (
-          <button type="button" className="link-btn" data-testid="job-add" onClick={() => onAct(() => addOutput(ws, j))}>
+          <button data-tip="Add the result to the map" type="button" className="link-btn" data-testid="job-add" onClick={() => onAct(() => addOutput(ws, j))}>
             Show on map
           </button>
         )}
@@ -719,7 +719,7 @@ function JobItem({
       {saveable && api && j.chain && (
         <div className="mapping">
           <input value={recipeName[j.chain] ?? ""} placeholder="Recipe name" aria-label="Recipe name" onChange={(e) => setRecipeName({ ...recipeName, [j.chain as string]: e.target.value })} />
-          <button
+          <button data-tip="Save these steps to run again"
             type="button"
             className="btn"
             data-testid="recipe-save"

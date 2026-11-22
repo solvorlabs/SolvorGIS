@@ -235,7 +235,7 @@ export function ComparePanel({ ws }: { ws: Workspace }) {
     <section className="panel compare-panel" aria-label="Compare">
       <header className="panel-head">
         <h2>Compare</h2>
-        <button type="button" className="icon-btn panel-close" aria-label="Close compare" onClick={() => ws.getState().openPanel(null)}>
+        <button data-tip="Close" type="button" className="icon-btn panel-close" aria-label="Close compare" onClick={() => ws.getState().openPanel(null)}>
           ×
         </button>
       </header>

@@ -12,7 +12,7 @@ function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
     <header className="panel-head">
       <h2>{title}</h2>
-      <button type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
+      <button data-tip="Close" type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
         ×
       </button>
     </header>
@@ -136,7 +136,7 @@ export function PopulationPanel({ ws }: { ws: Workspace }) {
             </label>
           </fieldset>
           {!readOnly && (
-            <button type="button" className="btn primary" onClick={() => void submit({ tool: "populationMap", year, field, style }, `Population ${fieldLabel(field)} ${year} (${style === "count" ? "per cell" : "per km²"})`)}>
+            <button data-tip="Add a population map layer" type="button" className="btn primary" onClick={() => void submit({ tool: "populationMap", year, field, style }, `Population ${fieldLabel(field)} ${year} (${style === "count" ? "per cell" : "per km²"})`)}>
               Add population map
             </button>
           )}
@@ -162,7 +162,7 @@ export function PopulationPanel({ ws }: { ws: Workspace }) {
           </fieldset>
           <p className="muted small">Cells on an area's edge count with the share of their area inside it, so splitting an area never adds or loses people.</p>
           {!readOnly && (
-            <button
+            <button data-tip="Total people in the areas"
               type="button"
               className="btn"
               disabled={!zones || fields.length === 0}

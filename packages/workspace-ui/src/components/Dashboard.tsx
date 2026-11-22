@@ -23,7 +23,7 @@ export function FilterChip({ ws }: { ws: Workspace }) {
       <span>
         Filter: <strong>{cf.label}</strong> on {layerName}
       </span>
-      <button
+      <button data-tip="Show all features again"
         type="button"
         data-testid="filter-reset"
         onClick={() => {
@@ -102,13 +102,13 @@ export function DashboardPanel({ ws }: { ws: Workspace }) {
     <section className="panel dashboard-panel" aria-label="Dashboard">
       <header className="panel-head">
         <h2>{dash?.name ?? "Dashboard"}</h2>
-        <button type="button" className="icon-btn panel-close" aria-label="Close dashboard" onClick={() => ws.getState().openPanel(null)}>
+        <button data-tip="Close" type="button" className="icon-btn panel-close" aria-label="Close dashboard" onClick={() => ws.getState().openPanel(null)}>
           ×
         </button>
       </header>
       <p className="muted">Click a bar to filter the map to those features. The filter chip on the map resets it.</p>
       {!readOnly && !adding && (
-        <button type="button" className="btn" data-testid="add-chart" onClick={() => setAdding(true)}>
+        <button data-tip="Chart a layer's attributes" type="button" className="btn" data-testid="add-chart" onClick={() => setAdding(true)}>
           Add chart
         </button>
       )}
@@ -140,7 +140,7 @@ export function DashboardPanel({ ws }: { ws: Workspace }) {
                     ↓
                   </button>
                   <span className="muted">{narrow ? "Order on narrow screens" : "Order"}</span>
-                  <button type="button" className="link-btn" onClick={() => remove(w)}>
+                  <button data-tip="Remove from the dashboard" type="button" className="link-btn" onClick={() => remove(w)}>
                     Remove
                   </button>
                 </div>
@@ -173,7 +173,7 @@ function ChartForm({ ws, onDone }: { ws: Workspace; onDone: () => void }) {
     return (
       <p className="muted">
         Charts read vector layers with attributes. Add one from Browse Data or Add Data first.{" "}
-        <button type="button" className="link-btn" onClick={onDone}>
+        <button data-tip="Close" type="button" className="link-btn" onClick={onDone}>
           Close
         </button>
       </p>
@@ -265,10 +265,10 @@ function ChartForm({ ws, onDone }: { ws: Workspace; onDone: () => void }) {
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={info && f ? `${info.name}: ${f}` : ""} />
       </label>
       <div className="export-row">
-        <button type="submit" className="btn primary" disabled={!f} data-testid="chart-save">
+        <button data-tip="Add the chart" type="submit" className="btn primary" disabled={!f} data-testid="chart-save">
           Add
         </button>
-        <button type="button" className="btn" onClick={onDone}>
+        <button data-tip="Discard this chart" type="button" className="btn" onClick={onDone}>
           Cancel
         </button>
       </div>
@@ -348,7 +348,7 @@ export function ChartWidget({ ws, chart }: { ws: Workspace; chart: ChartSpec }) 
     <>
       <div className="widget-head">
         <h3>{chart.title}</h3>
-        <button type="button" className="link-btn" aria-pressed={table} onClick={() => setTable(!table)} data-testid={`chart-table-${chart.id}`}>
+        <button data-tip={table ? "Show the chart" : "Show the numbers as a table"} type="button" className="link-btn" aria-pressed={table} onClick={() => setTable(!table)} data-testid={`chart-table-${chart.id}`}>
           {table ? "Chart" : "Data table"}
         </button>
       </div>
@@ -447,7 +447,7 @@ export function ChartWidget({ ws, chart }: { ws: Workspace; chart: ChartSpec }) 
                 <td className="num">{fmtNum(r.count)}</td>
                 {measured && <td className="num">{r.value === undefined ? "–" : fmtNum(r.value)}</td>}
                 <td>
-                  <button type="button" className="link-btn" onClick={() => choose(r)} aria-pressed={isActive(r)}>
+                  <button data-tip={isActive(r) ? "Show all features" : "Show only these features"} type="button" className="link-btn" onClick={() => choose(r)} aria-pressed={isActive(r)}>
                     {isActive(r) ? "Clear filter" : "Filter map"}
                   </button>
                 </td>

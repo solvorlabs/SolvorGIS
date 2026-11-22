@@ -97,21 +97,21 @@ export function ProjectPicker({
           {local ? `Public map data for ${catalog.region.name} is installed on this device.` : `Public map data for ${catalog.region.name}.`}
         </p>
         <div className="start-actions">
-          <button type="button" className="start-action primary" disabled={busy} onClick={() => create("example")} data-testid="new-example">
+          <button data-tip="Create a copy of the example map" type="button" className="start-action primary" disabled={busy} onClick={() => create("example")} data-testid="new-example">
             <ActionIcon kind="example" />
             <span className="start-action-text">
               <strong>Open the example project</strong>
               <span>A small map of {catalog.region.name.split(",")[0]} with one task to try</span>
             </span>
           </button>
-          <button type="button" className="start-action" disabled={busy} onClick={() => create("blank")} data-testid="new-blank">
+          <button data-tip="Create an empty project" type="button" className="start-action" disabled={busy} onClick={() => create("blank")} data-testid="new-blank">
             <ActionIcon kind="blank" />
             <span className="start-action-text">
               <strong>New blank project</strong>
               <span>Start from a basemap and add public data</span>
             </span>
           </button>
-          <button type="button" className="start-action" disabled={busy} onClick={() => setShowPack((v) => !v)} aria-expanded={showPack} data-testid="import-pack">
+          <button data-tip="Install a project packaged for offline use" type="button" className="start-action" disabled={busy} onClick={() => setShowPack((v) => !v)} aria-expanded={showPack} data-testid="import-pack">
             <ActionIcon kind="import" />
             <span className="start-action-text">
               <strong>Import offline package</strong>
@@ -128,21 +128,21 @@ export function ProjectPicker({
                   <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…/api/v1/packages/…" aria-label="Package link" />
                 </label>
                 <div className="catalog-actions">
-                  <button type="button" className="btn primary" disabled={busy || !link.trim()} data-testid="picker-pack-download" onClick={() => pack(async () => {
+                  <button data-tip="Download the package from this link" type="button" className="btn primary" disabled={busy || !link.trim()} data-testid="picker-pack-download" onClick={() => pack(async () => {
                     const r = await packages.download(link.trim());
                     setProgress({ id: r.id, doneBytes: 0, totalBytes: 0, filesDone: 0, filesTotal: 0, state: "downloading" });
                   })}>
                     Download
                   </button>
                   {progress && progress.state !== "done" && (
-                    <button type="button" className="btn" disabled={busy} onClick={() => pack(async () => {
+                    <button data-tip={progress.state === "downloading" ? "Pause the download" : "Continue the download"} type="button" className="btn" disabled={busy} onClick={() => pack(async () => {
                       if (progress.state === "downloading") await packages.pause(progress.id);
                       else await packages.download(link.trim());
                     })}>
                       {progress.state === "downloading" ? "Pause" : "Resume"}
                     </button>
                   )}
-                  <button type="button" className="btn" disabled={busy} onClick={() => file.current?.click()}>
+                  <button data-tip="Import a package file from this device" type="button" className="btn" disabled={busy} onClick={() => file.current?.click()}>
                     Choose .solvorpack file…
                   </button>
                   <input ref={file} type="file" accept=".solvorpack" hidden data-testid="picker-pack-file" onChange={(e) => {
@@ -173,13 +173,13 @@ export function ProjectPicker({
         <ul className="start-recent" aria-label="Recent projects">
           {(projects.data ?? []).map((p) => (
             <li key={p.id}>
-              <button type="button" className="start-recent-open" onClick={() => open(p.id)} data-testid="recent-project">
+              <button data-tip={`Open ${p.name}`} type="button" className="start-recent-open" onClick={() => open(p.id)} data-testid="recent-project">
                 {p.name}
               </button>
               <span className="start-recent-meta">
                 Edited <time dateTime={p.updatedAt} title={new Date(p.updatedAt).toLocaleString()}>{relativeTime(p.updatedAt)}</time>
               </span>
-              <button
+              <button data-tip="Move to the trash"
                 type="button"
                 className="icon-btn start-recent-delete"
                 aria-label={`Delete ${p.name}`}

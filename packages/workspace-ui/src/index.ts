@@ -14,5 +14,7 @@ export * as geo from "./geo";
 export * as projectOps from "./project";
 export { ThemeSelect, applyStoredTheme, getThemePref, setThemePref, useThemePref, type ThemePref } from "./theme";
 import { applyStoredTheme } from "./theme";
+import { installTooltips } from "./tooltip";
 
 applyStoredTheme();
+installTooltips();

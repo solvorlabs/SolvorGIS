@@ -129,7 +129,7 @@ function AccountBar({ email, onSignOut }: { email: string; onSignOut: () => void
   return (
     <span className="account">
       <span className="muted">{email}</span>{" "}
-      <button type="button" className="link-btn" onClick={onSignOut}>
+      <button data-tip="Sign out of Solvor" type="button" className="link-btn" onClick={onSignOut}>
         Sign out
       </button>
     </span>

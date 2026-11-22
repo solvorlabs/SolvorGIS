@@ -347,14 +347,14 @@ function RulesEditor({ info, rules, elseColor, onChange }: { info: VectorLayerIn
             </div>
           ))}
           <div className="row-actions">
-            <button type="button" className="link-btn" onClick={() => set(i, { conditions: [...rule.conditions, { field: info.fields[0]?.name ?? "", op: "eq", value: "" }] })}>
+            <button data-tip="Add a test to this rule" type="button" className="link-btn" onClick={() => set(i, { conditions: [...rule.conditions, { field: info.fields[0]?.name ?? "", op: "eq", value: "" }] })}>
               Add condition
             </button>
             <select value={rule.match ?? "all"} aria-label="Combine conditions" onChange={(e) => set(i, { match: e.target.value as StyleRule["match"] })}>
               <option value="all">all must match</option>
               <option value="any">any may match</option>
             </select>
-            <button type="button" className="link-btn" onClick={() => onChange(rules.filter((_, j) => j !== i), elseColor)}>
+            <button data-tip="Delete this rule" type="button" className="link-btn" onClick={() => onChange(rules.filter((_, j) => j !== i), elseColor)}>
               Remove rule
             </button>
           </div>
@@ -370,7 +370,7 @@ function RulesEditor({ info, rules, elseColor, onChange }: { info: VectorLayerIn
           </div>
         </div>
       ))}
-      <button
+      <button data-tip="Add a colour rule"
         type="button"
         className="btn"
         data-testid="add-rule"

@@ -8,7 +8,7 @@ function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
     <header className="panel-head">
       <h2>{title}</h2>
-      <button type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
+      <button data-tip="Close" type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
         ×
       </button>
     </header>
@@ -117,7 +117,7 @@ export function DetailsPanel({ ws }: { ws: Workspace }) {
               <input type="number" min={1} value={schedule.intervalMinutes ?? 60} onChange={(e) => setSched({ ...schedule, intervalMinutes: Number(e.target.value) })} aria-label="Minutes" style={{ width: 70 }} />
             )}
             {schedule.mode === "daily" && <input type="time" value={schedule.dailyAt ?? "06:00"} onChange={(e) => setSched({ ...schedule, dailyAt: e.target.value })} aria-label="Time of day" />}
-            <button
+            <button data-tip="Save the refresh schedule"
               type="button"
               className="btn"
               disabled={busy || readOnly}
@@ -131,7 +131,7 @@ export function DetailsPanel({ ws }: { ws: Workspace }) {
             >
               Save schedule
             </button>
-            <button
+            <button data-tip="Fetch the latest data now"
               type="button"
               className="btn primary"
               disabled={busy || transport.offline}
@@ -154,7 +154,7 @@ export function DetailsPanel({ ws }: { ws: Workspace }) {
           <h3>Reproject</h3>
           <div className="mapping">
             <input value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Target CRS" />
-            <button
+            <button data-tip="Save a copy in another CRS"
               type="button"
               className="btn"
               disabled={busy}
@@ -172,7 +172,7 @@ export function DetailsPanel({ ws }: { ws: Workspace }) {
             </button>
           </div>
           {rec.source && (
-            <button
+            <button data-tip="Copy into the project to edit"
               type="button"
               className="btn"
               disabled={busy}
@@ -204,7 +204,7 @@ export function DetailsPanel({ ws }: { ws: Workspace }) {
                 ))}
               </select>
             )}
-            <button
+            <button data-tip="Save the layer as a file"
               type="button"
               className="btn"
               disabled={busy}

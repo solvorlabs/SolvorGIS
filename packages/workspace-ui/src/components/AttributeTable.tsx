@@ -79,7 +79,7 @@ function QueryBuilder({ rec, onApply }: { rec: DatasetRecord; onApply: (expr: st
         </div>
       ))}
       <div className="qb-row">
-        <button type="button" className="link-btn" onClick={() => setConds([...conds, { field: rec.fields[0]?.name ?? "fid", op: "=", value: "" }])}>
+        <button data-tip="Add a condition" type="button" className="link-btn" onClick={() => setConds([...conds, { field: rec.fields[0]?.name ?? "fid", op: "=", value: "" }])}>
           + condition
         </button>
         <label className="field inline">
@@ -98,7 +98,7 @@ function QueryBuilder({ rec, onApply }: { rec: DatasetRecord; onApply: (expr: st
         </label>
       </div>
       <code className="qb-expr" data-testid="qb-expression">{expr || "(no condition)"}</code>
-      <button type="button" className="btn primary" onClick={() => onApply(expr, spatial)} data-testid="qb-run">
+      <button data-tip="Filter the table" type="button" className="btn primary" onClick={() => onApply(expr, spatial)} data-testid="qb-run">
         Run query
       </button>
     </div>
@@ -147,7 +147,7 @@ function CalcDialog({ ws, rec, selected, onClose }: { ws: Workspace; rec: Datase
         Only the {selected.length} selected record(s)
       </label>
       <div className="catalog-actions">
-        <button
+        <button data-tip="Write the values to the field"
           type="button"
           className="btn primary"
           data-testid="calc-run"
@@ -168,7 +168,7 @@ function CalcDialog({ ws, rec, selected, onClose }: { ws: Workspace; rec: Datase
         >
           Calculate
         </button>
-        <button type="button" className="btn" onClick={onClose}>
+        <button data-tip="Close without changes" type="button" className="btn" onClick={onClose}>
           Cancel
         </button>
       </div>
@@ -285,11 +285,11 @@ export function AttributeTable({ ws }: { ws: Workspace }) {
           >
             <input className="filter-input" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={'Filter, e.g. "height" > 10'} aria-label="Attribute filter" data-testid="table-filter" />
           </form>
-          <button type="button" className="btn" onClick={() => setPanel(panel === "query" ? "none" : "query")} aria-pressed={panel === "query"}>
+          <button data-tip="Build a filter from conditions" type="button" className="btn" onClick={() => setPanel(panel === "query" ? "none" : "query")} aria-pressed={panel === "query"}>
             Query builder
           </button>
           {(applied || onlyIds) && (
-            <button type="button" className="btn" onClick={() => { setApplied(""); setOnlyIds(null); setFilter(""); }}>
+            <button data-tip="Show all rows" type="button" className="btn" onClick={() => { setApplied(""); setOnlyIds(null); setFilter(""); }}>
               Clear filter
             </button>
           )}
@@ -309,21 +309,21 @@ export function AttributeTable({ ws }: { ws: Workspace }) {
           )}
           {!readOnly && (
             <>
-              <button type="button" className="btn" onClick={() => setPanel(panel === "calc" ? "none" : "calc")} data-testid="calc-open">
+              <button data-tip="Compute values for a field" type="button" className="btn" onClick={() => setPanel(panel === "calc" ? "none" : "calc")} data-testid="calc-open">
                 Calculate
               </button>
-              <button type="button" className="btn" onClick={() => setPanel(panel === "field" ? "none" : "field")}>
+              <button data-tip="Add or remove fields" type="button" className="btn" onClick={() => setPanel(panel === "field" ? "none" : "field")}>
                 Fields
               </button>
-              <button type="button" className="btn" aria-label="Undo" onClick={() => void undoRedo(ws, rec.id, "undo")} data-testid="table-undo">
+              <button data-tip="Undo the last edit" type="button" className="btn" aria-label="Undo" onClick={() => void undoRedo(ws, rec.id, "undo")} data-testid="table-undo">
                 ↶ Undo
               </button>
-              <button type="button" className="btn" aria-label="Redo" onClick={() => void undoRedo(ws, rec.id, "redo")} data-testid="table-redo">
+              <button data-tip="Redo the last undone edit" type="button" className="btn" aria-label="Redo" onClick={() => void undoRedo(ws, rec.id, "redo")} data-testid="table-redo">
                 ↷ Redo
               </button>
             </>
           )}
-          <button
+          <button data-tip="Show the edit history"
             type="button"
             className="btn"
             onClick={async () => {
@@ -333,7 +333,7 @@ export function AttributeTable({ ws }: { ws: Workspace }) {
           >
             History
           </button>
-          <button type="button" className="icon-btn" aria-label="Close table" onClick={() => ws.setState({ tableDatasetId: null })}>
+          <button data-tip="Close the table" type="button" className="icon-btn" aria-label="Close table" onClick={() => ws.setState({ tableDatasetId: null })}>
             ×
           </button>
         </div>
@@ -349,7 +349,7 @@ export function AttributeTable({ ws }: { ws: Workspace }) {
               <option key={t}>{t}</option>
             ))}
           </select>
-          <button
+          <button data-tip="Create the field"
             type="button"
             className="btn primary"
             data-testid="add-field"
@@ -375,7 +375,7 @@ export function AttributeTable({ ws }: { ws: Workspace }) {
               </select>
               to
               <input value={bulk.value} onChange={(e) => setBulk({ ...bulk, value: e.target.value })} aria-label="Bulk edit value" />
-              <button
+              <button data-tip="Apply to the selected rows"
                 type="button"
                 className="btn"
                 data-testid="bulk-apply"
@@ -471,20 +471,20 @@ export function AttributeTable({ ws }: { ws: Workspace }) {
         </table>
       </div>
       <footer className="table-foot">
-        <button type="button" className="btn" disabled={page <= 1} onClick={() => setCursors(cursors.slice(0, -1))}>
+        <button data-tip="Previous page" type="button" className="btn" disabled={page <= 1} onClick={() => setCursors(cursors.slice(0, -1))}>
           ‹ Previous
         </button>
         <span className="muted">Page {page}</span>
-        <button type="button" className="btn" disabled={!next} onClick={() => next && setCursors([...cursors, next])} data-testid="table-next">
+        <button data-tip="Next page" type="button" className="btn" disabled={!next} onClick={() => next && setCursors([...cursors, next])} data-testid="table-next">
           Next ›
         </button>
         {selected.length > 0 && !readOnly && (
           <>
             <span className="muted">{selected.length} selected</span>
-            <button type="button" className="btn" onClick={() => ws.setState({ selection: { byDataset: { [`user:${rec.id}`]: selected }, method: "list", truncated: false, pending: false } })}>
+            <button data-tip="Select these rows on the map" type="button" className="btn" onClick={() => ws.setState({ selection: { byDataset: { [`user:${rec.id}`]: selected }, method: "list", truncated: false, pending: false } })}>
               Show on map
             </button>
-            <button
+            <button data-tip="Delete the selected rows"
               type="button"
               className="btn danger"
               data-testid="delete-rows"

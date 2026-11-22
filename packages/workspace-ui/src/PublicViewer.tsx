@@ -43,12 +43,12 @@ export function PublicViewer({ map, catalog, transport }: { map: PublicMap; cata
       <header className="topbar">
         <h1 className="viewer-title">{map.title}</h1>
         <span className="muted viewer-meta">Published {new Date(map.publishedAt).toLocaleDateString()} · read-only</span>
-        <button type="button" className={`nav-btn ${layersOpen ? "active" : ""}`} aria-pressed={layersOpen} onClick={() => ws.setState({ layersOpen: !layersOpen })}>
+        <button data-tip="Show or hide the layer list" type="button" className={`nav-btn ${layersOpen ? "active" : ""}`} aria-pressed={layersOpen} onClick={() => ws.setState({ layersOpen: !layersOpen })}>
           Layers
         </button>
         <ThemeSelect />
         {legend.length > 0 && (
-          <button type="button" className={`nav-btn ${legendOpen ? "active" : ""}`} aria-pressed={legendOpen} onClick={() => setLegendOpen(!legendOpen)} data-testid="viewer-legend-toggle">
+          <button data-tip="Show or hide the legend" type="button" className={`nav-btn ${legendOpen ? "active" : ""}`} aria-pressed={legendOpen} onClick={() => setLegendOpen(!legendOpen)} data-testid="viewer-legend-toggle">
             Legend
           </button>
         )}

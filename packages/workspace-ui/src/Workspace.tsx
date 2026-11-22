@@ -76,7 +76,7 @@ export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl, onOpenPr
         <div className="banner warning" role="alert">
           {saveMessage}
           {saveState === "conflict" && onExit && (
-            <button type="button" className="btn" onClick={onExit}>
+            <button data-tip="Load the latest saved version" type="button" className="btn" onClick={onExit}>
               Reload project
             </button>
           )}
@@ -98,7 +98,7 @@ export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl, onOpenPr
           <ModeChip ws={ws} />
           <FirstUseTask ws={ws} />
           {!layersOpen && (
-            <button type="button" className="btn layers-toggle" onClick={() => ws.setState({ layersOpen: true })}>
+            <button data-tip="Show the layer list" type="button" className="btn layers-toggle" onClick={() => ws.setState({ layersOpen: true })}>
               Layers
             </button>
           )}

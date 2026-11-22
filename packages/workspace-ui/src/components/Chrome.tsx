@@ -17,6 +17,31 @@ const NAV: Array<{ id: Panel; label: string; key: string }> = [
   { id: "directions", label: "Directions", key: "0" },
 ];
 
+const NAV_TIP: Record<string, string> = {
+  browse: "Find public data to add",
+  layers: "Show or hide the layer list",
+  inspect: "Selected features and attributes",
+  analyze: "Run analysis tools",
+  share: "Publish, print and download",
+  "add-data": "Import files and services",
+  offline: "Packages for use without a network",
+  imagery: "Satellite images, time and weather",
+  terrain: "Elevation, profiles and 3D",
+  directions: "Routes between places",
+};
+
+const TOOL_TIP: Record<string, string> = {
+  inspect: "Click a feature to see its details",
+  "select-box": "Select features inside a box",
+  "select-polygon": "Select features inside a polygon",
+  "select-freehand": "Select by drawing freehand",
+  "select-proximity": "Select features near a point",
+  "measure-distance": "Measure a distance",
+  "measure-area": "Measure an area",
+  "measure-bearing": "Measure a bearing",
+  elevation: "Read the elevation at a point",
+};
+
 const SAVE_TEXT = { saved: "Saved", dirty: "Unsaved changes", saving: "Saving…", error: "Save failed", conflict: "Conflict" } as const;
 
 interface Command {
@@ -212,7 +237,7 @@ export function TopBar({ ws, onExit, extra }: { ws: Workspace; onExit?: () => vo
   return (
     <header className="topbar">
       {onExit && (
-        <button type="button" className="icon-btn" aria-label="All projects" onClick={onExit} title="All projects">
+        <button data-tip="All projects" type="button" className="icon-btn" aria-label="All projects" onClick={onExit} title="All projects">
           ☰
         </button>
       )}
@@ -234,7 +259,7 @@ export function TopBar({ ws, onExit, extra }: { ws: Workspace; onExit?: () => vo
         {NAV.map((n) => {
           const pressed = n.id === "layers" ? layersOpen : panel === n.id;
           return (
-            <button
+            <button data-tip={NAV_TIP[n.id]}
               key={n.id}
               type="button"
               className={`nav-btn ${pressed ? "active" : ""}`}
@@ -270,33 +295,33 @@ export function MapTools({ ws }: { ws: Workspace }) {
   const readOnly = useWs(ws, (s) => s.readOnly);
   const tools = readOnly ? TOOLS.filter((t) => t.mode === "inspect" || t.group === "measure").filter((t) => t.mode !== "elevation") : TOOLS;
   return (
-    <div className="map-tools" role="toolbar" aria-label="Map tools" aria-orientation="vertical">
+    <div className="map-tools" role="toolbar" aria-label="Map tools" aria-orientation="vertical" data-tip-side="right">
       {tools.map((t, i) => (
         <span key={t.mode} style={{ display: "contents" }}>
           {i > 0 && tools[i - 1]?.group !== t.group && <span className="tool-sep" aria-hidden="true" />}
-          <button type="button" className={`tool ${mode === t.mode ? "active" : ""}`} aria-pressed={mode === t.mode} aria-label={MODE_LABEL[t.mode]} title={MODE_LABEL[t.mode]} onClick={() => ws.getState().setMode(t.mode)} data-testid={`tool-${t.mode}`}>
+          <button data-tip={TOOL_TIP[t.mode]} type="button" className={`tool ${mode === t.mode ? "active" : ""}`} aria-pressed={mode === t.mode} aria-label={MODE_LABEL[t.mode]} title={MODE_LABEL[t.mode]} onClick={() => ws.getState().setMode(t.mode)} data-testid={`tool-${t.mode}`}>
             <span aria-hidden="true">{t.icon}</span>
           </button>
         </span>
       ))}
       <span className="tool-sep" aria-hidden="true" />
-      <button type="button" className="tool" aria-label="Bookmarks" title="Bookmarks" onClick={() => ws.getState().togglePanel("bookmarks")}>
+      <button data-tip="Saved views" type="button" className="tool" aria-label="Bookmarks" title="Bookmarks" onClick={() => ws.getState().togglePanel("bookmarks")}>
         <span aria-hidden="true">★</span>
       </button>
       {/* Phase 7 panels open in the workspace's side panel; the read-only public viewer has none. */}
       {!readOnly && (
         <>
           <span className="tool-sep" aria-hidden="true" />
-          <button type="button" className="tool" aria-label="Compare" title="Compare (split view)" data-testid="open-compare" onClick={() => ws.getState().togglePanel("compare")}>
+          <button data-tip="Compare two maps side by side" type="button" className="tool" aria-label="Compare" title="Compare (split view)" data-testid="open-compare" onClick={() => ws.getState().togglePanel("compare")}>
             <span aria-hidden="true">◫</span>
           </button>
-          <button type="button" className="tool" aria-label="Dashboard" title="Dashboard (charts)" data-testid="open-dashboard" onClick={() => ws.getState().togglePanel("dashboard")}>
+          <button data-tip="Charts that filter the map" type="button" className="tool" aria-label="Dashboard" title="Dashboard (charts)" data-testid="open-dashboard" onClick={() => ws.getState().togglePanel("dashboard")}>
             <span aria-hidden="true">▥</span>
           </button>
-          <button type="button" className="tool" aria-label="Print layout" title="Print layout and export" data-testid="open-print" onClick={() => ws.getState().togglePanel("print")}>
+          <button data-tip="Print and export the map" type="button" className="tool" aria-label="Print layout" title="Print layout and export" data-testid="open-print" onClick={() => ws.getState().togglePanel("print")}>
             <span aria-hidden="true">⎙</span>
           </button>
-          <button type="button" className="tool" aria-label="Help" title="Help" data-testid="open-help" onClick={() => ws.getState().togglePanel("help")}>
+          <button data-tip="Help and keyboard shortcuts" type="button" className="tool" aria-label="Help" title="Help" data-testid="open-help" onClick={() => ws.getState().togglePanel("help")}>
             <span aria-hidden="true">?</span>
           </button>
         </>
@@ -312,7 +337,7 @@ export function ModeChip({ ws }: { ws: Workspace }) {
     <div className="mode-chip" role="status" data-testid="mode-chip">
       <strong>{MODE_LABEL[mode]}</strong>
       <span>{mode.startsWith("select-polygon") || mode.startsWith("measure-d") || mode === "measure-area" ? "Click to add points · double-click or Enter to finish" : mode === "select-box" ? "Drag a box" : mode === "select-freehand" ? "Drag to draw" : "Click the map"} · Space adds a point at the centre · Esc exits</span>
-      <button type="button" className="btn" onClick={() => ws.getState().escape()}>
+      <button data-tip="Leave this tool (Esc)" type="button" className="btn" onClick={() => ws.getState().escape()}>
         Exit
       </button>
     </div>
@@ -329,7 +354,7 @@ export function StatusBar({ ws }: { ws: Workspace }) {
   const shown = cursor ?? (center as [number, number] | undefined);
   return (
     <div className="statusbar" aria-label="Map position">
-      <button
+      <button data-tip="Switch coordinate format"
         type="button"
         className="coord"
         title="Switch coordinate format"
@@ -350,7 +375,7 @@ export function FirstUseTask({ ws }: { ws: Workspace }) {
   return (
     <aside className="first-use" aria-label="Try this">
       <strong>Try this:</strong> click a building on the map to see what is recorded about it.
-      <button type="button" className="link-btn" onClick={() => ws.getState().update((d) => ({ ...d, firstUseTask: "done" }))}>
+      <button data-tip="Hide this tip" type="button" className="link-btn" onClick={() => ws.getState().update((d) => ({ ...d, firstUseTask: "done" }))}>
         Dismiss
       </button>
     </aside>

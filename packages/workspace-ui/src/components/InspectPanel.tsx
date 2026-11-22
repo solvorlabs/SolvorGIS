@@ -95,7 +95,7 @@ export function InspectPanel({ ws }: { ws: Workspace }) {
     <section className="panel" aria-label="Inspect">
       <header className="panel-head">
         <h2>Inspect</h2>
-        <button type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
+        <button data-tip="Close" type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
           ×
         </button>
       </header>
@@ -129,20 +129,20 @@ export function InspectPanel({ ws }: { ws: Workspace }) {
           </div>
         ))}
       {count > 0 && (
-        <button type="button" className="btn" onClick={() => ws.setState({ selection: null, popup: null })}>
+        <button data-tip="Deselect all features" type="button" className="btn" onClick={() => ws.setState({ selection: null, popup: null })}>
           Clear selection
         </button>
       )}
       <hr />
       <div>
-        <button type="button" className="btn" onClick={() => setInView(mapApi?.renderedFeatures() ?? [])} data-testid="list-in-view">
+        <button data-tip="List features in the current view" type="button" className="btn" onClick={() => setInView(mapApi?.renderedFeatures() ?? [])} data-testid="list-in-view">
           List features in view
         </button>
         {inView && (
           <ul className="in-view" aria-label="Features in view">
             {inView.slice(0, 300).map((f) => (
               <li key={`${f.datasetLogicalId}:${f.id}`}>
-                <button
+                <button data-tip="Zoom to this feature"
                   type="button"
                   className="link-btn"
                   onClick={() => ws.setState({ selection: { byDataset: { [f.datasetLogicalId]: [f.id] }, method: "list", truncated: false, pending: false } })}

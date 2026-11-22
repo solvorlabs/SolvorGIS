@@ -143,7 +143,7 @@ export function PrintPanel({ ws }: { ws: Workspace }) {
     <section className="panel print-panel" aria-label="Print layout">
       <header className="panel-head">
         <h2>Print layout</h2>
-        <button type="button" className="icon-btn panel-close" aria-label="Close print layout" onClick={() => ws.getState().openPanel(null)}>
+        <button data-tip="Close" type="button" className="icon-btn panel-close" aria-label="Close print layout" onClick={() => ws.getState().openPanel(null)}>
           ×
         </button>
       </header>
@@ -157,7 +157,7 @@ export function PrintPanel({ ws }: { ws: Workspace }) {
             ))}
           </select>
         )}
-        <button
+        <button data-tip="New page from the current view"
           type="button"
           className="btn"
           data-testid="new-layout"
@@ -171,7 +171,7 @@ export function PrintPanel({ ws }: { ws: Workspace }) {
           New layout from map
         </button>
         {layout && (
-          <button
+          <button data-tip="Delete this layout"
             type="button"
             className="link-btn"
             onClick={() => {
@@ -260,7 +260,7 @@ export function PrintPanel({ ws }: { ws: Workspace }) {
                 }}
               />
             </label>
-            <button
+            <button data-tip="Match the frame to the map"
               type="button"
               className="btn"
               data-testid="use-map-view"
@@ -281,7 +281,7 @@ export function PrintPanel({ ws }: { ws: Workspace }) {
               <div key={el.id} className="el-card" data-testid={`element-${el.type}`}>
                 <div className="widget-head">
                   <strong>{EL_LABEL[el.type]}</strong>
-                  <button type="button" className="link-btn" onClick={() => set((l) => ({ ...l, elements: l.elements.filter((e) => e.id !== el.id) }))}>
+                  <button data-tip="Remove this element" type="button" className="link-btn" onClick={() => set((l) => ({ ...l, elements: l.elements.filter((e) => e.id !== el.id) }))}>
                     Remove
                   </button>
                 </div>
@@ -409,7 +409,7 @@ export function PrintPanel({ ws }: { ws: Workspace }) {
             </p>
             <div className="export-row">
               {FORMATS.map((x) => (
-                <button
+                <button data-tip={x.f === "geotiff" && rotatedGeotiff ? "Needs a north-up frame (bearing 0)" : `Save the layout as ${x.label.split(" (")[0]}`}
                   key={x.f}
                   type="button"
                   className="btn"

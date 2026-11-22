@@ -23,7 +23,7 @@ export function BasemapGallery({ ws }: { ws: Workspace }) {
     <fieldset className="basemaps" aria-label="Basemap">
       <legend>Basemap</legend>
       {BASEMAPS.map((b) => (
-        <label key={b.id} className={`basemap ${basemap === b.id ? "active" : ""}`}>
+        <label key={b.id} className={`basemap ${basemap === b.id ? "active" : ""}`} data-tip={b.id === "none" ? "No basemap" : `${b.title} basemap`}>
           <input
             type="radio"
             name="basemap"
@@ -86,7 +86,7 @@ function Row({ ws, node, depth }: { ws: Workspace; node: LayerNode; depth: numbe
           </button>
         )}
         <input type="checkbox" checked={node.visible} aria-label={`Show ${node.name}`} onChange={(e) => set({ visible: e.target.checked })} />
-        <button type="button" className="layer-name" onClick={() => ws.setState({ inspectorLayerId: inspector === node.id ? null : node.id })} title={d ? `${d.provider} · ${d.licence}` : undefined}>
+        <button data-tip={`Settings for ${node.name}`} type="button" className="layer-name" onClick={() => ws.setState({ inspectorLayerId: inspector === node.id ? null : node.id })} title={d ? `${d.provider} · ${d.licence}` : undefined}>
           {node.kind === "group" ? <strong>{node.name}</strong> : node.name}
         </button>
         {!readOnly && (
@@ -181,7 +181,7 @@ function LayerInspector({ ws, node, groups, parentId }: { ws: Workspace; node: L
                   Labels
                 </label>
               )}
-              <button type="button" className="link-btn" onClick={() => node.kind === "layer" && ws.getState().setTree((t) => updateNode(t, node.id, { style: undefined }))}>
+              <button data-tip="Back to the default style" type="button" className="link-btn" onClick={() => node.kind === "layer" && ws.getState().setTree((t) => updateNode(t, node.id, { style: undefined }))}>
                 Reset style
               </button>
             </div>
@@ -214,12 +214,12 @@ function LayerInspector({ ws, node, groups, parentId }: { ws: Workspace; node: L
           </p>
           <div className="catalog-actions">
             {userRec.kind === "vector" && (
-              <button type="button" className="btn" data-testid="open-table" onClick={() => ws.setState({ tableDatasetId: userRec.id })}>
+              <button data-tip="Open the attribute table" type="button" className="btn" data-testid="open-table" onClick={() => ws.setState({ tableDatasetId: userRec.id })}>
                 Attribute table
               </button>
             )}
             {userRec.kind === "vector" && !readOnly && !isReadOnlyDataset(userRec) && (
-              <button
+              <button data-tip={editing?.datasetId === userRec.id ? "Finish editing" : "Edit features of this layer"}
                 type="button"
                 className={`btn ${editing?.datasetId === userRec.id ? "active" : ""}`}
                 data-testid="start-editing"
@@ -232,7 +232,7 @@ function LayerInspector({ ws, node, groups, parentId }: { ws: Workspace; node: L
                 {editing?.datasetId === userRec.id ? "Stop editing" : "Edit"}
               </button>
             )}
-            <button type="button" className="btn" data-testid="open-details" onClick={() => ws.setState({ detailsDatasetId: userRec.id, panel: "details" })}>
+            <button data-tip="Source, refresh and export" type="button" className="btn" data-testid="open-details" onClick={() => ws.setState({ detailsDatasetId: userRec.id, panel: "details" })}>
               Details
             </button>
           </div>
@@ -246,7 +246,7 @@ function LayerInspector({ ws, node, groups, parentId }: { ws: Workspace; node: L
       )}
       {node.kind === "layer" && d?.features && !readOnly && transport.data && (
         <div className="catalog-actions">
-          <button
+          <button data-tip="Copy into the project to edit"
             type="button"
             className="btn"
             data-testid="working-copy"
@@ -271,12 +271,12 @@ function LayerInspector({ ws, node, groups, parentId }: { ws: Workspace; node: L
       {msg && <p className="service-message" role="status">{msg}</p>}
       <div className="inspector-actions">
         {node.kind === "layer" && (userRec?.bbox ?? null) && (
-          <button type="button" className="btn" onClick={() => userRec?.bbox && mapApi?.fitBounds(userRec.bbox)}>
+          <button data-tip="Zoom to the layer's extent" type="button" className="btn" onClick={() => userRec?.bbox && mapApi?.fitBounds(userRec.bbox)}>
             Zoom to layer
           </button>
         )}
         {node.kind === "layer" && d && (
-          <button type="button" className="btn" onClick={() => mapApi?.fitBounds(d.bounds as [number, number, number, number])}>
+          <button data-tip="Zoom to the layer's extent" type="button" className="btn" onClick={() => mapApi?.fitBounds(d.bounds as [number, number, number, number])}>
             Zoom to layer
           </button>
         )}
@@ -296,7 +296,7 @@ function LayerInspector({ ws, node, groups, parentId }: { ws: Workspace; node: L
                 ))}
               </select>
             </label>
-            <button
+            <button data-tip="Remove the layer from the map"
               type="button"
               className="btn danger"
               onClick={() => {
@@ -330,7 +330,7 @@ export function LayersPanel({ ws }: { ws: Workspace }) {
       <BasemapGallery ws={ws} />
       {tree.length === 0 && (
         <p className="muted">
-          No layers yet. <button type="button" className="link-btn" onClick={() => ws.setState({ panel: "browse" })}>Browse data</button> to add one.
+          No layers yet. <button data-tip="Find public data to add" type="button" className="link-btn" onClick={() => ws.setState({ panel: "browse" })}>Browse data</button> to add one.
         </p>
       )}
       <ul className="layer-list root" aria-label="Layer tree, top layer first">
@@ -350,7 +350,7 @@ export function LayersPanel({ ws }: { ws: Workspace }) {
           }}
         >
           <input value={groupName} onChange={(e) => setGroupName(e.target.value)} placeholder="New group name" aria-label="New group name" />
-          <button type="submit" className="btn">
+          <button data-tip="Create a layer group" type="submit" className="btn">
             Add group
           </button>
         </form>

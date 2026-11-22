@@ -6,7 +6,7 @@ function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
     <header className="panel-head">
       <h2>{title}</h2>
-      <button type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
+      <button data-tip="Close" type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
         ×
       </button>
     </header>
@@ -118,7 +118,7 @@ function HostedPackages({ ws }: { ws: Workspace }) {
     <>
       {form}
       <div className="catalog-actions">
-        <button type="button" className="btn" disabled={busy} data-testid="pkg-estimate" onClick={async () => {
+        <button data-tip="Estimate the package size" type="button" className="btn" disabled={busy} data-testid="pkg-estimate" onClick={async () => {
           setBusy(true);
           setMsg(null);
           try {
@@ -131,7 +131,7 @@ function HostedPackages({ ws }: { ws: Workspace }) {
         }}>
           Estimate size
         </button>
-        <button type="button" className="btn primary" disabled={busy} data-testid="pkg-build" onClick={async () => {
+        <button data-tip="Build the offline package" type="button" className="btn primary" disabled={busy} data-testid="pkg-build" onClick={async () => {
           setBusy(true);
           setMsg(null);
           try {
@@ -211,7 +211,7 @@ function DevicePackages({ ws, onOpenProject }: { ws: Workspace; onOpenProject?: 
       <h3>Install from link</h3>
       <div className="mapping">
         <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…/api/v1/packages/…" aria-label="Package link" data-testid="pkg-install-link" />
-        <button type="button" className="btn primary" disabled={!link.trim() || transport.offline} data-testid="pkg-install" onClick={() => act(async () => {
+        <button data-tip="Download the package" type="button" className="btn primary" disabled={!link.trim() || transport.offline} data-testid="pkg-install" onClick={() => act(async () => {
           const r = await api.download(link.trim());
           ws.setState({ packageProgress: { ...ws.getState().packageProgress, [r.id]: { id: r.id, doneBytes: 0, totalBytes: 0, filesDone: 0, filesTotal: 0, state: "downloading" } } });
           return undefined;
@@ -228,7 +228,7 @@ function DevicePackages({ ws, onOpenProject }: { ws: Workspace; onOpenProject?: 
             {p.message ? ` · ${p.message}` : ""}
           </span>
           {p.state === "downloading" && (
-            <button type="button" className="btn" data-testid="pkg-pause" onClick={() => act(async () => {
+            <button data-tip="Pause the download" type="button" className="btn" data-testid="pkg-pause" onClick={() => act(async () => {
               await api.pause(p.id);
               return undefined;
             })}>
@@ -236,7 +236,7 @@ function DevicePackages({ ws, onOpenProject }: { ws: Workspace; onOpenProject?: 
             </button>
           )}
           {p.state === "paused" && link && (
-            <button type="button" className="btn" data-testid="pkg-resume" onClick={() => act(async () => {
+            <button data-tip="Continue the download" type="button" className="btn" data-testid="pkg-resume" onClick={() => act(async () => {
               await api.download(link.trim());
               ws.setState({ packageProgress: { ...ws.getState().packageProgress, [p.id]: { ...p, state: "downloading" } } });
               return undefined;
@@ -245,7 +245,7 @@ function DevicePackages({ ws, onOpenProject }: { ws: Workspace; onOpenProject?: 
             </button>
           )}
           {p.state === "done" && p.projectId && onOpenProject && (
-            <button type="button" className="btn primary" data-testid="pkg-open" onClick={() => onOpenProject(p.projectId as string)}>
+            <button data-tip="Open the installed project" type="button" className="btn primary" data-testid="pkg-open" onClick={() => onOpenProject(p.projectId as string)}>
               Open project
             </button>
           )}
@@ -253,7 +253,7 @@ function DevicePackages({ ws, onOpenProject }: { ws: Workspace; onOpenProject?: 
       ))}
       <h3>Package file</h3>
       <div className="catalog-actions">
-        <button type="button" className="btn" onClick={() => file.current?.click()}>
+        <button data-tip="Import a package file" type="button" className="btn" onClick={() => file.current?.click()}>
           Import .solvorpack…
         </button>
         <input ref={file} type="file" accept=".solvorpack" hidden data-testid="pkg-file-input" onChange={(e) => {
@@ -269,13 +269,13 @@ function DevicePackages({ ws, onOpenProject }: { ws: Workspace; onOpenProject?: 
       <h3>Build from this device</h3>
       {form}
       <div className="catalog-actions">
-        <button type="button" className="btn" onClick={() => act(async () => {
+        <button data-tip="Estimate the package size" type="button" className="btn" onClick={() => act(async () => {
           if (transport.data) setEst(await transport.data.estimate(projectId, req()));
           return undefined;
         })}>
           Estimate size
         </button>
-        <button type="button" className="btn" onClick={() => act(async () => {
+        <button data-tip="Save the package as a file" type="button" className="btn" onClick={() => act(async () => {
           const r = await api.buildFile(projectId, req());
           return `Saved ${r.path} (${formatBytes(r.bytes)})`;
         })}>
@@ -294,17 +294,17 @@ function DevicePackages({ ws, onOpenProject }: { ws: Workspace; onOpenProject?: 
               <li key={p.id}>
                 <strong>{p.name}</strong> · {formatBytes(p.bytes)} ({formatBytes(p.sharedBytes)} shared)
                 <span className="row-actions">
-                  {p.projectId && onOpenProject && <button type="button" className="link-btn" onClick={() => onOpenProject(p.projectId as string)}>Open</button>}
-                  <button type="button" className="link-btn" onClick={() => act(async () => {
+                  {p.projectId && onOpenProject && <button data-tip="Open this package's project" type="button" className="link-btn" onClick={() => onOpenProject(p.projectId as string)}>Open</button>}
+                  <button data-tip="Check the files are intact" type="button" className="link-btn" onClick={() => act(async () => {
                     const bad = await api.verify(p.id);
                     return bad.length ? `${bad.length} damaged file(s); use Repair.` : "All files verified.";
                   })}>Verify</button>
-                  <button type="button" className="link-btn" onClick={() => act(async () => {
+                  <button data-tip="Download damaged files again" type="button" className="link-btn" onClick={() => act(async () => {
                     await api.repair(p.id);
                     return "Repair started.";
                   })}>Repair</button>
-                  <button type="button" className="link-btn" onClick={() => act(async () => `Saved ${(await api.exportFile(p.id)).path}`)}>Save file</button>
-                  <button type="button" className="link-btn danger" onClick={() => act(async () => {
+                  <button data-tip="Save as a .solvorpack file" type="button" className="link-btn" onClick={() => act(async () => `Saved ${(await api.exportFile(p.id)).path}`)}>Save file</button>
+                  <button data-tip="Delete this package" type="button" className="link-btn danger" onClick={() => act(async () => {
                     const r = await api.remove(p.id);
                     await reload();
                     return `Removed; freed ${formatBytes(r.freedBytes)}.`;
@@ -313,7 +313,7 @@ function DevicePackages({ ws, onOpenProject }: { ws: Workspace; onOpenProject?: 
               </li>
             ))}
           </ul>
-          <button type="button" className="btn" onClick={() => act(async () => {
+          <button data-tip="Free space from unused files" type="button" className="btn" onClick={() => act(async () => {
             const r = await api.cleanup();
             await reload();
             return `Freed ${formatBytes(r.freedBytes)}.`;

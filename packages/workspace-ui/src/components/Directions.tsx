@@ -26,7 +26,7 @@ function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
     <header className="panel-head">
       <h2>{title}</h2>
-      <button type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
+      <button data-tip="Close" type="button" className="icon-btn panel-close" aria-label="Close panel" onClick={() => ws.setState({ panel: null })}>
         ×
       </button>
     </header>
@@ -132,7 +132,7 @@ export function PlaceInput({ ws, label, value, onChange, testId }: { ws: Workspa
           {items.length === 0 && message && <li className="muted">{message}</li>}
         </ul>
       )}
-      <button
+      <button data-tip="Pick the place on the map"
         type="button"
         className="link-btn"
         onClick={() => {
@@ -298,7 +298,7 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
           </li>
         ))}
       </ol>
-      <button type="button" className="link-btn" onClick={() => setStops([...stops, null])} disabled={stops.length >= (info?.routing?.limits.stops ?? 50)}>
+      <button data-tip="Add another stop" type="button" className="link-btn" onClick={() => setStops([...stops, null])} disabled={stops.length >= (info?.routing?.limits.stops ?? 50)}>
         Add stop
       </button>
       <fieldset className="field">
@@ -319,10 +319,10 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
         </label>
       </fieldset>
       <div className="row">
-        <button type="button" className="btn primary" disabled={busy || filled.length < 2} onClick={() => void route()}>
+        <button data-tip="Calculate the route" type="button" className="btn primary" disabled={busy || filled.length < 2} onClick={() => void route()}>
           Route
         </button>
-        <button type="button" className="btn" disabled={busy || filled.length < 3} onClick={() => void optimize()} title="Find a better order of the stops">
+        <button data-tip="Find a shorter order of the stops" type="button" className="btn" disabled={busy || filled.length < 3} onClick={() => void optimize()} title="Find a better order of the stops">
           Optimise stop order
         </button>
       </div>
@@ -358,7 +358,7 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
           <p className="muted small">
             Data: OpenStreetMap {dateOnly(result.data.osmTimestamp)} ({result.data.osmRevision}), graph {result.data.graphVersion}, Valhalla {result.data.valhalla.split(":").pop()}
           </p>
-          <button type="button" className="link-btn" onClick={() => void elevation()}>
+          <button data-tip="Show elevation along the route" type="button" className="link-btn" onClick={() => void elevation()}>
             Elevation profile of the route
           </button>
           {profile && <ProfileChart p={profile} />}
@@ -382,7 +382,7 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
           <label className="check">
             <input type="checkbox" checked={withPop} onChange={(e) => setWithPop(e.target.checked)} /> Estimate population (WorldPop {info?.population?.defaultYear ?? ""})
           </label>
-          <button type="button" className="btn" disabled={!(origin ?? filled[0])} onClick={() => void reachable()}>
+          <button data-tip="Area reachable within the time" type="button" className="btn" disabled={!(origin ?? filled[0])} onClick={() => void reachable()}>
             Find reachable area
           </button>
           {areaState.map((j) => (

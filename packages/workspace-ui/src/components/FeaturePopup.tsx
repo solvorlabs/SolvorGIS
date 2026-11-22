@@ -20,7 +20,7 @@ export function FeaturePopup({ ws, x, y }: { ws: Workspace; x: number; y: number
           <div className="eyebrow">{popup.layerName}</div>
           <strong>{title}</strong>
         </div>
-        <button type="button" className="icon-btn" aria-label="Close" onClick={() => ws.setState({ popup: null })}>
+        <button data-tip="Close" type="button" className="icon-btn" aria-label="Close" onClick={() => ws.setState({ popup: null })}>
           ×
         </button>
       </div>
@@ -42,11 +42,11 @@ export function FeaturePopup({ ws, x, y }: { ws: Workspace; x: number; y: number
       <div className="feature-popup-foot">
         <span className="muted">ID {popup.id}</span>
         {popup.datasetLogicalId.startsWith("user:") ? (
-          <button type="button" className="link-btn" onClick={() => ws.setState({ tableDatasetId: popup.datasetLogicalId.slice(5) })}>
+          <button data-tip="Open the attribute table" type="button" className="link-btn" onClick={() => ws.setState({ tableDatasetId: popup.datasetLogicalId.slice(5) })}>
             Open table
           </button>
         ) : (
-          <button type="button" className="link-btn" onClick={() => ws.setState({ panel: "inspect" })}>
+          <button data-tip="Show layer details" type="button" className="link-btn" onClick={() => ws.setState({ panel: "inspect" })}>
             Details
           </button>
         )}

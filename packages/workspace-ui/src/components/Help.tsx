@@ -20,7 +20,7 @@ export function HelpPanel({ ws }: { ws: Workspace }) {
     <section className="panel help-panel" aria-label="Help">
       <header className="panel-head">
         <h2>Help</h2>
-        <button type="button" className="icon-btn panel-close" aria-label="Close help" onClick={() => ws.getState().openPanel(null)}>
+        <button data-tip="Close" type="button" className="icon-btn panel-close" aria-label="Close help" onClick={() => ws.getState().openPanel(null)}>
           ×
         </button>
       </header>
