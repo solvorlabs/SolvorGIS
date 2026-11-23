@@ -150,7 +150,7 @@ function HostedPackages({ ws }: { ws: Workspace }) {
       {built && (
         <div className="pkg-built" data-testid="pkg-built">
           <p>
-            Package ready: {formatBytes(built.manifest.totalBytes)}. Paste this link in the Solvor desktop app (Offline → Install from link):
+            Package ready: {formatBytes(built.manifest.totalBytes)}. Paste this link in the Solvor GIS desktop app (Offline → Install from link):
           </p>
           <input readOnly value={`${origin}${built.manifestUrl}`} aria-label="Package link" data-testid="pkg-link" onFocus={(e) => e.target.select()} />
           <a className="btn" href={built.containerUrl} download data-testid="pkg-file">
@@ -254,9 +254,9 @@ function DevicePackages({ ws, onOpenProject }: { ws: Workspace; onOpenProject?: 
       <h3>Package file</h3>
       <div className="catalog-actions">
         <button data-tip="Import a package file" type="button" className="btn" onClick={() => file.current?.click()}>
-          Import .solvorpack…
+          Import .sgispack…
         </button>
-        <input ref={file} type="file" accept=".solvorpack" hidden data-testid="pkg-file-input" onChange={(e) => {
+        <input ref={file} type="file" accept=".sgispack,.solvorpack" hidden data-testid="pkg-file-input" onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) void act(async () => {
             const r = await api.importFile(f);
@@ -303,7 +303,7 @@ function DevicePackages({ ws, onOpenProject }: { ws: Workspace; onOpenProject?: 
                     await api.repair(p.id);
                     return "Repair started.";
                   })}>Repair</button>
-                  <button data-tip="Save as a .solvorpack file" type="button" className="link-btn" onClick={() => act(async () => `Saved ${(await api.exportFile(p.id)).path}`)}>Save file</button>
+                  <button data-tip="Save as a .sgispack file" type="button" className="link-btn" onClick={() => act(async () => `Saved ${(await api.exportFile(p.id)).path}`)}>Save file</button>
                   <button data-tip="Delete this package" type="button" className="link-btn danger" onClick={() => act(async () => {
                     const r = await api.remove(p.id);
                     await reload();

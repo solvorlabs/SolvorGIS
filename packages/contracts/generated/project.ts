@@ -15,7 +15,7 @@ export type LayerSource1 = {
 };
 
 /**
- * Versioned Solvor project document (schema version 2). Holds durable user intent only: no selection, hover or transient UI state. layerTree order is top-most first.
+ * Versioned Solvor GIS project document (schema version 2). Holds durable user intent only: no selection, hover or transient UI state. layerTree order is top-most first.
  */
 export interface ProjectDocument {
   /**

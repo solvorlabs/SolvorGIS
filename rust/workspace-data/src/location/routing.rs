@@ -327,7 +327,7 @@ impl Router {
     pub fn open(graph: RoutingGraph) -> Result<Self, LocationError> {
         let exe = worker_exe().ok_or_else(|| {
             LocationError::new("missing_resource", "the routing worker is not installed on this device")
-                .action("Reinstall Solvor or set SOLVOR_ROUTING_WORKER to the routing worker executable.")
+                .action("Reinstall Solvor GIS or set SOLVOR_ROUTING_WORKER to the routing worker executable.")
         })?;
         if !graph.tar.is_file() {
             return Err(LocationError::new(

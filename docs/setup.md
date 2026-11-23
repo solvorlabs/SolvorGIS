@@ -173,7 +173,7 @@ interrupt them. It runs:
 Results go to `docs/evidence/phase2/exit-gate.json`.
 
 **Desktop overrides.** `SOLVOR_EXPORT_DIR` changes where exports and package files are saved. The
-default is `Downloads\Solvor exports`. `SOLVOR_FORCE_OFFLINE=1` makes the app behave as if it has
+default is `Downloads\Solvor GIS exports`. `SOLVOR_FORCE_OFFLINE=1` makes the app behave as if it has
 no network.
 
 ## 6. Phase 3: analysis and jobs
@@ -239,7 +239,7 @@ the blob store.
 
 **Imagery search.** The Imagery panel searches any STAC API by map view, dates and cloud cover.
 - Copernicus Data Space (CDSE) search needs no account. Its asset files (`s3://`, OData) do.
-  Solvor marks them "account needed" and does not download them.
+  Solvor GIS marks them "account needed" and does not download them.
 - Public COG catalogues such as Earth Search can be added directly.
 - "Save results for offline" keeps the found records, so the same query works without a network.
 
@@ -328,7 +328,7 @@ pixi run exit-gate-phase5 --db native     # --skip-build reuses the last build; 
 The gate computes the oracles with GDAL, NumPy and OGR:
 - contour lengths per level in UTM 32N;
 - bilinear profile values;
-- gdaldem on Solvor's resampled grid;
+- gdaldem on Solvor GIS's resampled grid;
 - an analytic plane;
 - the GRASS valley numbers;
 - building heights from the data set.
@@ -451,7 +451,7 @@ Finally it runs `web-phase6` and one desktop session with networking blocked
 **Where exports go.**
 - Hosted: the browser downloads the file.
 - Desktop: the export folder, which is `SOLVOR_EXPORT_DIR` if set, otherwise
-  `Downloads\Solvor exports`.
+  `Downloads\Solvor GIS exports`.
 
 **APIs.**
 - `POST /projects/{id}/cartography/summary`

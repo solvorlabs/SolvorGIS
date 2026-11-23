@@ -296,7 +296,7 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running Solvor desktop");
+        .expect("error while running the Solvor GIS desktop app");
 }
 
 pub(crate) fn text(status: u16, msg: &str) -> http::Response<Vec<u8>> {

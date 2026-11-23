@@ -897,7 +897,11 @@ pub async fn package_container(
 ) -> ApiResult<Response> {
     let m = package_manifest(&state, &token).await?;
     let pb = package_blobs(&state).map_err(classify)?;
-    let out = files_root(&state).map_err(classify)?.join("exports").join(format!("{}.solvorpack", m.id));
+    let out = files_root(&state).map_err(classify)?.join("exports").join(format!(
+        "{}.{}",
+        m.id,
+        solvor_workspace_data::package::PACKAGE_EXT
+    ));
     let o2 = out.clone();
     let m2 = m.clone();
     let len = blocking(move || {
@@ -917,8 +921,11 @@ pub async fn package_container(
     h.insert(header::CONTENT_LENGTH, HeaderValue::from(len));
     h.insert(
         header::CONTENT_DISPOSITION,
-        HeaderValue::from_str(&format!("attachment; filename=\"{fname}.solvorpack\""))
-            .map_err(ApiError::internal)?,
+        HeaderValue::from_str(&format!(
+            "attachment; filename=\"{fname}.{}\"",
+            solvor_workspace_data::package::PACKAGE_EXT
+        ))
+        .map_err(ApiError::internal)?,
     );
     Ok(r)
 }

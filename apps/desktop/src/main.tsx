@@ -166,7 +166,7 @@ createRoot(rootEl).render(
     {info.launch.proof ? (
       <ProofWorkspace transport={transport} proof={{ scenario: info.launch.proof, processStartUnixMs: info.startedUnixMs }} />
     ) : (
-      <CrashGuard name="Solvor" variant="screen">
+      <CrashGuard name="Solvor GIS" variant="screen">
         <DesktopApp transport={transport} />
       </CrashGuard>
     )}

@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://schemas.solvor.dev/v1/project.schema.json",
   "title": "ProjectDocument",
-  "description": "Versioned Solvor project document (schema version 2). Holds durable user intent only: no selection, hover or transient UI state. layerTree order is top-most first.",
+  "description": "Versioned Solvor GIS project document (schema version 2). Holds durable user intent only: no selection, hover or transient UI state. layerTree order is top-most first.",
   "type": "object",
   "required": [
     "id",

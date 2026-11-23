@@ -245,7 +245,7 @@ export function SharePanel({ ws, baseUrl }: { ws: Workspace; baseUrl?: string })
         </>
       ) : transport.capabilities.snapshot ? (
         <>
-          <p className="muted">Publishing needs a Solvor account and a connection. Save a ready-to-publish snapshot now and publish it from the web app when you are online.</p>
+          <p className="muted">Publishing needs a Solvor GIS account and a connection. Save a ready-to-publish snapshot now and publish it from the web app when you are online.</p>
           <button data-tip="Save a snapshot to publish later"
             type="button"
             className="btn primary"
@@ -293,7 +293,7 @@ function StyleHandoff({ ws }: { ws: Workspace }) {
   const save = async (name: string, mime: string, text: string) => {
     setMsg(null);
     try {
-      setMsg((await (api ? api.saveFile(name, mime, text) : Promise.reject(new Error("Downloads need the Solvor host.")))).message);
+      setMsg((await (api ? api.saveFile(name, mime, text) : Promise.reject(new Error("Downloads need the Solvor GIS desktop app or the hosted workspace.")))).message);
     } catch (e) {
       setMsg(errorText(e));
     }

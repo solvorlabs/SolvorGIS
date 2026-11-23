@@ -118,7 +118,7 @@ export function ProjectPicker({
             <ActionIcon kind="import" />
             <span className="start-action-text">
               <strong>Import offline package</strong>
-              <span>{packages ? "From a package link or a .solvorpack file" : "Offline packages open in the desktop app"}</span>
+              <span>{packages ? "From a package link or a .sgispack file" : "Offline packages open in the desktop app"}</span>
             </span>
           </button>
         </div>
@@ -146,9 +146,9 @@ export function ProjectPicker({
                     </button>
                   )}
                   <button data-tip="Import a package file from this device" type="button" className="btn" disabled={busy} onClick={() => file.current?.click()}>
-                    Choose .solvorpack file…
+                    Choose .sgispack file…
                   </button>
-                  <input ref={file} type="file" accept=".solvorpack" hidden data-testid="picker-pack-file" onChange={(e) => {
+                  <input ref={file} type="file" accept=".sgispack,.solvorpack" hidden data-testid="picker-pack-file" onChange={(e) => {
                     const f = e.target.files?.[0];
                     if (f) void pack(async () => open((await packages.importFile(f)).projectId));
                   }} />
@@ -164,7 +164,7 @@ export function ProjectPicker({
               </>
             ) : (
               <p className="muted">
-                Build a package from a project's Offline panel, then open its link in the Solvor desktop app. The package carries the
+                Build a package from a project's Offline panel, then open its link in the Solvor GIS desktop app. The package carries the
                 public data, your layers and the project, so it works with no network.
               </p>
             )}
@@ -227,7 +227,7 @@ export function ProjectPicker({
               </button>
             </li>
           ))}
-          {projects.data?.length === 0 && <li className="start-empty">No projects yet. Open the example project to see what Solvor can do with this region.</li>}
+          {projects.data?.length === 0 && <li className="start-empty">No projects yet. Open the example project to see what Solvor GIS can do with this region.</li>}
         </ul>
         <AppOverlays />
     </StartShell>

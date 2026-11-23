@@ -105,7 +105,7 @@ export function PrintPanel({ ws }: { ws: Workspace }) {
         <header className="panel-head">
           <h2>Print layout</h2>
         </header>
-        <p className="muted">Print and export need the Solvor host (desktop or hosted workspace).</p>
+        <p className="muted">Print and export need the Solvor GIS desktop app or the hosted workspace.</p>
       </section>
     );
   }

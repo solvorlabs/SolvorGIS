@@ -1,7 +1,7 @@
 /**
  * Product tour: a short spotlight walk through the workspace. It starts by itself once each time
  * the app starts (when a project opens and the map is ready), unless the person ticked "Don't
- * show the tour when Solvor starts" (kept on this device). Help and the command search start it
+ * show the tour when Solvor GIS starts" (kept on this device). Help and the command search start it
  * again at any time.
  */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -265,7 +265,7 @@ function TourOverlay({ all }: { all: Step[] }) {
         </div>
         <label className="tour-hide">
           <input type="checkbox" checked={hide} onChange={(e) => setHide(e.target.checked)} data-testid="tour-hide" />
-          Don't show the tour when Solvor starts
+          Don't show the tour when Solvor GIS starts
         </label>
         <div className="tour-actions">
           <button type="button" className="link-btn" data-tip="" onClick={finish} data-testid="tour-skip">

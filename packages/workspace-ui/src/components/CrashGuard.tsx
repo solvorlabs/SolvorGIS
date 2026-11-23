@@ -52,7 +52,7 @@ export class CrashGuard extends Component<Props, { error: Error | null; tries: n
     return (
       <div className={`crash crash-${variant}`} role="alert" data-testid="crash">
         <h2>{name} stopped working</h2>
-        <p>Something went wrong while showing this part of Solvor. The rest of the app still works, and your saved work is not affected.</p>
+        <p>Something went wrong while showing this part of Solvor GIS. The rest of the app still works, and your saved work is not affected.</p>
         <div className="crash-actions">
           <button type="button" className="btn primary" onClick={this.retry} data-testid="crash-retry">
             Try again
@@ -82,7 +82,7 @@ export function CrashScreen({ error, onRetry, onExit }: { error: Error; onRetry?
   return (
     <div className="crash-screen" role="alert" data-testid="crash-screen">
       <div className="crash-card">
-        <h1>Solvor hit a problem</h1>
+        <h1>Solvor GIS hit a problem</h1>
         <p>Something went wrong and this screen could not be shown. Projects are saved as you work, so changes up to the last save are kept.</p>
         <div className="crash-actions">
           {onRetry && (
@@ -96,7 +96,7 @@ export function CrashScreen({ error, onRetry, onExit }: { error: Error; onRetry?
             </button>
           )}
           <button type="button" className="btn" onClick={() => window.location.reload()}>
-            Restart Solvor
+            Restart Solvor GIS
           </button>
         </div>
         <h2>Tell us what happened</h2>

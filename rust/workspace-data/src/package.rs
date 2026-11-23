@@ -33,6 +33,10 @@ use crate::{
 };
 
 pub const MAX_PACKAGE_TILES: u64 = 250_000;
+/// File extension of a package file ("Solvor GIS package"). Files saved by earlier builds as
+/// `.solvorpack` have the same content and still import (the check is the magic, not the name).
+pub const PACKAGE_EXT: &str = "sgispack";
+/// The container magic is unchanged so earlier package files keep working.
 const CONTAINER_MAGIC: &[u8; 8] = b"SOLVORPK";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -914,7 +918,7 @@ impl Packs {
 pub fn write_container(m: &Manifest, blobs: &Blobs, out: &Path) -> Result<u64> {
     m.validate()?;
     let manifest = serde_json::to_vec(m)?;
-    let tmp = out.with_extension("solvorpack.part");
+    let tmp = out.with_extension(format!("{PACKAGE_EXT}.part"));
     let mut f = fs::File::create(&tmp)?;
     f.write_all(CONTAINER_MAGIC)?;
     f.write_all(&(manifest.len() as u64).to_le_bytes())?;
@@ -941,9 +945,9 @@ pub fn write_container(m: &Manifest, blobs: &Blobs, out: &Path) -> Result<u64> {
 pub fn read_container(path: &Path, blobs: &Blobs) -> Result<Manifest> {
     let mut f = fs::File::open(path).with_context(|| format!("open {}", path.display()))?;
     let mut magic = [0u8; 8];
-    f.read_exact(&mut magic).map_err(|_| anyhow!("not a Solvor package file"))?;
+    f.read_exact(&mut magic).map_err(|_| anyhow!("not a Solvor GIS package file"))?;
     if &magic != CONTAINER_MAGIC {
-        bail!("not a Solvor package file");
+        bail!("not a Solvor GIS package file");
     }
     let mut lb = [0u8; 8];
     f.read_exact(&mut lb)?;

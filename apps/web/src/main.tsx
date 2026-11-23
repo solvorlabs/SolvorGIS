@@ -89,7 +89,7 @@ function SignIn({ catalog, transport, onDone }: { catalog: DataSetCatalog; trans
   const [busy, setBusy] = useState(false);
   return (
     <StartShell catalog={catalog} transport={transport} label={mode === "signin" ? "Sign in" : "Create account"}>
-      <h1 className="start-title">{mode === "signin" ? "Sign in to Solvor GIS" : "Create your Solvor account"}</h1>
+      <h1 className="start-title">{mode === "signin" ? "Sign in to Solvor GIS" : "Create your Solvor GIS account"}</h1>
       <p className="start-lede">Your projects and published maps for {catalog.region.name}.</p>
       <form
         className="start-form auth-form"
@@ -131,7 +131,7 @@ function AccountBar({ email, onSignOut }: { email: string; onSignOut: () => void
   return (
     <span className="account">
       <span className="muted">{email}</span>{" "}
-      <button data-tip="Sign out of Solvor" type="button" className="link-btn" onClick={onSignOut}>
+      <button data-tip="Sign out of Solvor GIS" type="button" className="link-btn" onClick={onSignOut}>
         Sign out
       </button>
     </span>
@@ -236,7 +236,7 @@ const rootEl = document.getElementById("root");
 if (!rootEl) throw new Error("missing #root element");
 createRoot(rootEl).render(
   <StrictMode>
-    <CrashGuard name="Solvor" variant="screen">
+    <CrashGuard name="Solvor GIS" variant="screen">
       <App />
     </CrashGuard>
   </StrictMode>,

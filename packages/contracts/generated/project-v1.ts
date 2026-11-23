@@ -1,7 +1,7 @@
 /* Generated from packages/contracts/schemas by scripts/generate.mjs. Do not edit. */
 
 /**
- * Versioned Solvor project document. Holds durable user intent only.
+ * Versioned Solvor GIS project document. Holds durable user intent only.
  */
 export interface ProjectDocumentV1 {
   /**

@@ -132,7 +132,7 @@ export function buildReport(opts: { description: string; details: boolean; ws?: 
 
 /** Save the report with the host's file saver, or as a browser download. */
 export async function saveReport(text: string): Promise<string> {
-  const name = `solvor-problem-report-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.txt`;
+  const name = `sgis-problem-report-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.txt`;
   if (info.saveFile) return info.saveFile(name, text);
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
   const a = document.createElement("a");

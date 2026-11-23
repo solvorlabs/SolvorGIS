@@ -11,7 +11,7 @@ describe("product tour preference", () => {
     store.clear();
     expect(tourHidden()).toBe(false);
   });
-  it("remembers 'Don't show the tour when Solvor starts' and can turn it back on", () => {
+  it("remembers 'Don't show the tour when Solvor GIS starts' and can turn it back on", () => {
     setTourHidden(true);
     expect(store.get("solvor.tour.hidden")).toBe("1");
     expect(tourHidden()).toBe(true);

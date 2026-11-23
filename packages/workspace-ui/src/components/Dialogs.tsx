@@ -156,7 +156,7 @@ function SettingsDialog({ ws }: { ws: Workspace | null }) {
       </section>
       {ws && <ProjectUnits ws={ws} />}
       <section className="settings-group" aria-labelledby="set-start">
-        <h3 id="set-start">When Solvor starts</h3>
+        <h3 id="set-start">When Solvor GIS starts</h3>
         <label className="check">
           <input
             type="checkbox"
@@ -281,7 +281,9 @@ function AboutDialog({ ws }: { ws: Workspace | null }) {
       <div className="about-head">
         <BrandMark size={44} />
         <div>
-          <p className="about-name">{host.app}</p>
+          <p className="about-name">
+            {host.app} <span className="about-short">(SGIS)</span>
+          </p>
           <p className="muted" data-testid="about-version">
             Version {host.version} · {host.host === "desktop" ? `Desktop for ${host.platform}` : `Web, ${host.platform}`}
           </p>
@@ -307,7 +309,7 @@ function AboutDialog({ ws }: { ws: Workspace | null }) {
           </div>
         ))}
       </dl>
-      <p className="about-privacy">Solvor collects no usage statistics. Problem reports are made only when you ask for one, and you decide whether to send it.</p>
+      <p className="about-privacy">Solvor GIS collects no usage statistics. Problem reports are made only when you ask for one, and you decide whether to send it.</p>
       {sources.length > 0 && (
         <details className="about-section">
           <summary>Map data sources ({sources.length})</summary>
@@ -396,7 +398,7 @@ function ReportDialog({ ws, context }: { ws: Workspace | null; context?: string 
         </>
       }
     >
-      <p className="modal-lede">Describe what happened and what you expected. Copy the report or save it as a file, then send it to your Solvor support contact.</p>
+      <p className="modal-lede">Describe what happened and what you expected. Copy the report or save it as a file, then send it to your Solvor GIS support contact.</p>
       <label className="field">
         What happened?
         <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="For example: I clicked Export PDF in the print layout and nothing happened." data-testid="report-text" />

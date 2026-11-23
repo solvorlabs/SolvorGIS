@@ -553,7 +553,7 @@ pub async fn pkg_build_file(
         std::fs::create_dir_all(&target)?;
         let safe: String =
             m.name.chars().map(|c| if c.is_alphanumeric() || c == '-' { c } else { '_' }).collect();
-        let path = target.join(format!("{safe}.solvorpack"));
+        let path = target.join(format!("{safe}.{}", solvor_workspace_data::package::PACKAGE_EXT));
         let bytes = package::write_container(&m, &ud.blobs, &path)?;
         Ok(json!({"path": path, "bytes": bytes, "manifest": m}))
     })
@@ -571,12 +571,12 @@ fn absolute(base: &str, rel: &str) -> String {
 }
 
 /// Where exports and package files go when the caller gives no folder: `SOLVOR_EXPORT_DIR`
-/// (managed installs and automated tests) or Downloads/Solvor exports.
+/// (managed installs and automated tests) or Downloads/Solvor GIS exports.
 pub(crate) fn export_dir(app: &AppHandle) -> PathBuf {
     use tauri::Manager;
     match std::env::var_os("SOLVOR_EXPORT_DIR") {
         Some(d) => PathBuf::from(d),
-        None => app.path().download_dir().unwrap_or_else(|_| std::env::temp_dir()).join("Solvor exports"),
+        None => app.path().download_dir().unwrap_or_else(|_| std::env::temp_dir()).join("Solvor GIS exports"),
     }
 }
 
@@ -588,7 +588,7 @@ pub async fn pkg_fetch(ud: U<'_>, url: String) -> Res<Value> {
         let p = ud.policy()?;
         let (v, _) = net::get_json(&url, &p)?;
         let m: Manifest = serde_json::from_value(v["manifest"].clone())
-            .map_err(|_| anyhow::anyhow!("this link is not a Solvor package"))?;
+            .map_err(|_| anyhow::anyhow!("this link is not a Solvor GIS package"))?;
         m.validate()?;
         let files = absolute(&url, v["filesBase"].as_str().unwrap_or(""));
         let have: u64 = m.entries.iter().filter(|e| ud.blobs.has(&e.sha256)).map(|e| e.bytes).sum();
@@ -611,7 +611,7 @@ pub async fn pkg_download(app: AppHandle, ud: U<'_>, url: String) -> Res<Value> 
     .await?;
     let m: Manifest = serde_json::from_value(v["manifest"].clone()).map_err(|_| CommandError {
         code: "invalid_input",
-        message: "this link is not a Solvor package".into(),
+        message: "this link is not a Solvor GIS package".into(),
     })?;
     let files = absolute(&url, v["filesBase"].as_str().unwrap_or(""));
     let cancel = Arc::new(AtomicBool::new(false));
@@ -794,14 +794,14 @@ pub async fn pkg_export(app: AppHandle, ud: U<'_>, id: String, dir: Option<Strin
         std::fs::create_dir_all(&target)?;
         let safe: String =
             p.manifest.name.chars().map(|c| if c.is_alphanumeric() || c == '-' { c } else { '_' }).collect();
-        let path = target.join(format!("{safe}.solvorpack"));
+        let path = target.join(format!("{safe}.{}", solvor_workspace_data::package::PACKAGE_EXT));
         let bytes = package::write_container(&p.manifest, &ud.blobs, &path)?;
         Ok(json!({"path": path, "bytes": bytes}))
     })
     .await
 }
 
-/// Import a `.solvorpack` (a path, or an earlier raw upload) and create a project from it.
+/// Import a `.sgispack` (or older `.solvorpack`; a path, or an earlier raw upload) and create a project from it.
 #[tauri::command]
 pub async fn pkg_import_file(ud: U<'_>, path: Option<String>, upload_id: Option<String>) -> Res<Value> {
     let ud = ud.inner().clone();

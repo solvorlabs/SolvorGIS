@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://schemas.solvor.dev/v1/project-v1.schema.json",
   "title": "ProjectDocumentV1",
-  "description": "Versioned Solvor project document. Holds durable user intent only.",
+  "description": "Versioned Solvor GIS project document. Holds durable user intent only.",
   "type": "object",
   "required": ["id", "schemaVersion", "name", "createdAt", "views", "layers"],
   "additionalProperties": false,

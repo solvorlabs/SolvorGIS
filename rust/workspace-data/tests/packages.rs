@@ -183,7 +183,7 @@ fn plan_build_interrupt_resume_install_container_dedup() {
     );
 
     // Container round trip onto a clean store.
-    let file = client_root.join("delft.solvorpack");
+    let file = client_root.join("delft.sgispack");
     package::write_container(&m, &blobs, &file).unwrap();
     let clean = Blobs::new(tmp("clean").join("blobs"));
     let m2 = package::read_container(&file, &clean).unwrap();

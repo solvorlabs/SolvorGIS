@@ -36,7 +36,7 @@ export function PublicViewer({ map, catalog, transport }: { map: PublicMap; cata
     return () => window.removeEventListener("keydown", onKey);
   }, [ws]);
   if (map.viewerVersion > VIEWER_VERSION) {
-    return <ViewerMessage title="Update needed" text="This map was published with a newer version of Solvor. Reload the page to get the latest viewer." />;
+    return <ViewerMessage title="Update needed" text="This map was published with a newer version of Solvor GIS. Reload the page to get the latest viewer." />;
   }
   return (
     <div className={`workspace viewer ${layersOpen ? "layers-open" : ""}`}>

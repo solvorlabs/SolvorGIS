@@ -6,7 +6,8 @@
 
 A **project package** is a regional cut of the public data set, plus the project document and
 the project's own layers, described by one manifest. It is built by the hosted API or by the
-desktop. It is installed by the desktop from a link or from a single `.solvorpack` file.
+desktop. It is installed by the desktop from a link or from a single `.sgispack` file (named
+`.solvorpack` before 2026-11-23; such files have the same content and still import).
 
 ### Manifest
 
@@ -46,7 +47,7 @@ entry    { path, sha256, bytes, role }   role ∈ catalog | tiles:<name> | featu
    project is created from it. Its user layers are imported into the project GeoPackage, so
    they are editable offline. The public layers stay read-only.
 
-A `.solvorpack` file is the same content in one container: the magic `SOLVORPK`, the manifest
+A `.sgispack` file is the same content in one container: the magic `SOLVORPK`, the manifest
 length and the manifest, then the entries in manifest order. Import streams each entry
 through the same verification.
 
