@@ -18,6 +18,8 @@ export type GuideId =
   | "basemaps"
   | "basemaps-offline"
   | "basemaps-custom"
+  | "osm-data"
+  | "anywhere"
   | "add-files"
   | "add-link"
   | "services"
@@ -41,7 +43,7 @@ export const GUIDES: Guide[] = [
     notes: [
       "With no connection, Solvor GIS shows your offline areas, or the map stored with the installed data, which only covers the installed region.",
       "Providers ask for attribution. Solvor GIS shows it on the map and on prints.",
-      "Print and export draw the stored map of the installed region; online basemaps are not printed yet.",
+      "Print and export include the basemap on screen as an image at the export resolution, with its attribution.",
     ],
   },
   {
@@ -75,6 +77,44 @@ export const GUIDES: Guide[] = [
       "Tile files work offline. To make one for your region, export an MBTiles file from QGIS (Processing → Generate XYZ tiles (MBTiles)), or cut a PMTiles file from the free Protomaps world map: pmtiles extract https://build.protomaps.com/<date>.pmtiles city.pmtiles --bbox=<west,south,east,north>",
       "Vector tile files in the OpenMapTiles or Protomaps layout get a full street-map style; other layouts get a simple neutral style.",
       "Links must allow use from other sites (CORS), and PMTiles links must allow range requests. Respect each service's terms of use.",
+    ],
+  },
+  {
+    id: "osm-data",
+    title: "Get data for any area",
+    where: "Browse Data → Data for this area",
+    intro: "Outside the installed region, Browse Data lists the same layers for the area on screen, from free online sources, and saves them in the project as editable layers.",
+    steps: [
+      "Move and zoom the map to the area you need, then open Browse Data.",
+      "Under Data for this area, select Get for this view on a layer: buildings, roads and paths, railways, water bodies, waterways, land use and parks, shops and amenities, place names or administrative boundaries. They keep the installed layers' colours.",
+      "Satellite imagery: Find scenes for this view searches Sentinel-2 scenes. Hillshade: use the Terrain basemap. Elevation is used online automatically.",
+      "For anything else, type an OpenStreetMap tag under Any OpenStreetMap tag, for example amenity=school, and select Get data.",
+      "The features are imported like a file: style them, open the table, analyse them, or use them offline.",
+    ],
+    notes: [
+      "Areas are limited by layer (for example about 12 km² for buildings) to keep downloads fair; zoom in for dense cities.",
+      "Population estimates are not available online yet; they come with region data packs.",
+      "The data comes from the public Overpass API, which is shared and sometimes busy: Solvor GIS retries and tries a second server.",
+      "OpenStreetMap data is © OpenStreetMap contributors under the ODbL; keep the attribution when you share results.",
+    ],
+  },
+  {
+    id: "anywhere",
+    title: "Work outside the installed region",
+    where: "Anywhere on the map",
+    intro: "The installed data covers one region. With a connection, the main tools also work everywhere else.",
+    steps: [
+      "Search: places and addresses anywhere come from an online search (marked “online”) when the installed index has no match.",
+      "New projects: choose “New blank project” and search the place where you want to work.",
+      "Click buildings, places and roads on the basemap to see what they are; right-click → What's here? names the nearest place.",
+      "Elevation, profiles and 3D use the online Terrain Tiles where no elevation model is installed; 3D buildings come from the basemap.",
+      "Data: Browse Data → Data for this area brings the same layers for the area on screen into the project.",
+      "Directions, optimised stop order and drive-time areas use the public FOSSGIS Valhalla server (OpenStreetMap data) when a stop is outside the installed roads.",
+    ],
+    notes: [
+      "The FOSSGIS route server is free with fair use and has no availability guarantee; Solvor GIS sends at most one request per second, only when you ask for a route.",
+      "Exact reachable roads, population and catchments need region data for now.",
+      "Online lookups send what you search, where you click and your route stops to Photon (komoot), AWS Terrain Tiles, the Overpass API and FOSSGIS; nothing is sent in offline mode.",
     ],
   },
   {

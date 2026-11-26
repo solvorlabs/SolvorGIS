@@ -70,6 +70,16 @@ async fn document(state: &Shared, user: &AuthUser, pid: &str, body: &Value) -> A
     Ok((doc, revision))
 }
 
+/// The on-screen basemap image sent with a preview or export request, if any.
+fn basemap_of(body: &Value) -> ApiResult<Option<cartography::BasemapImage>> {
+    match body.get("basemap") {
+        None | Some(Value::Null) => Ok(None),
+        Some(v) => serde_json::from_value(v.clone())
+            .map(Some)
+            .map_err(|e| ApiError::bad_request(format!("invalid basemap image: {e}"))),
+    }
+}
+
 pub async fn preview(
     State(state): State<Shared>,
     user: AuthUser,
@@ -79,6 +89,7 @@ pub async fn preview(
     owned(&state, &user, &pid).await?;
     let (doc, revision) = document(&state, &user, &pid, &body).await?;
     let dpi = body["dpi"].as_f64().unwrap_or(48.0);
+    let basemap = basemap_of(&body)?;
     let st = store(&state, &user, &pid);
     let bl = blobs(&state).map_err(classify)?;
     let ds = state.dataset.clone();
@@ -87,6 +98,7 @@ pub async fn preview(
     let v = blocking(move || {
         std::fs::create_dir_all(&work)?;
         let job = LayoutJob {
+            basemap: basemap.as_ref(),
             doc: &doc,
             revision,
             layout_id: &lid,
@@ -123,6 +135,7 @@ pub async fn export(
     let parsed: ExportBody = serde_json::from_value(body.clone())
         .map_err(|e| ApiError::bad_request(format!("invalid export request: {e}")))?;
     let (doc, revision) = document(&state, &user, &pid, &body).await?;
+    let basemap = basemap_of(&body)?;
     let st = store(&state, &user, &pid);
     let bl = blobs(&state).map_err(classify)?;
     let ds = state.dataset.clone();
@@ -132,6 +145,7 @@ pub async fn export(
         let work = root.join("work");
         std::fs::create_dir_all(&work)?;
         let job = LayoutJob {
+            basemap: basemap.as_ref(),
             doc: &doc,
             revision,
             layout_id: &lid,

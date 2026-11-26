@@ -5,6 +5,7 @@
  * transport sub-interface both hosts implement (desktop: Tauri commands; hosted: web API).
  */
 import type { Condition, ServiceSource } from "@solvor/contracts";
+import type { PrintBasemap } from "./printBasemap";
 
 export type FieldType = "integer" | "real" | "text" | "boolean" | "date" | "datetime";
 
@@ -608,8 +609,9 @@ export interface CartographyApi {
   summary(projectId: string, source: CartoSource, field: string, opts?: { filter?: Condition[]; normalizeBy?: string }): Promise<FieldSummary>;
   aggregate(projectId: string, source: CartoSource, req: AggregateRequest): Promise<Aggregate>;
   /** `document`: render unsaved edits; omitted, the saved project is used. */
-  preview(projectId: string, layoutId: string, dpi: number, document?: unknown): Promise<LayoutPreview>;
-  exportLayout(projectId: string, layoutId: string, req: LayoutExportRequest, document?: unknown): Promise<LayoutExportResult>;
+  /** `basemap`: the on-screen basemap rendered for the frame (online, offline area or custom). */
+  preview(projectId: string, layoutId: string, dpi: number, document?: unknown, basemap?: PrintBasemap | null): Promise<LayoutPreview>;
+  exportLayout(projectId: string, layoutId: string, req: LayoutExportRequest, document?: unknown, basemap?: PrintBasemap | null): Promise<LayoutExportResult>;
   /** Hand a generated text file (style, legend) to the user: a download, or the export folder. */
   saveFile(name: string, mime: string, text: string): Promise<{ message: string; path?: string }>;
 }

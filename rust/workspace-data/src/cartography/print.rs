@@ -73,6 +73,9 @@ pub struct PrintInputs<'a> {
     /// Raster layer resolution (dots per inch on paper).
     pub image_dpi: f64,
     pub project_revision: i64,
+    /// The on-screen basemap rendered for the frame (online, offline area or custom); when given
+    /// it replaces the basemap of the installed data.
+    pub basemap_image: Option<&'a super::BasemapImage>,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -717,8 +720,33 @@ pub fn build_scene(inputs: &PrintInputs) -> Result<(MapScene, SceneInfo)> {
     };
     let mut attribution: BTreeMap<String, ()> = BTreeMap::new();
     let res_m = mpp_mm * 25.4 / inputs.image_dpi;
-    // Basemap.
-    if let Some(ds) = inputs.dataset {
+    // Basemap: the on-screen basemap rendered by the app, else the installed data's.
+    if let Some(img) = inputs.basemap_image {
+        use base64::Engine as _;
+        let b64 = img.png.split_once("base64,").map(|(_, b)| b).unwrap_or(&img.png);
+        let png = base64::engine::general_purpose::STANDARD
+            .decode(b64.trim())
+            .context("the basemap image is not valid base64")?;
+        if png.len() > 64 << 20 || !png.starts_with(&[0x89, b'P', b'N', b'G']) {
+            bail!("the basemap image must be a PNG under 64 MB");
+        }
+        let b = img.bounds;
+        if !(b.iter().all(|v| v.is_finite()) && b[0] < b[2] && b[1] < b[3]) {
+            bail!("the basemap image bounds are not a valid box");
+        }
+        let path = inputs.work.join("basemap-screen.png");
+        std::fs::create_dir_all(inputs.work)?;
+        std::fs::write(&path, &png)?;
+        scene.layers.push(SceneLayer::Image {
+            png: path,
+            bounds: b,
+            opacity: 1.0,
+            name: img.name.clone().unwrap_or_else(|| "basemap".into()),
+        });
+        if let Some(a) = img.attribution.as_ref().filter(|a| !a.trim().is_empty()) {
+            attribution.insert(a.clone(), ());
+        }
+    } else if let Some(ds) = inputs.dataset {
         let src_attr = |name: &str| ds.catalog["sources"][name]["attribution"].as_str().map(str::to_string);
         let src_path =
             |name: &str| ds.catalog["sources"][name]["path"].as_str().and_then(|p| ds.file(p).map(|f| f.0));

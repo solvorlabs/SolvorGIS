@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-26T13:53:25+0530",
+  "generated": "2026-11-26T23:20:37+0530",
   "platform": "win32",
   "api": {
     "drivers": [
@@ -17,7 +17,7 @@
         "epsg": 4326,
         "raster": null,
         "status": 200,
-        "seconds": 0.16,
+        "seconds": 0.14,
         "passed": true
       },
       {
@@ -68,7 +68,7 @@
         "epsg": 28992,
         "raster": null,
         "status": 200,
-        "seconds": 0.31,
+        "seconds": 0.35,
         "passed": true
       },
       {
@@ -85,7 +85,7 @@
         "epsg": 4326,
         "raster": null,
         "status": 200,
-        "seconds": 0.02,
+        "seconds": 0.03,
         "passed": true
       },
       {
@@ -102,7 +102,7 @@
         "epsg": 4326,
         "raster": null,
         "status": 200,
-        "seconds": 0.02,
+        "seconds": 0.03,
         "passed": true
       },
       {
@@ -119,7 +119,7 @@
         "epsg": 4326,
         "raster": null,
         "status": 200,
-        "seconds": 0.01,
+        "seconds": 0.03,
         "passed": true
       },
       {
@@ -136,7 +136,7 @@
         "epsg": 4326,
         "raster": null,
         "status": 200,
-        "seconds": 0.01,
+        "seconds": 0.03,
         "passed": true
       },
       {
@@ -153,7 +153,7 @@
         "epsg": 4326,
         "raster": null,
         "status": 200,
-        "seconds": 0.47,
+        "seconds": 0.52,
         "passed": true
       },
       {
@@ -170,7 +170,7 @@
         "epsg": 4326,
         "raster": null,
         "status": 200,
-        "seconds": 0.09,
+        "seconds": 0.1,
         "passed": true
       },
       {
@@ -187,7 +187,7 @@
         "epsg": 4326,
         "raster": null,
         "status": 200,
-        "seconds": 0.08,
+        "seconds": 0.09,
         "passed": true
       },
       {
@@ -204,7 +204,7 @@
         "epsg": 4326,
         "raster": 14494,
         "status": 200,
-        "seconds": 0.04,
+        "seconds": 0.05,
         "passed": true
       },
       {
@@ -221,7 +221,7 @@
         "epsg": 32632,
         "raster": 977543,
         "status": 200,
-        "seconds": 0.05,
+        "seconds": 0.07,
         "passed": true
       },
       {
@@ -238,7 +238,7 @@
         "epsg": 32632,
         "raster": 930914,
         "status": 200,
-        "seconds": 0.07,
+        "seconds": 0.09,
         "passed": true
       }
     ],
@@ -383,29 +383,29 @@
   },
   "web": {
     "exit": 0,
-    "seconds": 65.0,
+    "seconds": 62.0,
     "expected": 4,
     "unexpected": 0,
     "tests": [
       {
         "title": "ING-01: upload, review and import a CSV with a bad row; unsupported files and missing CRS recover readably",
         "status": "passed",
-        "ms": 3947
+        "ms": 3977
       },
       {
         "title": "ING-02..05: WMS live layer, WFS and OGC API snapshots, REST refresh with ETag; unsupported service and CRS are readable",
         "status": "passed",
-        "ms": 35929
+        "ms": 36105
       },
       {
         "title": "EDIT-01..05: working copy of a public layer \u2014 table edit, calculator, filter, draw, validate, undo/redo, export, reload; the pinned source is unchanged",
         "status": "passed",
-        "ms": 11342
+        "ms": 10388
       },
       {
         "title": "OUT-05: offline package \u2014 estimate, build, link serves a manifest and byte ranges",
         "status": "passed",
-        "ms": 12479
+        "ms": 10014
       }
     ]
   },
@@ -414,7 +414,7 @@
     "editedFid": 1,
     "editedName": "Phase 2 edit",
     "pinnedRevision": "osm-zh-261118",
-    "packageLink": "http://127.0.0.1:8787/api/v1/packages/uPtnpF7sdsvVQLgoZVc5q3dV",
+    "packageLink": "http://127.0.0.1:8787/api/v1/packages/fuS0Eek7bWr7B9r34DWpIaVg",
     "packageBytes": 81605456,
     "packageEntries": 40
   },
@@ -427,84 +427,84 @@
     }
   },
   "desktop": {
-    "package_link_via_proxy": "http://127.0.0.1:8788/api/v1/packages/uPtnpF7sdsvVQLgoZVc5q3dV",
+    "package_link_via_proxy": "http://127.0.0.1:8788/api/v1/packages/fuS0Eek7bWr7B9r34DWpIaVg",
     "proxy_rate_bytes_per_s": 3145728,
     "pkg_start": {
       "exit": 0,
-      "seconds": 11.6,
+      "seconds": 11.7,
       "expected": 1,
       "unexpected": 0,
       "tests": [
         {
           "title": "@pkg-start download a hosted package by link, pause and resume, then close the app mid-download",
           "status": "passed",
-          "ms": 10522
+          "ms": 10676
         }
       ],
       "app": "exited",
-      "seconds_total": 14.9
+      "seconds_total": 14.7
     },
     "after_interruption": {
       "partial_files": 1,
-      "partial_bytes": 15335424
+      "partial_bytes": 14876672
     },
     "pkg_resume": {
       "exit": 0,
-      "seconds": 21.0,
+      "seconds": 20.5,
       "expected": 1,
       "unexpected": 0,
       "tests": [
         {
           "title": "@pkg-resume relaunch: the same link resumes from the kept bytes, verifies and installs the project",
           "status": "passed",
-          "ms": 19877
+          "ms": 19597
         }
       ],
       "app": "exited",
-      "seconds_total": 24.0
+      "seconds_total": 23.6
     },
     "resume_requests": {
       "ranged": 1,
       "full": 16,
-      "bytes_after_relaunch": 54261585
+      "bytes_after_relaunch": 54720337
     },
     "offline_edit": {
       "exit": 0,
-      "seconds": 6.0,
+      "seconds": 4.8,
       "expected": 1,
       "unexpected": 0,
       "tests": [
         {
           "title": "@offline-edit network blocked: open the installed project, edit, undo, redo and export the working copy",
           "status": "passed",
-          "ms": 4888
+          "ms": 3868
         }
       ],
       "app": "exited",
-      "seconds_total": 9.0
+      "seconds_total": 7.8
     },
     "offline_reload": {
       "exit": 0,
-      "seconds": 3.0,
+      "seconds": 2.5,
       "expected": 1,
       "unexpected": 0,
       "tests": [
         {
           "title": "@offline-reload relaunch offline: the edit and revision persisted; the pinned public source is unchanged",
           "status": "passed",
-          "ms": 2028
+          "ms": 1638
         }
       ],
       "app": "terminated by harness",
-      "seconds_total": 26.1
+      "seconds_total": 25.6
     },
     "state": {
-      "interruptedAtFraction": 0.3297025262624597,
-      "interruptedAtBytes": 26905525,
+      "interruptedAtFraction": 0.3280963591453983,
+      "interruptedAtBytes": 26774453,
       "projectName": "Delft example (offline)",
-      "resumedBytes": 15335424,
-      "keptBytes": 27364277,
-      "interruptedBefore": 26905525,
+      "resumedBytes": 14876672,
+      "keptBytes": 26905525,
+      "interruptedBefore": 26774453,
       "offlineFid": 2,
       "offlineRevision": 4
     },

@@ -12,10 +12,13 @@ export function FeaturePopup({ ws, x, y }: { ws: Workspace; x: number; y: number
   const catalog = useWs(ws, (s) => s.catalog);
   if (!popup) return null;
   const d = datasetOf(catalog, popup.datasetLogicalId);
-  const title = String(popup.properties[d?.titleAttribute ?? "name"] ?? popup.properties.class ?? `Feature ${popup.id}`);
+  const fromBasemap = popup.datasetLogicalId === "basemap";
+  const cls = typeof popup.properties.class === "string" ? popup.properties.class.replace(/_/g, " ") : null;
+  const title = String((fromBasemap ? (popup.properties["name:en"] ?? popup.properties.name) : popup.properties[d?.titleAttribute ?? "name"]) ?? (cls ? `${cls.charAt(0).toUpperCase()}${cls.slice(1)}` : null) ?? (fromBasemap ? "No name recorded" : `Feature ${popup.id}`));
   const bh = popup.datasetLogicalId === "osm.buildings" ? buildingHeight(popup.properties) : null;
+  const rh = fromBasemap && popup.properties.render_height !== undefined ? Number(popup.properties.render_height) : null;
   const rows = Object.entries(popup.properties)
-    .filter(([k, v]) => k !== "mvt_id" && v !== null && v !== "" && k !== (d?.titleAttribute ?? "name"))
+    .filter(([k, v]) => k !== "mvt_id" && v !== null && v !== "" && k !== (d?.titleAttribute ?? "name") && !(fromBasemap && ["name", "name:en", "render_height", "render_min_height"].includes(k)))
     .slice(0, 4);
   return (
     <div
@@ -53,6 +56,11 @@ export function FeaturePopup({ ws, x, y }: { ws: Workspace; x: number; y: number
           {bh.source === "mapped" ? `Height ${bh.metres} m (mapped)` : bh.source === "estimated" ? `Height about ${bh.metres} m (estimated: storeys × 3 m)` : "Height unknown"}
         </p>
       )}
+      {rh !== null && Number.isFinite(rh) && (
+        <p className="muted" data-testid="basemap-height">
+          Height about {Math.round(rh)} m (from the map data)
+        </p>
+      )}
       {rows.length > 0 && (
         <dl className="kv">
           {rows.map(([k, v]) => (
@@ -64,11 +72,11 @@ export function FeaturePopup({ ws, x, y }: { ws: Workspace; x: number; y: number
         </dl>
       )}
       <div className="feature-popup-foot">
-        <span className="muted">ID {popup.id}</span>
+        <span className="muted">{fromBasemap ? "From the basemap" : `ID ${popup.id}`}</span>
         <button type="button" className="icon-btn popup-copy" data-tip="Copy all attributes" aria-label="Copy all attributes" data-testid="popup-copy" onClick={() => void copyText(attributesText(popup.properties), "Attributes")}>
           <CopyIcon />
         </button>
-        {popup.datasetLogicalId.startsWith("user:") ? (
+        {fromBasemap ? null : popup.datasetLogicalId.startsWith("user:") ? (
           <button data-tip="Open the attribute table" type="button" className="link-btn" onClick={() => ws.setState({ tableDatasetId: popup.datasetLogicalId.slice(5) })}>
             Open table
           </button>

@@ -94,6 +94,8 @@ export interface MeasureState {
   points: LngLat[];
   done: boolean;
   elevations?: Array<number | null>;
+  /** Where a sampled elevation came from: the elevation model on this device or the online tiles. */
+  elevationSource?: "dem" | "online" | null;
 }
 
 export interface MapApi {

@@ -709,3 +709,26 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 @media (max-width: 767px) {
   .bm-form { grid-template-columns: 1fr; }
 }
+
+/* ---- Works anywhere: start location, OpenStreetMap data ---- */
+.start-where { margin: 4px 0 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); display: flex; flex-direction: column; gap: 10px; }
+.start-where .start-h2 { margin: 0; }
+.start-where input[type="search"] { width: 100%; min-height: 36px; }
+.start-where-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.start-where-place { width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 7px 10px; cursor: pointer; font-size: 13px; }
+.start-where-place:hover:not(:disabled) { border-color: var(--accent-text); background: var(--accent-soft); }
+.start-where > .btn { align-self: flex-start; }
+.osm-data { margin: 4px 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+.osm-data h3 { margin: 0 0 4px; font-size: 13.5px; }
+.osm-data > p { margin: 4px 0; font-size: 12.5px; }
+.osm-form { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 8px 0 4px; }
+.osm-note { font-size: 11.5px; }
+.osm-away { margin-top: 8px; }
+
+.not-in-view { flex: none; margin-left: 4px; padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 10px; background: none; color: var(--muted); font-size: 11px; cursor: pointer; white-space: nowrap; }
+.not-in-view:hover { color: var(--fg); border-color: var(--accent-text); }
+
+.area-item .catalog-actions { margin-top: 6px; }
+.area-item p { margin: 4px 0; }
+.installed-set { margin-top: 14px; }
+.installed-set > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }

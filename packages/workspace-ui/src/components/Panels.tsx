@@ -7,6 +7,8 @@ import type { Publication } from "../transport";
 import { legendSvg, projectAttribution, projectLegend, styleDocument } from "../handoff";
 import { errorText } from "../data";
 import { LegendView } from "./Symbology";
+import { AreaData, OsmData } from "./OsmData";
+import { outsideRegion } from "../online";
 
 function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
@@ -26,13 +28,12 @@ export function BrowsePanel({ ws }: { ws: Workspace }) {
   const transport = useWs(ws, (s) => s.transport);
   const readOnly = useWs(ws, (s) => s.readOnly);
   const [q, setQ] = useState("");
+  useWs(ws, (s) => s.doc.views[0]); // re-check where the map is when it moves
+  const b = ws.getState().mapApi?.bounds();
+  const away = !!b && outsideRegion([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], catalog.region.bbox);
   const items = catalog.datasets.filter((d) => d.kind !== "elevation" && `${d.title} ${d.provider} ${d.description}`.toLowerCase().includes(q.toLowerCase()));
-  return (
-    <section className="panel" aria-label="Browse data">
-      <PanelHead ws={ws} title="Browse Data" />
-      <p className="muted">
-        {catalog.region.name} · data set {catalog.version}
-      </p>
+  const installed = (
+    <>
       <input type="search" placeholder="Search by title or provider" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the catalogue" />
       <ul className="catalog" aria-label="Datasets">
         {items.map((d) => (
@@ -62,6 +63,14 @@ export function BrowsePanel({ ws }: { ws: Workspace }) {
                   }
                   ws.getState().setTree((t) => [newLayer(d), ...t]);
                   ws.getState().announce(`${d.title} added to the map.`);
+                  const v = ws.getState().mapApi?.bounds();
+                  const b = d.bounds as [number, number, number, number];
+                  if (v && (b[2] < v[0] || b[0] > v[2] || b[3] < v[1] || b[1] > v[3])) {
+                    notify(`${d.title} covers ${catalog.region.name} only, so nothing shows here. For this area, use “Data for this area” at the top of Browse Data.`, {
+                      action: { label: `Show ${catalog.region.name.split(",")[0]}`, run: () => ws.getState().mapApi?.fitBounds(b) },
+                      ms: 10000,
+                    });
+                  }
                 }}
               >
                 {d.kind === "population" ? "Map population…" : "Add to map"}
@@ -79,6 +88,32 @@ export function BrowsePanel({ ws }: { ws: Workspace }) {
         ))}
         {items.length === 0 && <li className="muted">No datasets match “{q}”.</li>}
       </ul>
+    </>
+  );
+  return (
+    <section className="panel" aria-label="Browse data">
+      <PanelHead ws={ws} title="Browse Data" />
+      {away ? (
+        <>
+          <AreaData ws={ws} />
+          <OsmData ws={ws} />
+          <details className="installed-set" data-testid="installed-set">
+            <summary>
+              Installed data set: {catalog.region.name} (only covers that area)
+            </summary>
+            {installed}
+          </details>
+        </>
+      ) : (
+        <>
+          <h3>Installed data set</h3>
+          <p className="muted">
+            {catalog.region.name} · data set {catalog.version}
+          </p>
+          {installed}
+          <OsmData ws={ws} />
+        </>
+      )}
     </section>
   );
 }

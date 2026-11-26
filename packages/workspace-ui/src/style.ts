@@ -381,7 +381,7 @@ export interface UserDataContext {
   projectId: string;
   datasets: Record<string, DatasetRecord>;
   /** Phase 5: the 3D scene, when on (terrain tiles URL and building extrusions). */
-  view3d?: { enabled: boolean; exaggeration: number; buildings: boolean; terrainUrl: string | null };
+  view3d?: { enabled: boolean; exaggeration: number; buildings: boolean; terrainUrl: string | null; terrainEncoding?: "mapbox" | "terrarium" };
   /** Phase 7: the active chart cross-filter. */
   crossFilter?: CrossFilter | null;
   /** A loaded online, offline-area or custom basemap; it replaces the installed basemap layers. */
@@ -496,10 +496,29 @@ export function compileStyle(catalog: DataSetCatalog, doc: ProjectDocument, t: T
   const v3 = ctx?.view3d;
   let terrain: StyleSpecification["terrain"] | undefined;
   if (v3?.enabled && v3.terrainUrl) {
-    allSources.terrain3d = { type: "raster-dem", tiles: [v3.terrainUrl], tileSize: 256, encoding: "mapbox", maxzoom: 14 };
+    const terrarium = v3.terrainEncoding === "terrarium";
+    allSources.terrain3d = { type: "raster-dem", tiles: [v3.terrainUrl], tileSize: 256, encoding: terrarium ? "terrarium" : "mapbox", maxzoom: terrarium ? 13 : 14, ...(terrarium ? { attribution: "Elevation: Terrain Tiles (Mapzen; SRTM, Copernicus and others)" } : {}) };
     terrain = { source: "terrain3d", exaggeration: v3.exaggeration };
     const b = datasetOf(catalog, "osm.buildings")?.tiles;
-    if (v3.buildings && b && b.source in allSources) {
+    // Buildings of the online basemap (OpenMapTiles layout: render_height) work anywhere.
+    const baseBuildings = base?.layers.find((l) => (l as { "source-layer"?: string })["source-layer"] === "building" && typeof (l as { source?: unknown }).source === "string") as { source: string } | undefined;
+    if (v3.buildings && baseBuildings) {
+      const at = layers.findIndex((l) => l.id === DRAW_LAYERS[0]?.id);
+      const ext: LayerSpecification = {
+        id: "u3d-buildings",
+        type: "fill-extrusion",
+        source: baseBuildings.source,
+        "source-layer": "building",
+        minzoom: BUILDINGS_3D_MINZOOM,
+        paint: {
+          "fill-extrusion-height": ["coalesce", ["get", "render_height"], 0],
+          "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+          "fill-extrusion-color": ["case", ["has", "render_height"], "#c9a27e", "#d4d4d4"],
+          "fill-extrusion-opacity": 0.92,
+        },
+      } as LayerSpecification;
+      layers.splice(at >= 0 ? at : layers.length, 0, ext);
+    } else if (v3.buildings && b && b.source in allSources) {
       const at = layers.findIndex((l) => l.id === DRAW_LAYERS[0]?.id);
       const ext: LayerSpecification = {
         id: "u3d-buildings",

@@ -8,6 +8,7 @@ import { blankProject, exampleProject } from "./project";
 import type { ProjectSummary, StoredProject, Transport } from "./transport";
 import { StartShell, relativeTime } from "./StartScreen";
 import { useAsync } from "./Workspace";
+import { type OnlinePlace, onlineAllowed, searchPlaces, zoomForBox } from "./online";
 
 /** Single entry point: example project, blank project, recent projects and offline packages. */
 export function ProjectPicker({
@@ -24,11 +25,19 @@ export function ProjectPicker({
   const projects = useAsync<ProjectSummary[]>(() => transport.listProjects(), [transport]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const create = async (kind: "example" | "blank") => {
+  const [where, setWhere] = useState(false);
+  const create = async (kind: "example" | "blank", place?: OnlinePlace) => {
     setBusy(true);
     setError(null);
     try {
-      onOpen(await transport.createProject(kind === "example" ? exampleProject(catalog) : blankProject(catalog)));
+      let doc = kind === "example" ? exampleProject(catalog) : blankProject(catalog, place ? place.name.slice(0, 200) : undefined);
+      if (place) {
+        const byKind: Record<string, number> = { City: 12, Town: 13, Village: 14, Suburb: 14, District: 13, Administrative: 11, State: 7, Country: 5 };
+        const zoom = place.bbox ? zoomForBox(place.bbox) : (byKind[place.category] ?? 16);
+        const center: [number, number] = place.bbox ? [(place.bbox[0] + place.bbox[2]) / 2, (place.bbox[1] + place.bbox[3]) / 2] : [place.lon, place.lat];
+        doc = { ...doc, views: [{ ...(doc.views[0] as (typeof doc.views)[number]), center, zoom: Math.round(zoom * 100) / 100 }, ...doc.views.slice(1)] as typeof doc.views };
+      }
+      onOpen(await transport.createProject(doc));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -107,7 +116,7 @@ export function ProjectPicker({
               <span>A small map of {catalog.region.name.split(",")[0]} with one task to try</span>
             </span>
           </button>
-          <button data-tip="Create an empty project" type="button" className="start-action" disabled={busy} onClick={() => create("blank")} data-testid="new-blank">
+          <button data-tip="Create an empty project" type="button" className="start-action" disabled={busy} onClick={() => setWhere((v) => !v)} aria-expanded={where} data-testid="new-blank">
             <ActionIcon kind="blank" />
             <span className="start-action-text">
               <strong>New blank project</strong>
@@ -122,6 +131,7 @@ export function ProjectPicker({
             </span>
           </button>
         </div>
+        {where && <StartWhere transport={transport} region={catalog.region.name} busy={busy} onPick={(p) => void create("blank", p)} />}
         {showPack && (
           <div className="picker-pack" data-testid="picker-pack">
             {packages ? (
@@ -231,6 +241,66 @@ export function ProjectPicker({
         </ul>
         <AppOverlays />
     </StartShell>
+  );
+}
+
+/** "Where do you want to work?": a place anywhere (online search) or the installed region. */
+function StartWhere({ transport, region, busy, onPick }: { transport: Transport; region: string; busy: boolean; onPick: (p?: OnlinePlace) => void }) {
+  const [q, setQ] = useState("");
+  const [places, setPlaces] = useState<OnlinePlace[]>([]);
+  const [msg, setMsg] = useState<string | null>(null);
+  const online = onlineAllowed({ network: typeof navigator === "undefined" || navigator.onLine !== false, transport });
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => input.current?.focus(), []);
+  useEffect(() => {
+    const text = q.trim();
+    if (!online || text.length < 2) {
+      setPlaces([]);
+      setMsg(null);
+      return;
+    }
+    const ctl = new AbortController();
+    const t = setTimeout(() => {
+      searchPlaces(text, undefined, 6, ctl.signal)
+        .then((p) => {
+          setPlaces(p);
+          setMsg(p.length ? null : "No places found. Try a city or a full address.");
+        })
+        .catch((e: unknown) => !ctl.signal.aborted && setMsg(`Place search is not available: ${e instanceof Error ? e.message : String(e)}`));
+    }, 250);
+    return () => {
+      clearTimeout(t);
+      ctl.abort();
+    };
+  }, [q, online]);
+  const short = region.split(",")[0];
+  return (
+    <div className="start-where" data-testid="start-where">
+      <h2 className="start-h2">Where do you want to work?</h2>
+      {online ? (
+        <>
+          <input ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a city, address or place" aria-label="Where do you want to work?" data-testid="start-where-search" />
+          {places.length > 0 && (
+            <ul className="start-where-list" aria-label="Places">
+              {places.map((p) => (
+                <li key={p.id}>
+                  <button type="button" className="start-where-place" disabled={busy} onClick={() => onPick(p)} data-tip={`Start a project at ${p.name}`}>
+                    <strong>{p.label}</strong>
+                    <span className="muted"> {p.category}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {msg && <p className="muted">{msg}</p>}
+        </>
+      ) : (
+        <p className="muted">Offline: a new project starts in {short}. Online basemaps and place search need a connection.</p>
+      )}
+      <button type="button" className="btn" disabled={busy} onClick={() => onPick()} data-testid="start-where-region">
+        Start in {short} (installed data)
+      </button>
+    </div>
   );
 }
 

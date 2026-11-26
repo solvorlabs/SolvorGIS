@@ -1,15 +1,15 @@
 {
-  "generated": "2026-11-26T14:18:27+0530",
+  "generated": "2026-11-26T23:31:09+0530",
   "platform": "win32",
   "dataset": "solvor-delft/2026.11.22-6680e4c4",
   "web": {
     "exit": 0,
-    "seconds": 32.2,
+    "seconds": 31.4,
     "tests": [
       {
         "title": "linked imagery comparison, a chart filters the map, styles, print and every export format (hosted)",
         "status": "passed",
-        "ms": 30949,
+        "ms": 30098,
         "error": null
       }
     ]
@@ -17,7 +17,7 @@
   "install": {
     "mode": "NSIS per-user silent install into an empty folder",
     "installer": "Solvor GIS_0.1.0_x64-setup.exe",
-    "installerSha256": "7db89e617e1031d24a73e1ab9177dcab601b323ba4f7bd3fff43b0ff8c6a096f",
+    "installerSha256": "bed36b263a2b4bbcd62f401a455a55dcb357a699abd7fd95ce2174d348db5151",
     "cairoBundled": true,
     "datasetBundled": true,
     "env": "PATH = Windows system folders only; fresh workspace; networking blocked",
@@ -25,24 +25,24 @@
   },
   "desktop": {
     "exit": 0,
-    "seconds": 31.9,
+    "seconds": 30.1,
     "tests": [
       {
         "title": "@offline linked imagery comparison, a chart filters the map, styles, print and every export format on a clean install",
         "status": "passed",
-        "ms": 30799,
+        "ms": 29015,
         "error": null
       }
     ]
   },
   "readers": {
     "exit": 0,
-    "seconds": 7.2,
+    "seconds": 6.5,
     "tests": [
       {
         "title": "exported SVG and PDF open in independent readers",
         "status": "passed",
-        "ms": 6045,
+        "ms": 5390,
         "error": null
       }
     ]
@@ -93,16 +93,16 @@
         "dragFollow": {
           "left": {
             "center": [
-              11.266764916973898,
-              43.77270409120331
+              11.266756328382371,
+              43.77270282211185
             ],
             "zoom": 14.25,
             "bearing": 15
           },
           "right": {
             "center": [
-              11.266764916973898,
-              43.77270409120331
+              11.266756328382371,
+              43.77270282211185
             ],
             "zoom": 14.25,
             "bearing": 15
@@ -126,8 +126,8 @@
           },
           "right": {
             "center": [
-              11.266764916973898,
-              43.77270409120331
+              11.266756328382371,
+              43.77270282211185
             ],
             "zoom": 14.25,
             "bearing": 15
@@ -318,14 +318,14 @@
         "labelsSkipped": 761,
         "width": 1654
       },
-      "projectId": "project_01M8BGZGPQW4EXGJC15YVGKVDA",
+      "projectId": "project_01M8CGGCN0TJV97V81AZJR64RB",
       "readers": {
         "pdf": {
           "reader": "PDF.js 6.4.299",
           "pages": 1,
           "widthPt": 1190.551181,
           "heightPt": 841.889764,
-          "inkRatio": 0.7116644614133814,
+          "inkRatio": 0.7116445344258636,
           "textSample": "Expresso Il Tartufo Wibra Albert Heijn BizStay IHE, Oude Delft 95 De Flinstones Sing-A-Long Kobi's Grill Warung Mini J.C. van Marken Bertels Groenten en Fruit Marktgarage Het Blauwe Hart Prinsenhofgarage Jumbo Mock and Munch OoJPH Women & Kids wear   Lakila ART & CASEY Delft D\u00f6ner Hoek Albert Heijn to go Smullers Coffee-star Saman Supermarkt The Hairstudio Delft Edith Lachovitsky Margaretha Velman",
           "hasTitle": true,
           "hasOsm": true,
@@ -391,16 +391,16 @@
         "dragFollow": {
           "left": {
             "center": [
-              11.266764852228562,
-              43.77270408163264
+              11.266763036954217,
+              43.77270381339903
             ],
             "zoom": 14.25,
             "bearing": 15
           },
           "right": {
             "center": [
-              11.266764852228562,
-              43.77270408163264
+              11.266763036954217,
+              43.77270381339903
             ],
             "zoom": 14.25,
             "bearing": 15
@@ -424,8 +424,8 @@
           },
           "right": {
             "center": [
-              11.266764852228562,
-              43.77270408163264
+              11.266763036954217,
+              43.77270381339903
             ],
             "zoom": 14.25,
             "bearing": 15
@@ -614,7 +614,7 @@
         "height": 1169,
         "path": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-api\\Delft-example-A4.png"
       },
-      "projectId": "project_01M8BH0NC4C1KE9EG01H8KEM38",
+      "projectId": "project_01M8CGHGD4V56V5EJ3SN5253EM",
       "externalRequests": [],
       "canary": "blocked",
       "readers": {
@@ -623,7 +623,7 @@
           "pages": 1,
           "widthPt": 1190.551181,
           "heightPt": 841.889764,
-          "inkRatio": 0.7116764176058921,
+          "inkRatio": 0.711843804301041,
           "textSample": "Expresso Il Tartufo Wibra Albert Heijn BizStay IHE, Oude Delft 95 De Flinstones Sing-A-Long Kobi's Grill Warung Mini J.C. van Marken Bertels Groenten en Fruit Marktgarage Het Blauwe Hart Prinsenhofgarage Jumbo Mock and Munch OoJPH Women & Kids wear   Lakila ART & CASEY Delft D\u00f6ner Hoek Albert Heijn to go Smullers Coffee-star Saman Supermarkt The Hairstudio Delft Edith Lachovitsky Margaretha Velman",
           "hasTitle": true,
           "hasOsm": true,

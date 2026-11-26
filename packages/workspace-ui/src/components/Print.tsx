@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { scaleForZoom } from "../cartography";
 import { type LayoutPreview, type MapExportFormat, errorText } from "../data";
 import { localId } from "../project";
+import { renderPrintBasemap } from "../printBasemap";
 import { type Workspace, useWs } from "../store";
 
 const PAGES = { A4: [210, 297], A3: [297, 420] } as const;
@@ -67,7 +68,6 @@ function saveLayouts(ws: Workspace, fn: (ls: PrintLayout[]) => PrintLayout[]) {
 export function PrintPanel({ ws }: { ws: Workspace }) {
   const doc = useWs(ws, (s) => s.doc);
   const basemapMode = useWs(ws, (s) => s.basemapStatus?.plan.mode);
-  const region = useWs(ws, (s) => s.catalog.region.name);
   const api = useWs(ws, (s) => s.transport.data?.cartography);
   const projectId = useWs(ws, (s) => s.projectId);
   const layouts = layoutsOf(doc);
@@ -86,14 +86,17 @@ export function PrintPanel({ ws }: { ws: Workspace }) {
   const setEl = (id: string, patch: Partial<LayoutElement>) => set((l) => ({ ...l, elements: l.elements.map((e) => (e.id === id ? { ...e, ...patch } : e)) }));
 
   // Preview from the same scene as the exports (debounced; the unsaved document is sent).
-  const docKey = layout ? JSON.stringify([layout, doc.layerTree, doc.basemap]) : "";
+  const baseKey = useWs(ws, (s) => s.basemapStatus?.key ?? "");
+  const baseReady = useWs(ws, (s) => s.baseStyle !== null);
+  const docKey = layout ? JSON.stringify([layout, doc.layerTree, doc.basemap, baseKey, baseReady]) : "";
   useEffect(() => {
     if (!api || !layout) return;
     const n = ++seq.current;
     const t = setTimeout(() => {
       setPreviewError(null);
-      api
-        .preview(projectId, layout.id, 60, ws.getState().doc)
+      renderPrintBasemap(ws, layout, 60)
+        .catch(() => null)
+        .then((bm) => api.preview(projectId, layout.id, 60, ws.getState().doc, bm))
         .then((p) => n === seq.current && setPreview(p))
         .catch((e: unknown) => n === seq.current && setPreviewError(errorText(e)));
     }, 500);
@@ -117,7 +120,8 @@ export function PrintPanel({ ws }: { ws: Workspace }) {
     setBusy(format);
     setResult(null);
     try {
-      const r = await api.exportLayout(projectId, layout.id, { format, dpi, quality, transparent }, ws.getState().doc);
+      const bm = await renderPrintBasemap(ws, layout, Math.min(300, Math.max(72, dpi))).catch(() => null);
+      const r = await api.exportLayout(projectId, layout.id, { format, dpi, quality, transparent }, ws.getState().doc, bm);
       const size = r.width && r.height ? ` · ${r.width} × ${r.height} px` : "";
       setResult(`${r.message}${size}`);
       ws.getState().announce(`${format.toUpperCase()} export finished. ${r.message}`);
@@ -188,7 +192,7 @@ export function PrintPanel({ ws }: { ws: Workspace }) {
       </div>
       {doc.basemap !== "none" && basemapMode && basemapMode !== "installed" && (
         <p className="muted" data-testid="print-basemap-note">
-          Pages use the basemap stored with the installed data, which covers {region}. Online basemaps and your own basemaps are not printed yet.
+          The basemap is printed as an image at the export resolution (up to 4,096 pixels per side), with its attribution. Your layers stay sharp vectors in PDF and SVG.
         </p>
       )}
       {!layout && <p className="muted">A layout puts the map on a page with a title, legend, north arrow, scale bar and attribution, for PDF, SVG, PNG, JPEG or GeoTIFF export.</p>}

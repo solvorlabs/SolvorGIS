@@ -2,6 +2,10 @@
  * Phase 6 UI: place inputs (search and coordinates), routes with ordered stops, a separate
  * stop-order optimizer, unreachable legs, data age, the route's elevation profile, and
  * reachable areas (isochrones or exact service areas) with an optional WorldPop estimate.
+ *
+ * Outside the installed routing graph (and with online services allowed), routes, stop order
+ * and drive-time areas come from the public FOSSGIS Valhalla server, place inputs add online
+ * search results, and the route profile reads online elevation tiles.
  */
 import { useEffect, useRef, useState } from "react";
 import { track } from "../analysis";
@@ -19,7 +23,11 @@ import {
   formatDistance,
   formatMinutes,
 } from "../data";
+import { notify } from "../notify";
+import { onlineAllowed, onlineProfile, outsideRegion, searchPlaces } from "../online";
+import { FIX_THE_MAP, ONLINE_ROUTING_LABEL, ONLINE_ROUTING_TERMS, onlineIsochrones, onlineOptimize, onlineRoute } from "../onlineRouting";
 import { type PlaceRef, type Workspace, useWs } from "../store";
+import { importFeatures } from "../userdata";
 import { ProfileChart } from "./Terrain";
 
 function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
@@ -57,6 +65,8 @@ interface Suggestion {
 export function PlaceInput({ ws, label, value, onChange, testId }: { ws: Workspace; label: string; value: PlaceRef | null; onChange: (p: PlaceRef | null) => void; testId?: string }) {
   const api = useWs(ws, (s) => s.transport.data?.location);
   const projectId = useWs(ws, (s) => s.projectId);
+  const online = useWs(ws, (s) => onlineAllowed(s));
+  const regionBox = useWs(ws, (s) => s.catalog.region.bbox);
   const [text, setText] = useState(value?.label ?? "");
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Suggestion[]>([]);
@@ -65,7 +75,7 @@ export function PlaceInput({ ws, label, value, onChange, testId }: { ws: Workspa
   const seq = useRef(0);
   useEffect(() => setText(value?.label ?? ""), [value]);
   useEffect(() => {
-    if (!api || !open || text.trim().length < 2 || text === value?.label) {
+    if ((!api && !online) || !open || text.trim().length < 2 || text === value?.label) {
       setItems([]);
       return;
     }
@@ -73,8 +83,13 @@ export function PlaceInput({ ws, label, value, onChange, testId }: { ws: Workspa
     const t = setTimeout(() => {
       const b = ws.getState().mapApi?.bounds();
       const near: [number, number] | undefined = b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : undefined;
-      const coords = /\d/.test(text) ? api.coordinates(text).catch(() => null) : Promise.resolve(null);
-      void Promise.all([api.search(projectId, { q: text, near, limit: 6 }).catch((e) => ({ hits: [] as SearchHit[], message: errorText(e) })), coords]).then(([r, c]) => {
+      const coords = api && /\d/.test(text) ? api.coordinates(text).catch(() => null) : Promise.resolve(null);
+      const local: Promise<{ hits: SearchHit[]; message?: string }> = api
+        ? api.search(projectId, { q: text, near, limit: 6 }).catch((e) => ({ hits: [] as SearchHit[], message: errorText(e) }))
+        : Promise.resolve({ hits: [] });
+      // Online place search when the installed index has nothing, or the map is elsewhere.
+      const remote = local.then((r) => (online && (r.hits.length === 0 || (near && outsideRegion(near, regionBox))) ? searchPlaces(text, near, 5).catch(() => []) : []));
+      void Promise.all([local, coords, remote]).then(([r, c, o]) => {
         if (n !== seq.current) return; // a newer query replaced this one
         const out: Suggestion[] = (c?.candidates ?? []).map((x: CoordCandidate, i) => ({
           key: `c${i}`,
@@ -83,13 +98,14 @@ export function PlaceInput({ ws, label, value, onChange, testId }: { ws: Workspa
           place: { lon: x.lon, lat: x.lat, label: x.display.decimal },
         }));
         for (const h of r.hits) out.push({ key: `p${h.id}`, label: h.label, hint: h.category, place: { lon: h.lon, lat: h.lat, label: h.name }, note: h.partial });
+        for (const p of o) out.push({ key: `o${p.id}`, label: p.label, hint: `${p.category} · online`, place: { lon: p.lon, lat: p.lat, label: p.name } });
         setItems(out);
         setActive(0);
         setMessage(out.length ? null : (r.message ?? "No matches"));
       });
     }, 180);
     return () => clearTimeout(t);
-  }, [api, open, text, projectId, value, ws]);
+  }, [api, open, text, projectId, value, ws, online, regionBox]);
   const choose = (s: Suggestion | undefined) => {
     if (!s) return;
     onChange(s.place);
@@ -162,6 +178,9 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
   const stops = useWs(ws, (s) => s.routeStops);
   const jobs = useWs(ws, (s) => s.jobs);
   const readOnly = useWs(ws, (s) => s.readOnly);
+  const online = useWs(ws, (s) => onlineAllowed(s));
+  const region = useWs(ws, (s) => s.catalog.region);
+  useWs(ws, (s) => s.doc.views[0]); // re-check where the map is when it moves
   const api = transport.data?.location;
   const [info, setInfo] = useState<LocationInfo | null>(null);
   const [mode, setMode] = useState<TravelMode>("car");
@@ -179,6 +198,8 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
   const [method, setMethod] = useState<"isochrone" | "serviceArea">("serviceArea");
   const [withPop, setWithPop] = useState(true);
   const [areaJobs, setAreaJobs] = useState<string[]>([]);
+  const [areaMsg, setAreaMsg] = useState<string | null>(null);
+  const [areaBusy, setAreaBusy] = useState(false);
 
   useEffect(() => {
     if (!api) return;
@@ -187,6 +208,11 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
 
   const setStops = (next: Array<PlaceRef | null>) => ws.setState({ routeStops: next });
   const filled = stops.filter((s): s is PlaceRef => !!s);
+  // Where the installed routing graph reaches; elsewhere the online service is used.
+  const graphBox = info?.routing?.bbox ?? null;
+  const needsOnline = (pts: Array<{ lon: number; lat: number }>) => online && (!graphBox || pts.some((p) => outsideRegion([p.lon, p.lat], graphBox)));
+  const vb = ws.getState().mapApi?.bounds();
+  const viewAway = !!vb && outsideRegion([(vb[0] + vb[2]) / 2, (vb[1] + vb[3]) / 2], graphBox ?? region.bbox);
 
   const show = (r: RouteResult, used: PlaceRef[]) => {
     setResult(r);
@@ -201,13 +227,16 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
   };
 
   const route = async () => {
-    if (!api || filled.length < 2) return;
+    if (filled.length < 2) return;
+    const remote = needsOnline(filled);
+    if (!api && !remote) return;
     setBusy(true);
     setError(null);
     setOpt(null);
     setProfile(null);
     try {
-      show(await api.route(projectId, { stops: filled.map((s) => ({ lon: s.lon, lat: s.lat, name: s.label })), mode, objective }), filled);
+      const pts = filled.map((s) => ({ lon: s.lon, lat: s.lat, name: s.label }));
+      show(remote || !api ? await onlineRoute(pts, mode, objective) : await api.route(projectId, { stops: pts, mode, objective }), filled);
     } catch (e) {
       setResult(null);
       setError(errorText(e));
@@ -217,12 +246,15 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
   };
 
   const optimize = async () => {
-    if (!api || filled.length < 3) return;
+    if (filled.length < 3) return;
+    const remote = needsOnline(filled);
+    if (!api && !remote) return;
     setBusy(true);
     setError(null);
     setProfile(null);
     try {
-      const o = await api.optimize(projectId, { stops: filled.map((s) => ({ lon: s.lon, lat: s.lat, name: s.label })), mode, objective, keepFirst, keepLast });
+      const pts = filled.map((s) => ({ lon: s.lon, lat: s.lat, name: s.label }));
+      const o = remote || !api ? await onlineOptimize(pts, mode, objective) : await api.optimize(projectId, { stops: pts, mode, objective, keepFirst, keepLast });
       setOpt(o);
       const ordered = o.order.map((i) => filled[i] as PlaceRef);
       setStops(ordered);
@@ -236,8 +268,17 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
 
   const elevation = async () => {
     const eo = transport.data?.eo;
-    if (!eo?.profile || !eo.terrainSources || !result) return;
+    if (!result) return;
     const line = result.legs.flatMap((l) => l.shape);
+    if (online && (result.data.source === "online" || !eo?.profile)) {
+      try {
+        setProfile(await onlineProfile(line, 30));
+      } catch (e) {
+        setError(errorText(e));
+      }
+      return;
+    }
+    if (!eo?.profile || !eo.terrainSources) return;
     try {
       const src = (await eo.terrainSources(projectId))[0];
       if (!src) throw new Error("no elevation source is installed");
@@ -250,8 +291,29 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
   const reachable = async () => {
     const japi = transport.data?.jobs;
     const o = origin ?? filled[0];
-    if (!japi || !o) return;
+    if (!o) return;
     const cs = contours.split(",").map((x) => Number(x.trim())).filter((x) => Number.isFinite(x) && x > 0);
+    if (needsOnline([o]) || !japi) {
+      if (!online) return;
+      setError(null);
+      setAreaBusy(true);
+      setAreaMsg("Asking the online route service…");
+      try {
+        const fc = await onlineIsochrones([o.lon, o.lat], mode, cs);
+        setAreaMsg("Adding to the project…");
+        const used = fc.features.map((f) => f.properties.minutes as number).sort((a, b) => a - b);
+        const name = `Reachable in ${used.join(", ")} min (${mode}) from ${o.label}`.slice(0, 120);
+        const r = await importFeatures(ws, fc, name, "reachable-area.geojson", { style: { color: "#3b82c4", outlineColor: "#1f5f99" }, opacity: 0.45 });
+        setAreaMsg(null);
+        const box = r.dataset.bbox;
+        notify(`Added: ${name}`, { tone: "success", action: box ? { label: "Zoom to it", run: () => ws.getState().mapApi?.fitBounds(box) } : undefined });
+      } catch (e) {
+        setAreaMsg(errorText(e));
+      } finally {
+        setAreaBusy(false);
+      }
+      return;
+    }
     const base = { origin: [o.lon, o.lat], mode, contours: cs };
     const first = method === "isochrone" ? { tool: "isochrone", ...base } : { tool: "serviceArea", ...base, footprintM: withPop ? 50 : undefined };
     const steps: Array<{ spec: Record<string, unknown>; dependsOn?: number[] }> = [{ spec: { ...first, options: { outputName: `${method === "isochrone" ? "Isochrones" : "Catchment"} ${cs.join(", ")} min (${mode}) from ${o.label}` } } }];
@@ -266,7 +328,7 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
     }
   };
 
-  if (!api) {
+  if (!api && !online) {
     return (
       <section className="panel" aria-label="Directions">
         <PanelHead ws={ws} title="Directions" />
@@ -274,17 +336,28 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
       </section>
     );
   }
+  const reachOrigin = origin ?? filled[0];
+  const reachRemote = online && (reachOrigin ? needsOnline([reachOrigin]) : viewAway || !graphBox);
   const areaState: JobRecord[] = areaJobs.map((id) => jobs.find((j) => j.id === id)).filter((j): j is JobRecord => !!j);
   const popJob = areaState.find((j) => j.spec.tool === "population");
   return (
     <section className="panel" aria-label="Directions" data-testid="directions-panel">
       <PanelHead ws={ws} title="Directions" />
+      {online && (viewAway || (!info?.routing && info)) && (
+        <p className="banner info small" data-testid="route-online-note">
+          {info?.routing ? `Outside ${info.routing.region}, routes` : "Routes"} and drive-time areas come from the public {ONLINE_ROUTING_LABEL} server: fair use, no
+          guarantee it is available.{" "}
+          <a href={ONLINE_ROUTING_TERMS} target="_blank" rel="noreferrer">
+            Terms
+          </a>
+        </p>
+      )}
       {info?.routing ? (
         <p className="muted small" data-testid="route-data-age">
           Roads: {info.routing.region} (+{(info.routing.bufferM / 1000).toFixed(0)} km edge buffer), OpenStreetMap {dateOnly(info.routing.osmTimestamp)} · {info.routing.timeModel}
         </p>
       ) : (
-        info && <p className="banner warning">{info.missing.find((m) => m.product === "routing")?.reason ?? "No routing graph on this device."}</p>
+        info && !online && <p className="banner warning">{info.missing.find((m) => m.product === "routing")?.reason ?? "No routing graph on this device."}</p>
       )}
       <ol className="stops">
         {stops.map((s, i) => (
@@ -355,16 +428,25 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
           {result.warnings.map((w) => (
             <p key={w} className="muted small">{w}</p>
           ))}
-          <p className="muted small">
-            Data: OpenStreetMap {dateOnly(result.data.osmTimestamp)} ({result.data.osmRevision}), graph {result.data.graphVersion}, Valhalla {result.data.valhalla.split(":").pop()}
-          </p>
+          {result.data.source === "online" ? (
+            <p className="muted small" data-testid="route-online-source">
+              Route from {ONLINE_ROUTING_LABEL}, typical speeds without live traffic. Map data © OpenStreetMap contributors.{" "}
+              <a href={FIX_THE_MAP} target="_blank" rel="noreferrer">
+                Report a map error
+              </a>
+            </p>
+          ) : (
+            <p className="muted small">
+              Data: OpenStreetMap {dateOnly(result.data.osmTimestamp)} ({result.data.osmRevision}), graph {result.data.graphVersion}, Valhalla {result.data.valhalla.split(":").pop()}
+            </p>
+          )}
           <button data-tip="Show elevation along the route" type="button" className="link-btn" onClick={() => void elevation()}>
             Elevation profile of the route
           </button>
           {profile && <ProfileChart p={profile} />}
         </div>
       )}
-      {!readOnly && transport.data?.jobs && (
+      {!readOnly && (transport.data?.jobs || (online && transport.data)) && (
         <details className="reach" open>
           <summary>Reachable area and population</summary>
           <PlaceInput ws={ws} label="Origin (default: first stop)" value={origin} onChange={setOrigin} testId="reach-origin" />
@@ -372,19 +454,32 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
             Minutes (comma-separated, up to 4)
             <input value={contours} onChange={(e) => setContours(e.target.value)} aria-label="Minutes" />
           </label>
-          <label className="field">
-            Method
-            <select value={method} onChange={(e) => setMethod(e.target.value as "isochrone" | "serviceArea")} aria-label="Method">
-              <option value="serviceArea">Reachable roads (exact), as a 50 m footprint</option>
-              <option value="isochrone">Isochrone polygons (approximate contours)</option>
-            </select>
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={withPop} onChange={(e) => setWithPop(e.target.checked)} /> Estimate population (WorldPop {info?.population?.defaultYear ?? ""})
-          </label>
-          <button data-tip="Area reachable within the time" type="button" className="btn" disabled={!(origin ?? filled[0])} onClick={() => void reachable()}>
-            Find reachable area
+          {reachRemote ? (
+            <p className="muted small" data-testid="reach-online-note">
+              Here: approximate drive-time areas from {ONLINE_ROUTING_LABEL}, up to 120 minutes. Exact reachable roads and population estimates need region data.
+            </p>
+          ) : (
+            <>
+              <label className="field">
+                Method
+                <select value={method} onChange={(e) => setMethod(e.target.value as "isochrone" | "serviceArea")} aria-label="Method">
+                  <option value="serviceArea">Reachable roads (exact), as a 50 m footprint</option>
+                  <option value="isochrone">Isochrone polygons (approximate contours)</option>
+                </select>
+              </label>
+              <label className="check">
+                <input type="checkbox" checked={withPop} onChange={(e) => setWithPop(e.target.checked)} /> Estimate population (WorldPop {info?.population?.defaultYear ?? ""})
+              </label>
+            </>
+          )}
+          <button data-tip="Area reachable within the time" type="button" className="btn" disabled={!(origin ?? filled[0]) || areaBusy} onClick={() => void reachable()} data-testid="reach-go">
+            {areaBusy ? "Working…" : "Find reachable area"}
           </button>
+          {areaMsg && (
+            <p className="service-message" role="status" data-testid="reach-message">
+              {areaMsg}
+            </p>
+          )}
           {areaState.map((j) => (
             <p key={j.id} className="muted small" data-testid="reach-job" data-state={j.state}>
               {j.spec.tool}: {j.state}

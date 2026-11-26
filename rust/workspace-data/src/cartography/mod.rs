@@ -438,7 +438,25 @@ pub fn aggregate_for(
 }
 
 /// Everything a host passes to render a layout of a saved project document.
+/// The basemap as drawn on screen (an online, offline-area or custom basemap), rendered by the
+/// app for the frame of the layout and drawn under the project layers instead of the basemap of
+/// the installed data.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BasemapImage {
+    /// PNG, base64 (a `data:` URL is accepted).
+    pub png: String,
+    /// Web Mercator bounds of the image: [west, south, east, north] in metres.
+    pub bounds: [f64; 4],
+    #[serde(default)]
+    pub attribution: Option<String>,
+    #[serde(default)]
+    pub name: Option<String>,
+}
+
 pub struct LayoutJob<'a> {
+    /// The on-screen basemap for this layout, when it is not the installed one.
+    pub basemap: Option<&'a BasemapImage>,
     pub doc: &'a Value,
     pub revision: i64,
     pub layout_id: &'a str,
@@ -458,6 +476,7 @@ fn scene_of(job: &LayoutJob, image_dpi: f64) -> Result<(MapScene, print::SceneIn
         work: job.work,
         image_dpi,
         project_revision: job.revision,
+        basemap_image: job.basemap,
     })
 }
 

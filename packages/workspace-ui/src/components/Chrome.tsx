@@ -8,6 +8,7 @@ import { copyText } from "../clipboard";
 import { redoAction, undoAction, useHistory } from "../history";
 import { openMenu } from "./ContextMenu";
 import { openDialog } from "./Dialogs";
+import { onlineAllowed, outsideRegion, searchPlaces } from "../online";
 
 const NAV: Array<{ id: Panel; label: string; key: string }> = [
   { id: "browse", label: "Browse Data", key: "1" },
@@ -103,7 +104,7 @@ function usePlaces(ws: Workspace, query: string): { commands: Command[]; message
   const seq = useRef(0);
   useEffect(() => {
     const q = query.trim();
-    if (!api || q.length < 2) {
+    if (q.length < 2 || (!api && !onlineAllowed(ws.getState()))) {
       setRes({ commands: [], message: null });
       return;
     }
@@ -111,8 +112,9 @@ function usePlaces(ws: Workspace, query: string): { commands: Command[]; message
     const t = setTimeout(() => {
       const b = ws.getState().mapApi?.bounds();
       const near: [number, number] | undefined = b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : undefined;
-      const coords = /\d/.test(q) ? api.coordinates(q).catch(() => null) : Promise.resolve(null);
-      void Promise.all([api.search(projectId, { q, near, limit: 6 }).catch(() => null), coords]).then(([r, c]) => {
+      const coords = api && /\d/.test(q) ? api.coordinates(q).catch(() => null) : Promise.resolve(null);
+      const local = api ? api.search(projectId, { q, near, limit: 6 }).catch(() => null) : Promise.resolve(null);
+      void Promise.all([local, coords]).then(([r, c]) => {
         if (n !== seq.current) return;
         const out: Command[] = [];
         const mark = (lon: number, lat: number, label: string) => ws.setState({ overlay: { ...ws.getState().overlay, place: { lon, lat, label } } });
@@ -157,6 +159,32 @@ function usePlaces(ws: Workspace, query: string): { commands: Command[]; message
           });
         }
         setRes({ commands: out, message: out.length === 0 ? (r?.message ?? null) : null });
+        // Places anywhere: online search when the installed index has nothing, or the map is
+        // outside the installed region.
+        const st = ws.getState();
+        const away = near ? outsideRegion(near, st.catalog.region.bbox) : false;
+        if (!onlineAllowed(st) || (!away && (r?.hits?.length ?? 0) > 0) || c?.candidates?.length) return;
+        void searchPlaces(q, near, 6)
+          .then((places) => {
+            if (n !== seq.current || !places.length) return;
+            const known = new Set((r?.hits ?? []).map((h) => h.name.toLowerCase()));
+            const online: Command[] = places
+              .filter((p) => !known.has(p.name.toLowerCase()))
+              .map((p) => ({
+                id: `online-${p.id}`,
+                category: "Places" as const,
+                label: p.label,
+                hint: `${p.category} · online`,
+                run: () => {
+                  mark(p.lon, p.lat, p.name);
+                  if (p.bbox && (p.bbox[2] - p.bbox[0] > 0.002 || p.bbox[3] - p.bbox[1] > 0.002)) ws.getState().mapApi?.fitBounds(p.bbox);
+                  else ws.getState().mapApi?.flyTo([p.lon, p.lat], Math.max(16, ws.getState().zoom));
+                  ws.getState().announce(`${p.label} (${p.category})`);
+                },
+              }));
+            setRes({ commands: [...out, ...online], message: null });
+          })
+          .catch(() => undefined);
       });
     }, 180);
     return () => clearTimeout(t);

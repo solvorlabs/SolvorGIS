@@ -86,6 +86,7 @@ pub async fn layout_preview(
     layout_id: String,
     dpi: Option<f64>,
     document: Option<Value>,
+    basemap: Option<cartography::BasemapImage>,
 ) -> Res<Value> {
     let ws = ws.inner().clone();
     run(move || {
@@ -95,6 +96,7 @@ pub async fn layout_preview(
         let work = work_dir(&ws);
         std::fs::create_dir_all(&work)?;
         let job = LayoutJob {
+            basemap: basemap.as_ref(),
             doc: &doc,
             revision,
             layout_id: &layout_id,
@@ -120,6 +122,7 @@ pub async fn layout_export(
     request: ExportRequest,
     document: Option<Value>,
     dir: Option<String>,
+    basemap: Option<cartography::BasemapImage>,
 ) -> Res<Value> {
     let target = dir.map(PathBuf::from).unwrap_or_else(|| export_dir(&app));
     let ws = ws.inner().clone();
@@ -131,6 +134,7 @@ pub async fn layout_export(
         std::fs::create_dir_all(&work)?;
         std::fs::create_dir_all(&target)?;
         let job = LayoutJob {
+            basemap: basemap.as_ref(),
             doc: &doc,
             revision,
             layout_id: &layout_id,

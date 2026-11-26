@@ -291,6 +291,7 @@ fn scene_exports_to_every_format() {
         work: &d.join("work"),
         image_dpi: 150.0,
         project_revision: 7,
+        basemap_image: None,
     };
     let (scene, info) = build_scene(&inputs).unwrap();
     assert!(info.features > 1000, "{info:?}");
@@ -409,4 +410,45 @@ fn scene_exports_to_every_format() {
         "rot",
     )
     .unwrap();
+}
+
+#[test]
+fn an_on_screen_basemap_replaces_the_installed_one() {
+    use base64::Engine as _;
+    let d = scratch("screen-basemap");
+    let store = solvor_workspace_data::store::gpkg::GpkgStore::open(d.join("store.gpkg")).unwrap();
+    let blobs = solvor_workspace_data::blobs::Blobs::new(d.join("blobs"));
+    let doc = print_doc(5000.0, 0.0);
+    // A 1×1 PNG.
+    let png = base64::engine::general_purpose::STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==").unwrap();
+    let img = solvor_workspace_data::cartography::BasemapImage {
+        png: format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(&png)),
+        bounds: [484_000.0, 6_797_000.0, 486_000.0, 6_799_000.0],
+        attribution: Some("© Test provider".into()),
+        name: None,
+    };
+    let ds = dataset();
+    let inputs = PrintInputs {
+        doc: &doc,
+        layout_id: "a3",
+        dataset: ds.as_ref(),
+        store: &store,
+        blobs: &blobs,
+        work: &d.join("work"),
+        image_dpi: 96.0,
+        project_revision: 1,
+        basemap_image: Some(&img),
+    };
+    let (scene, info) = build_scene(&inputs).unwrap();
+    match scene.layers.first() {
+        Some(solvor_print_export::map::SceneLayer::Image { name, bounds, .. }) => {
+            assert_eq!(name, "basemap");
+            assert_eq!(*bounds, img.bounds);
+        }
+        other => panic!("first layer is not the basemap image: {other:?}"),
+    }
+    assert!(info.attribution.iter().any(|a| a == "© Test provider"), "{:?}", info.attribution);
+    assert!(!scene.layers.iter().any(|l| matches!(l, solvor_print_export::map::SceneLayer::Shapes { name, .. } if name.starts_with("basemap "))));
+    let bad = solvor_workspace_data::cartography::BasemapImage { png: "bm90IGEgcG5n".into(), ..img.clone() };
+    assert!(build_scene(&PrintInputs { basemap_image: Some(&bad), ..inputs }).is_err());
 }

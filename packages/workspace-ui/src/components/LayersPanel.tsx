@@ -45,6 +45,12 @@ function Row({ ws, node, depth }: { ws: Workspace; node: LayerNode; depth: numbe
   collect(tree);
   const parent = parentOf(tree, node.id);
   const d = node.kind === "layer" && node.source.datasetLogicalId ? datasetOf(catalog, node.source.datasetLogicalId) : undefined;
+  // Where the layer has data: the catalog dataset's coverage, or the extent of a project dataset.
+  const userBox = useWs(ws, (s) => (node.kind === "layer" && node.source.userDatasetId ? (s.datasets[node.source.userDatasetId]?.bbox ?? null) : null));
+  const dataBox = (d?.bounds as [number, number, number, number] | undefined) ?? userBox ?? null;
+  useWs(ws, (s) => s.doc.views[0]); // re-check when the map has moved
+  const view = ws.getState().mapApi?.bounds();
+  const notInView = !!(dataBox && view && (dataBox[2] < view[0] || dataBox[0] > view[2] || dataBox[3] < view[1] || dataBox[1] > view[3]));
 
   const rename = (name: string) => {
     setRenaming(false);
@@ -179,6 +185,17 @@ function Row({ ws, node, depth }: { ws: Workspace; node: LayerNode; depth: numbe
             title={d ? `${d.provider} · ${d.licence}` : undefined}
           >
             {node.kind === "group" ? <strong>{node.name}</strong> : node.name}
+          </button>
+        )}
+        {notInView && node.visible && dataBox && (
+          <button
+            type="button"
+            className="not-in-view"
+            data-tip={d ? `This layer covers ${catalog.region.name} only. Zoom to it` : "Its data is elsewhere. Zoom to it"}
+            data-testid="not-in-view"
+            onClick={() => ws.getState().mapApi?.fitBounds(dataBox)}
+          >
+            Not in view
           </button>
         )}
         {!readOnly && (

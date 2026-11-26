@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { bearing, formatArea as formatAr, formatCoordinate, formatDistance as formatLen, type LngLat, lineLength, polygonArea } from "../geo";
 import { attributesText, copyText } from "../clipboard";
 import { notify } from "../notify";
+import { ONLINE_TERRAIN_ID, TERRARIUM, basemapKind, basemapProperties, elevationAnywhere, onlineAllowed, outsideRegion, pickBasemapFeature, reversePlace } from "../online";
 import { type MenuItem, openMenu } from "./ContextMenu";
 import { CopyIcon } from "./icons";
 import { ensureMapLibre } from "../maplibre";
@@ -232,6 +233,21 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
           const top = hits[0];
           if (!top) {
             ws.setState({ popup: null, selection: null, rasterValues: null });
+            // Features of the basemap (buildings, places, roads) can be identified anywhere.
+            const baseLayers = map.getStyle().layers.filter((l) => l.id.startsWith("ob-"));
+            const symbolIds = baseLayers.filter((l) => l.type === "symbol").map((l) => l.id);
+            const shapeIds = baseLayers.filter((l) => l.type === "fill" || l.type === "fill-extrusion" || l.type === "line").map((l) => l.id);
+            // Labels and icons get a wider target than shapes.
+            const box = (r: number): [[number, number], [number, number]] => [[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]];
+            const raw = [...(symbolIds.length ? map.queryRenderedFeatures(box(8), { layers: symbolIds }) : []), ...(shapeIds.length ? map.queryRenderedFeatures(box(4), { layers: shapeIds }) : [])];
+            const bf = pickBasemapFeature(raw.map((f) => ({ sourceLayer: f.sourceLayer, properties: (f.properties ?? {}) as Record<string, unknown>, id: f.id })));
+            if (bf) {
+              const kind = basemapKind(bf.sourceLayer ?? "");
+              ws.setState({ popup: { lngLat: p, datasetLogicalId: "basemap", layerName: kind, id: Number(bf.id ?? 0), properties: basemapProperties(bf.properties) } });
+              st.announce(`${kind}: ${String(bf.properties["name:en"] ?? bf.properties.name ?? bf.properties.class ?? "")}`);
+              if (st.doc.firstUseTask === "inspect-building" && bf.sourceLayer === "building" && !st.readOnly) st.update((doc) => ({ ...doc, firstUseTask: "done" }));
+              return;
+            }
             await identifyRaster(ws, map, p);
             return;
           }
@@ -287,9 +303,9 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
           setDraw([{ type: "Point", coordinates: p }]);
           ws.setState({ measure: { points: [p], done: true, elevations: undefined } });
           try {
-            const [z] = await st.transport.sampleElevation([p]);
-            ws.setState({ measure: { points: [p], done: true, elevations: [z ?? null] } });
-            st.announce(z === null || z === undefined ? "No elevation data here." : `Elevation ${z.toFixed(1)} metres.`);
+            const { z, source } = await elevationAnywhere((pts) => st.transport.sampleElevation(pts), ws.getState(), p);
+            ws.setState({ measure: { points: [p], done: true, elevations: [z], elevationSource: source } });
+            st.announce(z === null ? "No elevation data here." : `Elevation ${z.toFixed(1)} metres.`);
           } catch (err) {
             st.announce(`Elevation failed: ${String(err)}`);
           }
@@ -339,7 +355,17 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
         if (top.datasetLogicalId.startsWith("user:")) items.push({ label: "Open attribute table", run: () => ws.setState({ tableDatasetId: top.datasetLogicalId.slice(5) }) });
       }
       const loc = st.transport.data?.location;
-      if (loc) {
+      const remote = onlineAllowed(st) && outsideRegion(p, st.catalog.region.bbox);
+      if (remote) {
+        items.push({
+          label: "What's here?",
+          divider: true,
+          run: () =>
+            void reversePlace(p)
+              .then((r) => notify(r ? `${r.label} (${r.category}) · online` : "Nothing recorded here", { action: r ? { label: "Copy", run: () => void copyText(r.label, "Place") } : undefined, ms: 9000 }))
+              .catch((err: unknown) => notify(`Could not look up this place: ${err instanceof Error ? err.message : String(err)}`, { tone: "error" })),
+        });
+      } else if (loc) {
         items.push({
           label: "What's here?",
           divider: true,
@@ -357,14 +383,14 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       }
       items.push({
         label: "Elevation here",
-        divider: !loc,
+        divider: !loc && !remote,
         run: () =>
-          void st.transport
-            .sampleElevation([p])
-            .then(([z]) => notify(z === null || z === undefined ? "No elevation data here" : `Elevation ${z.toFixed(1)} m`, { ms: 6000 }))
+          void elevationAnywhere((pts) => st.transport.sampleElevation(pts), ws.getState(), p)
+            .then(({ z, source }) => notify(z === null ? "No elevation data here" : `Elevation ${z.toFixed(1)} m${source === "online" ? " (Terrain Tiles, online)" : ""}`, { ms: 6000 }))
             .catch((err: unknown) => notify(`Elevation not available: ${err instanceof Error ? err.message : String(err)}`, { tone: "error" })),
       });
-      if (loc?.route && !st.readOnly) {
+      // Outside the region, directions use the online route service.
+      if ((loc?.route || remote) && !st.readOnly) {
         const stop = (i: "first" | "last") => () => {
           const stops = [...ws.getState().routeStops];
           stops[i === "first" ? 0 : stops.length - 1] = { lon: p[0], lat: p[1], label: shown };
@@ -604,7 +630,7 @@ function MeasureReadout({ ws, units }: { ws: Workspace; units: "metric" | "imper
     })() : "Click the start point, then the end point.";
   }
   if (mode === "elevation") {
-    text = m.points.length === 0 ? "Click a point to sample the DEM." : m.elevations === undefined ? "Sampling…" : m.elevations[0] === null ? "No elevation data at this point." : `Elevation ${(m.elevations[0] as number).toFixed(2)} m (Copernicus DEM, EGM2008)`;
+    text = m.points.length === 0 ? "Click a point to read its elevation." : m.elevations === undefined ? "Sampling…" : m.elevations[0] === null ? "No elevation data at this point." : `Elevation ${(m.elevations[0] as number).toFixed(2)} m (${m.elevationSource === "online" ? "Terrain Tiles, online" : "Copernicus DEM, EGM2008"})`;
   }
   const result = /^(Distance|Area|Bearing|Elevation) /.test(text);
   return (
@@ -648,6 +674,7 @@ async function identifyRaster(ws: Workspace, map: MlMap, p: LngLat) {
 /** The 3D part of the style context (terrain tiles from the chosen elevation source). */
 function view3dCtx(st: ReturnType<Workspace["getState"]>) {
   const v = st.view3d;
+  if (v.enabled && v.source === ONLINE_TERRAIN_ID) return { enabled: true, exaggeration: v.exaggeration, buildings: v.buildings, terrainUrl: TERRARIUM, terrainEncoding: "terrarium" as const };
   const url = v.enabled && v.source ? (st.transport.data?.eo?.terrainTileUrl?.(st.projectId === "public" ? "" : st.projectId, v.source) ?? null) : null;
   return { enabled: v.enabled, exaggeration: v.exaggeration, buildings: v.buildings, terrainUrl: url };
 }

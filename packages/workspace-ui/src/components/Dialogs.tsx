@@ -376,7 +376,9 @@ function AboutDialog({ ws }: { ws: Workspace | null }) {
           </div>
         ))}
       </dl>
-      <p className="about-privacy">Solvor GIS collects no usage statistics. Problem reports are made only when you ask for one, and you decide whether to send it.</p>
+      <p className="about-privacy">
+        Solvor GIS collects no usage statistics. Problem reports are made only when you ask for one, and you decide whether to send it. With a connection, map tiles come from the basemap providers below, and searches outside the installed region, places you look up, elevations, OpenStreetMap data requests and route stops go to Photon (komoot), AWS Terrain Tiles, the Overpass API and the FOSSGIS route server (Valhalla).
+      </p>
       {sources.length > 0 && (
         <details className="about-section">
           <summary>Map data sources ({sources.length})</summary>

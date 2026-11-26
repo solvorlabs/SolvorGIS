@@ -165,13 +165,13 @@ export function hostedData(): UserDataApi {
     cartography: {
       summary: (pid, source, field, opts) => call("POST", `${P(pid)}/cartography/summary`, { source, field, filter: opts?.filter ?? [], normalizeBy: opts?.normalizeBy }),
       aggregate: (pid, source, req) => call("POST", `${P(pid)}/cartography/aggregate`, { source, ...req }),
-      preview: (pid, lid, dpi, document) => call("POST", `${P(pid)}/layouts/${encodeURIComponent(lid)}/preview`, { dpi, document }),
-      async exportLayout(pid, lid, req, document) {
+      preview: (pid, lid, dpi, document, basemap) => call("POST", `${P(pid)}/layouts/${encodeURIComponent(lid)}/preview`, { dpi, document, basemap: basemap ?? null }),
+      async exportLayout(pid, lid, req, document, basemap) {
         const res = await fetch(`/api/v1${P(pid)}/layouts/${encodeURIComponent(lid)}/export`, {
           method: "POST",
           credentials: "same-origin",
           headers: { "Content-Type": "application/json", "X-Solvor-Request": "1" },
-          body: JSON.stringify({ ...req, document }),
+          body: JSON.stringify({ ...req, document, basemap: basemap ?? null }),
         });
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));

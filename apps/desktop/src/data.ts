@@ -100,9 +100,9 @@ export function localData(base: string): UserDataApi {
     cartography: {
       summary: (projectId, source, field, opts) => call("carto_summary", { projectId, request: { source, field, filter: opts?.filter ?? [], normalizeBy: opts?.normalizeBy ?? null } }),
       aggregate: (projectId, source, req) => call("carto_aggregate", { projectId, request: { source, ...req } }),
-      preview: (projectId, layoutId, dpi, document) => call("layout_preview", { projectId, layoutId, dpi, document: document ?? null }),
-      async exportLayout(projectId, layoutId, request, document) {
-        const r = await call<{ path: string; fileName: string; sceneDigest: string; width?: number; height?: number }>("layout_export", { projectId, layoutId, request, document: document ?? null, dir: null });
+      preview: (projectId, layoutId, dpi, document, basemap) => call("layout_preview", { projectId, layoutId, dpi, document: document ?? null, basemap: basemap ?? null }),
+      async exportLayout(projectId, layoutId, request, document, basemap) {
+        const r = await call<{ path: string; fileName: string; sceneDigest: string; width?: number; height?: number }>("layout_export", { projectId, layoutId, request, document: document ?? null, dir: null, basemap: basemap ?? null });
         return { message: `Saved ${r.path}`, path: r.path, fileName: r.fileName, digest: r.sceneDigest, width: r.width, height: r.height };
       },
       async saveFile(name, _mime, text) {

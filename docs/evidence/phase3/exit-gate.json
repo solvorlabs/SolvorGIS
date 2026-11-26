@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-26T13:57:23+0530",
+  "generated": "2026-11-26T23:22:56+0530",
   "platform": "win32",
   "oracle": {
     "buffers": 2116,
@@ -9,7 +9,7 @@
   },
   "web": {
     "exit": 0,
-    "seconds": 71.6,
+    "seconds": 64.0,
     "expected": 3,
     "unexpected": 0,
     "tests": [
@@ -28,7 +28,7 @@
     ]
   },
   "hosted_scratch": {
-    "peakBytes": 17313065,
+    "peakBytes": 18455684,
     "budgetBytes": 4294967296,
     "withinBudget": true,
     "trialStagingLeft": false,
@@ -39,23 +39,23 @@
   },
   "web_trial": {
     "baselineMapIdleMs": [
-      5872,
-      5122,
-      4823
+      4834,
+      4815,
+      4602
     ],
     "mapIdleMs": [
-      6027,
-      6440,
-      6328
+      5276,
+      5768,
+      5551
     ],
-    "twoFramesMs": 4,
-    "cancelMs": 1314,
+    "twoFramesMs": 3,
+    "cancelMs": 1349,
     "generation": 2
   },
   "desktop": {
     "analysis": {
       "exit": 0,
-      "seconds": 65.4,
+      "seconds": 65.3,
       "expected": 1,
       "unexpected": 0,
       "tests": [
@@ -68,7 +68,7 @@
     },
     "resume": {
       "exit": 0,
-      "seconds": 5.2,
+      "seconds": 5.3,
       "expected": 1,
       "unexpected": 0,
       "tests": [
@@ -81,24 +81,24 @@
     },
     "trial": {
       "baselineMapIdleMs": [
-        5931,
-        6062,
-        5926
+        5841,
+        6102,
+        5903
       ],
       "mapIdleMs": [
-        6155,
-        6174,
-        6184
+        6113,
+        6154,
+        6064
       ],
       "ipcMs": 5,
-      "cancelMs": 1305
+      "cancelMs": 1859
     },
     "resumeFacts": {
       "interruptedCode": "interrupted",
       "retryGeneration": 2
     },
     "scratch": {
-      "peakBytes": 16037647,
+      "peakBytes": 3082400,
       "withinBudget": true,
       "stagingFilesLeft": []
     },

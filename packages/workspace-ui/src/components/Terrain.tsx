@@ -4,6 +4,7 @@
  * mapped, estimated or unknown heights).
  */
 import { useEffect, useState } from "react";
+import { ONLINE_TERRAIN_ID, onlineAllowed, onlineProfile } from "../online";
 import { GuideLink } from "./Guides";
 import { type ElevationSource, type Profile, errorText } from "../data";
 import type { LngLat } from "../geo";
@@ -82,6 +83,10 @@ export function TerrainPanel({ ws }: { ws: Workspace }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const pid = projectId === "public" ? "" : projectId;
+  const network = useWs(ws, (s) => s.network);
+  const online = onlineAllowed({ network, transport });
+  // The online Terrain Tiles cover the world; listed after the elevation models on this device.
+  const choices = [...sources.map((s) => ({ id: s.id, title: s.title })), ...(online ? [{ id: ONLINE_TERRAIN_ID, title: "Online: Terrain Tiles (world, about 30 m)" }] : [])];
 
   useEffect(() => {
     if (!eo?.terrainSources) return;
@@ -89,10 +94,10 @@ export function TerrainPanel({ ws }: { ws: Workspace }) {
       .terrainSources(pid)
       .then((s) => {
         setSources(s);
-        setSource((cur) => cur || s[0]?.id || "");
+        setSource((cur) => cur || s[0]?.id || (online ? ONLINE_TERRAIN_ID : ""));
       })
       .catch((e) => setMsg(errorText(e)));
-  }, [eo, pid, datasets]);
+  }, [eo, pid, datasets, online]);
 
   // Drawing: every map click adds a vertex until "Finish".
   useEffect(() => {
@@ -113,13 +118,28 @@ export function TerrainPanel({ ws }: { ws: Workspace }) {
     setMsg(null);
     try {
       if (line.length < 2) throw new Error("click at least two points on the map");
-      const p = await eo.profile?.(pid, { line, intervalM: Number(interval), interpolation: interp, source });
+      // A line outside the chosen elevation model uses the online Terrain Tiles (when connected).
+      const src = sources.find((s) => s.id === source);
+      const outside = src ? line.some(([x, y]) => x < src.bounds[0] || x > src.bounds[2] || y < src.bounds[1] || y > src.bounds[3]) : false;
+      const useOnline = source === ONLINE_TERRAIN_ID || (outside && online);
+      if (useOnline && source !== ONLINE_TERRAIN_ID) {
+        setSource(ONLINE_TERRAIN_ID);
+        setMsg(`The line is outside ${src?.title ?? "the elevation model"}, so the online Terrain Tiles were used.`);
+      }
+      const p = useOnline ? await onlineProfile(line, Number(interval)) : await eo.profile?.(pid, { line, intervalM: Number(interval), interpolation: interp, source });
       if (p) setProfile(p);
     } catch (e) {
       setMsg(errorText(e));
     }
   };
   const set3d = (v: Partial<typeof view3d>) => ws.setState({ view3d: { ...ws.getState().view3d, source: ws.getState().view3d.source ?? source ?? null, ...v } });
+  /** The elevation source for 3D: the online tiles when the view is outside every installed model. */
+  const source3d = () => {
+    const b = ws.getState().mapApi?.bounds();
+    const c: [number, number] | null = b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : null;
+    const covering = c ? sources.find((s) => c[0] >= s.bounds[0] && c[0] <= s.bounds[2] && c[1] >= s.bounds[1] && c[1] <= s.bounds[3]) : sources[0];
+    return covering?.id ?? (online ? ONLINE_TERRAIN_ID : (source || choices[0]?.id || null));
+  };
 
   return (
     <section className="panel terrain-panel" aria-label="Terrain" data-testid="terrain-panel">
@@ -127,7 +147,7 @@ export function TerrainPanel({ ws }: { ws: Workspace }) {
       <h3>Elevation sources</h3>
       <GuideLink id="terrain" />
       <ul className="job-list" data-testid="elevation-sources">
-        {sources.length === 0 && <li className="muted">No elevation source. Add a DEM (GeoTIFF) to the project.</li>}
+        {sources.length === 0 && !online && <li className="muted">No elevation source. Add a DEM (GeoTIFF) to the project.</li>}
         {sources.map((s) => (
           <li key={s.id} className="job-item" data-testid="elevation-source" data-source={s.id}>
             <strong>{s.title}</strong>
@@ -140,13 +160,19 @@ export function TerrainPanel({ ws }: { ws: Workspace }) {
             <p className="muted">{s.documentation}</p>
           </li>
         ))}
+        {online && (
+          <li className="job-item" data-testid="elevation-source" data-source={ONLINE_TERRAIN_ID}>
+            <strong>Online: Terrain Tiles</strong>
+            <p className="muted">The whole world, about 30 m cells (SRTM, Copernicus and other open elevation data on AWS). Needs a connection; sampled points are fetched as map tiles.</p>
+          </li>
+        )}
       </ul>
 
       <h3>Elevation profile</h3>
       <label className="field">
         Source
         <select aria-label="Profile source" value={source} onChange={(e) => setSource(e.target.value)}>
-          {sources.map((s) => (
+          {choices.map((s) => (
             <option key={s.id} value={s.id}>{s.title}</option>
           ))}
         </select>
@@ -178,7 +204,7 @@ export function TerrainPanel({ ws }: { ws: Workspace }) {
 
       <h3>3D</h3>
       <label className="check">
-        <input type="checkbox" checked={view3d.enabled} aria-label="3D view" data-testid="view3d-toggle" disabled={!sources.length} onChange={(e) => set3d({ enabled: e.target.checked, source: view3d.source ?? source })} />
+        <input type="checkbox" checked={view3d.enabled} aria-label="3D view" data-testid="view3d-toggle" disabled={!choices.length} onChange={(e) => set3d({ enabled: e.target.checked, source: e.target.checked ? source3d() : view3d.source })} />
         3D view (drag with the right mouse button or Ctrl to tilt and turn)
       </label>
       {view3d.enabled && (
@@ -186,7 +212,7 @@ export function TerrainPanel({ ws }: { ws: Workspace }) {
           <label className="field">
             Terrain from
             <select aria-label="Terrain source" value={view3d.source ?? ""} onChange={(e) => set3d({ source: e.target.value })}>
-              {sources.map((s) => (
+              {choices.map((s) => (
                 <option key={s.id} value={s.id}>{s.title}</option>
               ))}
             </select>

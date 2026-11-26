@@ -34,10 +34,33 @@ export function newUserLayer(rec: DatasetRecord): MapLayer {
   };
 }
 
+/**
+ * Save features fetched from an online service as a project layer, through the same upload and
+ * import as a file, so they can be styled, edited and used offline.
+ */
+export async function importFeatures(
+  ws: Workspace,
+  fc: { type: "FeatureCollection"; features: unknown[] },
+  name: string,
+  fileName: string,
+  extra?: Partial<MapLayer>,
+): Promise<{ dataset: DatasetRecord; imported: number }> {
+  const s = ws.getState();
+  const data = s.transport.data;
+  if (!data) throw new Error("project layers are not available here");
+  const file = new File([JSON.stringify(fc)], fileName, { type: "application/geo+json" });
+  const probe = await data.upload([file]);
+  const layer = probe.report.layers[0];
+  if (!layer) throw new Error("the downloaded data could not be read");
+  const r = await data.import(s.projectId, probe.uploadId, { key: layer.key, name });
+  addUserLayer(ws, r.dataset, false, extra);
+  return { dataset: r.dataset, imported: r.imported };
+}
+
 /** Add a dataset to the map (top of the tree) and register it. */
-export function addUserLayer(ws: Workspace, rec: DatasetRecord, zoom = true): void {
+export function addUserLayer(ws: Workspace, rec: DatasetRecord, zoom = true, layer?: Partial<MapLayer>): void {
   upsertDataset(ws, rec);
-  ws.getState().setTree((t) => [newUserLayer(rec), ...t]);
+  ws.getState().setTree((t) => [{ ...newUserLayer(rec), ...(layer ?? {}) }, ...t]);
   if (zoom && rec.bbox) ws.getState().mapApi?.fitBounds(rec.bbox);
   ws.getState().announce(`${rec.name} added to the map.`);
 }

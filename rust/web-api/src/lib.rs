@@ -188,8 +188,6 @@ pub fn router(state: Shared) -> Router {
         // Phase 7: cartography, charts and print
         .route("/projects/{pid}/cartography/summary", post(cartography::summary))
         .route("/projects/{pid}/cartography/aggregate", post(cartography::aggregate))
-        .route("/projects/{pid}/layouts/{lid}/preview", post(cartography::preview))
-        .route("/projects/{pid}/layouts/{lid}/export", post(cartography::export))
         .layer(RequestBodyLimitLayer::new(2 * 1024 * 1024))
         .fallback(|| async { error::ApiError::new(StatusCode::NOT_FOUND, "not_found", "no such API route") });
 
@@ -199,8 +197,15 @@ pub fn router(state: Shared) -> Router {
         .layer(axum::extract::DefaultBodyLimit::disable())
         .layer(RequestBodyLimitLayer::new(userdata::MAX_UPLOAD_BYTES as usize + (1 << 20)));
 
+    // Print previews and exports may carry the on-screen basemap as an image.
+    let print = Router::new()
+        .route("/projects/{pid}/layouts/{lid}/preview", post(cartography::preview))
+        .route("/projects/{pid}/layouts/{lid}/export", post(cartography::export))
+        .layer(axum::extract::DefaultBodyLimit::max(48 << 20))
+        .layer(RequestBodyLimitLayer::new(48 << 20));
+
     let mut app = Router::new()
-        .nest("/api/v1", uploads.merge(api))
+        .nest("/api/v1", uploads.merge(print).merge(api))
         .route("/data/{*path}", get(data::serve))
         .layer(middleware::from_fn(csrf_guard))
         .with_state(state.clone());
