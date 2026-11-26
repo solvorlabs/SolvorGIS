@@ -146,10 +146,10 @@ export function InspectPanel({ ws }: { ws: Workspace }) {
       {selection && !selection.pending &&
         Object.entries(selection.byDataset).map(([ds, ids]) => (
           <div key={ds} className="selection-group">
-            <h3 className="selection-head">
-              <span>
+            <div className="selection-head">
+              <h3>
                 {datasetOf(catalog, ds)?.title ?? ds} <span className="muted">({ids.length})</span>
-              </span>
+              </h3>
               {datasetOf(catalog, ds)?.features && (
                 <button
                   type="button"
@@ -160,7 +160,7 @@ export function InspectPanel({ ws }: { ws: Workspace }) {
                   Copy
                 </button>
               )}
-            </h3>
+            </div>
             <VirtualTable ws={ws} datasetLogicalId={ds} ids={ids} />
           </div>
         ))}

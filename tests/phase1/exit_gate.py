@@ -108,6 +108,7 @@ def desktop_env(base: dict, workspace: Path) -> dict:
     env["SOLVOR_WORKSPACE_DIR"] = str(workspace)
     env["SOLVOR_FORCE_OFFLINE"] = "1"
     env["SOLVOR_NO_TOUR"] = "1"  # the automatic product tour would cover the UI under test
+    env["SOLVOR_TEST_SESSION"] = "1"  # stored basemaps only: gate sessions never load online maps
     env["GDAL_HTTP_PROXY"] = "127.0.0.1:9"
     env["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = (
         f"--remote-debugging-port={CDP_PORT} --proxy-server=http://127.0.0.1:9 --proxy-bypass-list=<-loopback> "

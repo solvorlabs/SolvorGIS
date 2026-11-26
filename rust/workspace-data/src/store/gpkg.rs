@@ -29,6 +29,27 @@ use crate::{
     },
 };
 
+/// Leftover import tables are dropped only when they have not changed for this long (6 hours).
+const STAGING_MAX_AGE_DAYS: f64 = 0.25;
+
+/// Leftovers are looked for once per data file and process (the first open).
+fn first_open_in_process(path: &Path) -> bool {
+    static SEEN: std::sync::OnceLock<std::sync::Mutex<std::collections::HashSet<PathBuf>>> =
+        std::sync::OnceLock::new();
+    SEEN.get_or_init(Default::default).lock().map(|mut seen| seen.insert(path.to_path_buf())).unwrap_or(true)
+}
+
+/// Dataset tables without a record that have not changed for `min_age_days`.
+fn orphan_tables(c: &Connection, min_age_days: f64) -> Result<Vec<String>> {
+    let mut st = c.prepare(
+        "SELECT table_name FROM gpkg_contents WHERE table_name LIKE 'ud\\_%' ESCAPE '\\'
+         AND substr(table_name, 4) NOT IN (SELECT id FROM solvor_datasets)
+         AND (last_change IS NULL OR julianday(last_change) < julianday('now') - ?1)",
+    )?;
+    let out = st.query_map([min_age_days], |r| r.get(0))?.collect::<rusqlite::Result<Vec<String>>>()?;
+    Ok(out)
+}
+
 pub struct GpkgStore {
     path: PathBuf,
 }
@@ -139,7 +160,9 @@ impl GpkgStore {
         }
         let s = Self { path };
         s.conn()?.execute_batch(SCHEMA)?;
-        s.cleanup_staging()?;
+        if first_open_in_process(&s.path) {
+            s.cleanup_staging()?;
+        }
         Ok(s)
     }
 
@@ -167,14 +190,14 @@ impl GpkgStore {
     }
 
     /// Drop tables left behind by imports that never completed (crash during staging).
+    ///
+    /// A table being imported has no dataset record until the import finishes, so only tables
+    /// untouched for [`STAGING_MAX_AGE_DAYS`] count as leftovers. The store is opened by the
+    /// app and by analysis worker processes at any time; without the age rule, opening it during
+    /// an import dropped the table being written and left a dataset without data.
     fn cleanup_staging(&self) -> Result<()> {
         let c = self.conn()?;
-        let mut st = c.prepare(
-            "SELECT table_name FROM gpkg_contents WHERE table_name LIKE 'ud\\_%' ESCAPE '\\'
-             AND substr(table_name, 4) NOT IN (SELECT id FROM solvor_datasets)",
-        )?;
-        let orphans: Vec<String> = st.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
-        drop(st);
+        let orphans = orphan_tables(&c, STAGING_MAX_AGE_DAYS)?;
         drop(c);
         for t in orphans {
             self.gdal_drop_table(&t)?;
@@ -611,5 +634,28 @@ impl FeatureStore for GpkgStore {
 impl FieldDef {
     pub fn new(name: &str, ty: FieldType) -> Self {
         Self { name: name.into(), ty }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_old_tables_without_a_record_are_leftovers() {
+        let dir = std::env::temp_dir().join(format!("sgis-staging-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = GpkgStore::open(dir.join("data.gpkg")).unwrap();
+        let c = store.conn().unwrap();
+        c.execute_batch(
+            "INSERT INTO gpkg_contents (table_name, data_type, identifier, last_change)
+               VALUES ('ud_importing', 'features', 'ud_importing', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+             INSERT INTO gpkg_contents (table_name, data_type, identifier, last_change)
+               VALUES ('ud_crashed', 'features', 'ud_crashed', '2020-01-01T00:00:00.000Z');",
+        )
+        .unwrap();
+        assert_eq!(orphan_tables(&c, STAGING_MAX_AGE_DAYS).unwrap(), vec!["ud_crashed".to_string()]);
+        drop(c);
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

@@ -12,6 +12,7 @@ import {
   ViewerMessage,
   Workspace,
   setHostInfo,
+  setTestSession,
 } from "@solvor/workspace-ui";
 import "@solvor/workspace-ui/styles.css";
 import { StrictMode, useEffect, useState } from "react";
@@ -25,6 +26,8 @@ interface LaunchInfo {
   forcedOffline: boolean;
   /** False when SOLVOR_NO_TOUR is set (automated test sessions). */
   tour?: boolean;
+  /** SOLVOR_TEST_SESSION: draw stored basemaps only. */
+  testSession?: boolean;
   version?: string;
   arch?: string;
   webview?: string | null;
@@ -140,6 +143,7 @@ window.addEventListener("keydown", (e) => {
 
 const info = await invoke<LaunchInfo>("launch_config");
 const transport = localTransport(info);
+setTestSession(info.testSession === true);
 const OS_NAME: Record<string, string> = { windows: "Windows", macos: "macOS", linux: "Linux" };
 setHostInfo({
   host: "desktop",

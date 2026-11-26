@@ -180,7 +180,7 @@ no network.
 Terrain load online from free providers (OpenFreeMap, VersaTiles, EOX, AWS Terrain Tiles), so
 using the app needs internet access to those hosts unless the project uses only stored maps.
 Automated browser sessions (`navigator.webdriver`, which includes every Playwright run) and
-forced-offline desktop sessions always draw the installed data set's basemap, so the exit gates
+desktop sessions started with `SOLVOR_TEST_SESSION=1` (every exit gate sets it) always draw the installed data set's basemap, so the exit gates
 never depend on the internet. Offline areas and tile files are stored per project under
 `projects/<id>/basemaps/` (desktop) or `<files root>/basemaps/<user>/<project>/` (hosted). The
 live download test is `cargo test -p solvor-workspace-data --lib basemaps -- --ignored`.

@@ -100,6 +100,8 @@ fn launch_config(state: tauri::State<'_, Arc<AppState>>) -> Value {
         "forcedOffline": std::env::var_os("SOLVOR_FORCE_OFFLINE").is_some(),
         // Automated sessions turn off the automatic product tour (it would cover the UI).
         "tour": std::env::var_os("SOLVOR_NO_TOUR").is_none(),
+        // Automated sessions draw stored basemaps only (no online map requests).
+        "testSession": std::env::var_os("SOLVOR_TEST_SESSION").is_some(),
         "packs": state.packs.ids(),
     })
 }

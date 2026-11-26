@@ -1,75 +1,75 @@
 {
-  "generated": "2026-11-19T17:54:06+0530",
+  "generated": "2026-11-26T13:47:15+0530",
   "platform": "win32",
   "web": {
     "exit": 0,
-    "seconds": 30.8,
+    "seconds": 36.4,
     "expected": 7,
     "unexpected": 0,
     "tests": [
       {
         "title": "first use: example project, map renders public layers",
         "status": "passed",
-        "ms": 1636
+        "ms": 2245
       },
       {
         "title": "MAP-01: add and remove public layers, groups, visibility, opacity, order, basemaps",
         "status": "passed",
-        "ms": 6177
+        "ms": 10400
       },
       {
         "title": "MAP-03: identify, popup, highlight and exact selection (box, polygon, freehand, proximity)",
         "status": "passed",
-        "ms": 2038
+        "ms": 2214
       },
       {
         "title": "MAP-02: measurement, coordinates, scale/north, bookmarks survive reload",
         "status": "passed",
-        "ms": 10353
+        "ms": 10673
       },
       {
         "title": "save and reopen: durable intent persists, transient selection does not",
         "status": "passed",
-        "ms": 3621
+        "ms": 3718
       },
       {
         "title": "OUT-04: publish a revision, open it read-only in a narrow anonymous browser, then unpublish",
         "status": "passed",
-        "ms": 4315
+        "ms": 5190
       },
       {
         "title": "hosted account isolation: another account cannot open the project",
         "status": "passed",
-        "ms": 402
+        "ms": 698
       }
     ]
   },
   "desktop_expected_elevation_m": 8.0,
   "desktop_session1": {
     "exit": 0,
-    "seconds": 7.8,
+    "seconds": 9.4,
     "expected": 1,
     "unexpected": 0,
     "tests": [
       {
         "title": "@session1 offline first launch, inspect, exact selection, edit, measure, then close",
         "status": "passed",
-        "ms": 6732
+        "ms": 8391
       }
     ],
-    "cdp_ready_seconds": 0.75,
+    "cdp_ready_seconds": 0.79,
     "app": "exited"
   },
   "desktop_session2": {
     "exit": 0,
-    "seconds": 3.5,
+    "seconds": 3.8,
     "expected": 1,
     "unexpected": 0,
     "tests": [
       {
         "title": "@session2 relaunch and reopen: the saved project is intact",
         "status": "passed",
-        "ms": 2535
+        "ms": 2787
       }
     ],
     "cdp_ready_seconds": 0.51,

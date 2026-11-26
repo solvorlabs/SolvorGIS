@@ -30,8 +30,9 @@ could add a tile service as an ordinary layer, but not as a background, and tile
    then to the installed data set when there is no connection. `device` means stored maps
    only.
 
-   Automated test sessions (`navigator.webdriver`) always use the installed data, so exit
-   gates never depend on the internet. The forced-offline desktop gate is offline anyway.
+   Automated test sessions always use the installed data, so exit gates never depend on the
+   internet: WebDriver browsers (`navigator.webdriver`) and desktop sessions started with
+   `SOLVOR_TEST_SESSION=1`, which every gate sets.
 3. **Offline areas (desktop).** Part of a basemap is downloaded into
    `projects/<id>/basemaps/<fileId>/`:
    - a PMTiles archive (vector tiles stored gzipped);

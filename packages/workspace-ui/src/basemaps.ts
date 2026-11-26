@@ -118,9 +118,17 @@ export type BasemapPlan =
   | { mode: "custom"; basemap: CustomBasemap }
   | { mode: "missing"; name: string };
 
-/** Online basemaps are used unless the host is offline or this is an automated test session. */
+let testSession = false;
+
+/** The host marks automated test sessions it starts (desktop: SOLVOR_TEST_SESSION). */
+export function setTestSession(on: boolean): void {
+  testSession = on;
+}
+
+/** Online basemaps are used unless the host is offline or this is an automated test session
+ * (a WebDriver browser, or a session the host marked). */
 export function automatedSession(): boolean {
-  return typeof navigator !== "undefined" && navigator.webdriver === true;
+  return testSession || (typeof navigator !== "undefined" && navigator.webdriver === true);
 }
 
 export function basemapPlan(doc: ProjectDocument, env: { online: boolean; automated?: boolean }): BasemapPlan {

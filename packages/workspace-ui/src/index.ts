@@ -7,6 +7,7 @@ export { ProofWorkspace } from "./ProofWorkspace";
 export { AppOverlays, Workspace, WorkspaceView, useAsync } from "./Workspace";
 export { CrashGuard, CrashScreen } from "./components/CrashGuard";
 export { openDialog } from "./components/Dialogs";
+export { setTestSession } from "./basemaps";
 export { notify } from "./notify";
 export { hostInfo, installErrorCapture, logError, setHostInfo, type HostInfo } from "./diagnostics";
 export { ProjectPicker } from "./ProjectPicker";

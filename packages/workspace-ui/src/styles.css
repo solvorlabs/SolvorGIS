@@ -660,6 +660,7 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 .layer-rename { flex: 1; min-width: 0; min-height: 26px; padding: 2px 6px; font-size: 13px; }
 .help-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
 .selection-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.selection-head h3 { margin: 0.6em 0 0.4em; }
 .selection-head .link-btn { font-size: 12px; font-weight: 400; }
 @media (max-width: 767px) {
   .notices { bottom: 70px; }

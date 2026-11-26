@@ -1,15 +1,15 @@
 {
-  "generated": "2026-11-22T14:29:49+0530",
+  "generated": "2026-11-26T14:18:27+0530",
   "platform": "win32",
   "dataset": "solvor-delft/2026.11.22-6680e4c4",
   "web": {
     "exit": 0,
-    "seconds": 32.5,
+    "seconds": 32.2,
     "tests": [
       {
         "title": "linked imagery comparison, a chart filters the map, styles, print and every export format (hosted)",
         "status": "passed",
-        "ms": 31175,
+        "ms": 30949,
         "error": null
       }
     ]
@@ -17,7 +17,7 @@
   "install": {
     "mode": "NSIS per-user silent install into an empty folder",
     "installer": "Solvor GIS_0.1.0_x64-setup.exe",
-    "installerSha256": "3592195925db0883a4411efc1202c890dce1701c5050dc0c28b33c0e0d607583",
+    "installerSha256": "7db89e617e1031d24a73e1ab9177dcab601b323ba4f7bd3fff43b0ff8c6a096f",
     "cairoBundled": true,
     "datasetBundled": true,
     "env": "PATH = Windows system folders only; fresh workspace; networking blocked",
@@ -25,24 +25,24 @@
   },
   "desktop": {
     "exit": 0,
-    "seconds": 33.9,
+    "seconds": 31.9,
     "tests": [
       {
         "title": "@offline linked imagery comparison, a chart filters the map, styles, print and every export format on a clean install",
         "status": "passed",
-        "ms": 32597,
+        "ms": 30799,
         "error": null
       }
     ]
   },
   "readers": {
     "exit": 0,
-    "seconds": 8.1,
+    "seconds": 7.2,
     "tests": [
       {
         "title": "exported SVG and PDF open in independent readers",
         "status": "passed",
-        "ms": 6835,
+        "ms": 6045,
         "error": null
       }
     ]
@@ -93,16 +93,16 @@
         "dragFollow": {
           "left": {
             "center": [
-              11.266756059636805,
-              43.77270278240036
+              11.266764916973898,
+              43.77270409120331
             ],
             "zoom": 14.25,
             "bearing": 15
           },
           "right": {
             "center": [
-              11.266756059636805,
-              43.77270278240036
+              11.266764916973898,
+              43.77270409120331
             ],
             "zoom": 14.25,
             "bearing": 15
@@ -126,8 +126,8 @@
           },
           "right": {
             "center": [
-              11.266756059636805,
-              43.77270278240036
+              11.266764916973898,
+              43.77270409120331
             ],
             "zoom": 14.25,
             "bearing": 15
@@ -318,14 +318,14 @@
         "labelsSkipped": 761,
         "width": 1654
       },
-      "projectId": "project_01M8181FZ9RDV5GRX0WQ7Q1RRZ",
+      "projectId": "project_01M8BGZGPQW4EXGJC15YVGKVDA",
       "readers": {
         "pdf": {
           "reader": "PDF.js 6.4.299",
           "pages": 1,
           "widthPt": 1190.551181,
           "heightPt": 841.889764,
-          "inkRatio": 0.711720256978431,
+          "inkRatio": 0.7116644614133814,
           "textSample": "Expresso Il Tartufo Wibra Albert Heijn BizStay IHE, Oude Delft 95 De Flinstones Sing-A-Long Kobi's Grill Warung Mini J.C. van Marken Bertels Groenten en Fruit Marktgarage Het Blauwe Hart Prinsenhofgarage Jumbo Mock and Munch OoJPH Women & Kids wear   Lakila ART & CASEY Delft D\u00f6ner Hoek Albert Heijn to go Smullers Coffee-star Saman Supermarkt The Hairstudio Delft Edith Lachovitsky Margaretha Velman",
           "hasTitle": true,
           "hasOsm": true,
@@ -391,16 +391,16 @@
         "dragFollow": {
           "left": {
             "center": [
-              11.266763323143095,
-              43.77270385568593
+              11.266764852228562,
+              43.77270408163264
             ],
             "zoom": 14.25,
             "bearing": 15
           },
           "right": {
             "center": [
-              11.266763323143095,
-              43.77270385568593
+              11.266764852228562,
+              43.77270408163264
             ],
             "zoom": 14.25,
             "bearing": 15
@@ -424,8 +424,8 @@
           },
           "right": {
             "center": [
-              11.266763323143095,
-              43.77270385568593
+              11.266764852228562,
+              43.77270408163264
             ],
             "zoom": 14.25,
             "bearing": 15
@@ -434,8 +434,8 @@
         "restored": {
           "left": {
             "center": [
-              11.249999999997499,
-              43.76499999999987
+              11.250000000001364,
+              43.76499999999953
             ],
             "zoom": 13.5,
             "bearing": 0
@@ -481,7 +481,7 @@
         ],
         "map": {
           "filter": "[\"all\",[\"all\",[\"!=\",[\"typeof\",[\"get\",\"class\"]],\"null\"],[\"==\",[\"to-string\",[\"get\",\"class\"]],\"house\"]]]",
-          "rendered": 738,
+          "rendered": 1533,
           "allHouse": true
         },
         "filteredTotal": "42,997 features \u00b7 28,344 without a value",
@@ -614,7 +614,7 @@
         "height": 1169,
         "path": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-api\\Delft-example-A4.png"
       },
-      "projectId": "project_01M8182PG7W9NPX5CS8VJ43KS6",
+      "projectId": "project_01M8BH0NC4C1KE9EG01H8KEM38",
       "externalRequests": [],
       "canary": "blocked",
       "readers": {
@@ -623,7 +623,7 @@
           "pages": 1,
           "widthPt": 1190.551181,
           "heightPt": 841.889764,
-          "inkRatio": 0.7116365636308566,
+          "inkRatio": 0.7116764176058921,
           "textSample": "Expresso Il Tartufo Wibra Albert Heijn BizStay IHE, Oude Delft 95 De Flinstones Sing-A-Long Kobi's Grill Warung Mini J.C. van Marken Bertels Groenten en Fruit Marktgarage Het Blauwe Hart Prinsenhofgarage Jumbo Mock and Munch OoJPH Women & Kids wear   Lakila ART & CASEY Delft D\u00f6ner Hoek Albert Heijn to go Smullers Coffee-star Saman Supermarkt The Hairstudio Delft Edith Lachovitsky Margaretha Velman",
           "hasTitle": true,
           "hasOsm": true,
@@ -794,7 +794,8 @@
         "style": true,
         "legend": true,
         "attribution": [
-          "\u00a9 OpenStreetMap contributors"
+          "\u00a9 OpenStreetMap contributors",
+          "OpenFreeMap \u00a9 OpenMapTiles Data from OpenStreetMap"
         ]
       },
       "previewMatchesExport": true
@@ -947,7 +948,8 @@
         "style": true,
         "legend": true,
         "attribution": [
-          "\u00a9 OpenStreetMap contributors"
+          "\u00a9 OpenStreetMap contributors",
+          "OpenFreeMap \u00a9 OpenMapTiles Data from OpenStreetMap"
         ]
       },
       "previewMatchesExport": true
