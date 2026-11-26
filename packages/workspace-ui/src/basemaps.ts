@@ -416,6 +416,40 @@ export function estimateDownload(kind: BasemapKind, bbox: [number, number, numbe
   return { tiles: main + dem, bytes: main * per + dem * 60_000 };
 }
 
+/**
+ * What an offline package should download of the project's on-screen basemap for its area: the
+ * same request as an offline area, with the most detail the provider's limits allow (and not
+ * more than the package's own detail). Null when the basemap cannot be downloaded (a custom
+ * basemap, "None", or a provider without offline downloads).
+ */
+export function packageBasemap(
+  doc: ProjectDocument,
+  bbox: [number, number, number, number],
+  maxZoom: number,
+  name: string,
+): { request: NonNullable<import("./data").PackageRequest["basemap"]>; estimate: { tiles: number; bytes: number }; provider: Provider } | null {
+  if (!isBuiltInKind(doc.basemap)) return null;
+  const kind = doc.basemap;
+  const provider = choiceFor(doc, kind).provider;
+  const limits = provider.offline;
+  if (!limits) return null;
+  const z = Math.min(maxZoom, bestMaxZoom(kind, bbox, limits));
+  return {
+    provider,
+    estimate: estimateDownload(kind, bbox, 0, z),
+    request: {
+      kind,
+      provider: provider.id,
+      name: `${KIND_LABEL[kind]} basemap, ${name}`.slice(0, 100),
+      maxzoom: z,
+      styleUrl: provider.styleUrl,
+      tiles: provider.raster?.tiles,
+      dem: provider.hillshade ? { tiles: provider.hillshade.tiles, maxzoom: Math.min(z, provider.hillshade.maxzoom) } : undefined,
+      limits: { maxTiles: limits.maxTiles, maxBytes: limits.maxBytes, parallel: limits.parallel },
+    },
+  };
+}
+
 /** The highest zoom whose download for the box stays within the provider's limits. */
 export function bestMaxZoom(kind: BasemapKind, bbox: [number, number, number, number], limits: OfflineLimits): number {
   let z = 0;

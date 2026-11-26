@@ -295,7 +295,7 @@ fn template(tile_type: TileType, tile_compression: u8) -> Header {
 
 // ------------------------------------------------------------------ download
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DownloadLimits {
     pub max_tiles: u64,
@@ -303,7 +303,7 @@ pub struct DownloadLimits {
     pub parallel: usize,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DemTiles {
     pub tiles: Vec<String>,

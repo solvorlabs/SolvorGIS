@@ -550,7 +550,9 @@ pub async fn pkg_build_file(
         .ok_or_else(|| CommandError { code: "offline_coverage", message: "no data set".into() })?;
     run(move || {
         let st = ud.store(&project_id)?;
-        let m = package::build(&ds, Some(&st), Some(&ud.blobs), &ud.blobs, &request)?;
+        // The basemap download (when asked for) needs a connection; without one it is refused.
+        let p = if request.basemap.is_some() { Some(ud.policy()?) } else { None };
+        let m = package::build_with(&ds, Some(&st), Some(&ud.blobs), &ud.blobs, &request, p.as_ref())?;
         std::fs::create_dir_all(&target)?;
         let safe: String =
             m.name.chars().map(|c| if c.is_alphanumeric() || c == '-' { c } else { '_' }).collect();
@@ -731,6 +733,20 @@ fn install_as_project(ud: &UserData, m: &Manifest, source: &str) -> anyhow::Resu
                 }
             }
         }
+    }
+    // Files of the package's basemap area go to the project's basemap folder.
+    let bm_root = basemap_root(ud, &pid)?;
+    for e in m.entries.iter().filter(|e| e.role == package::BASEMAP_ROLE) {
+        let rest = e
+            .path
+            .strip_prefix("basemaps/")
+            .ok_or_else(|| anyhow::anyhow!("package entry {} is not a basemap file", e.path))?;
+        let (fid, rel) = rest
+            .split_once('/')
+            .ok_or_else(|| anyhow::anyhow!("package entry {} is not a basemap file", e.path))?;
+        let dest = basemaps::file_path(&bm_root, fid, rel)?;
+        std::fs::create_dir_all(dest.parent().expect("dir"))?;
+        std::fs::copy(ud.blobs.path(&e.sha256)?, &dest)?;
     }
     let mut doc2 = created.document.clone();
     walk(&mut doc2["layerTree"], &remap);

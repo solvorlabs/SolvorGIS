@@ -111,6 +111,7 @@ export function hostedData(): UserDataApi {
       setTime: (pid, id, time) => call("PUT", `${P(pid)}/datasets/${id}/time`, { time }),
       pixelsUrl: (pid, id, max) => `${window.location.origin}/api/v1${P(pid)}/datasets/${id}/pixels.png?max=${max}`,
       materialize: (pid, body) => call("POST", `${P(pid)}/stac/materialize`, body),
+      elevationForArea: (pid, body) => call("POST", `${P(pid)}/eo/elevation`, body),
       offline: (pid, body) => call("POST", `${P(pid)}/stac/offline`, body),
       async importGhcn(pid, file, station, name) {
         const fd = new FormData();

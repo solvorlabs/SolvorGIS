@@ -25,6 +25,7 @@ import {
 } from "../data";
 import { notify } from "../notify";
 import { onlineAllowed, onlineProfile, outsideRegion, searchPlaces } from "../online";
+import { WORLDPOP_LABEL, defaultPopulationYear, populationByZone } from "../onlinePopulation";
 import { FIX_THE_MAP, ONLINE_ROUTING_LABEL, ONLINE_ROUTING_TERMS, onlineIsochrones, onlineOptimize, onlineRoute } from "../onlineRouting";
 import { type PlaceRef, type Workspace, useWs } from "../store";
 import { importFeatures } from "../userdata";
@@ -200,6 +201,7 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
   const [areaJobs, setAreaJobs] = useState<string[]>([]);
   const [areaMsg, setAreaMsg] = useState<string | null>(null);
   const [areaBusy, setAreaBusy] = useState(false);
+  const [onlinePop, setOnlinePop] = useState<{ year: number; rows: Array<{ minutes: number; people: number | null }> } | null>(null);
 
   useEffect(() => {
     if (!api) return;
@@ -298,8 +300,19 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
       setError(null);
       setAreaBusy(true);
       setAreaMsg("Asking the online route service…");
+      setOnlinePop(null);
       try {
         const fc = await onlineIsochrones([o.lon, o.lat], mode, cs);
+        if (withPop) {
+          setAreaMsg("Counting people (WorldPop)…");
+          const year = defaultPopulationYear();
+          const p = await populationByZone(fc, year);
+          for (const z of p.zones) {
+            const f = fc.features[z.index];
+            if (f) f.properties = { ...f.properties, population: z.total === null ? null : Math.round(z.total), pop_year: year };
+          }
+          setOnlinePop({ year, rows: p.zones.map((z) => ({ minutes: Number(fc.features[z.index]?.properties.minutes), people: z.total })).sort((a, b) => a.minutes - b.minutes) });
+        }
         setAreaMsg("Adding to the project…");
         const used = fc.features.map((f) => f.properties.minutes as number).sort((a, b) => a - b);
         const name = `Reachable in ${used.join(", ")} min (${mode}) from ${o.label}`.slice(0, 120);
@@ -456,9 +469,27 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
           </label>
           {reachRemote ? (
             <p className="muted small" data-testid="reach-online-note">
-              Here: approximate drive-time areas from {ONLINE_ROUTING_LABEL}, up to 120 minutes. Exact reachable roads and population estimates need region data.
+              Here: approximate drive-time areas from {ONLINE_ROUTING_LABEL}, up to 120 minutes. Exact reachable roads need region data.
             </p>
-          ) : (
+          ) : null}
+          {reachRemote && (
+            <label className="check">
+              <input type="checkbox" checked={withPop} onChange={(e) => setWithPop(e.target.checked)} /> Estimate population ({WORLDPOP_LABEL})
+            </label>
+          )}
+          {reachRemote && onlinePop && (
+            <div data-testid="reach-online-population">
+              <ul>
+                {onlinePop.rows.map((r) => (
+                  <li key={r.minutes} data-testid="reach-population-row" data-contour={r.minutes} data-people={r.people ?? ""}>
+                    Within {r.minutes} min: <strong>{r.people === null ? "no data" : Math.round(r.people).toLocaleString()}</strong> people
+                  </li>
+                ))}
+              </ul>
+              <p className="muted small">WorldPop {onlinePop.year}; a 100 m cell counts when its centre is inside the area.</p>
+            </div>
+          )}
+          {reachRemote ? null : (
             <>
               <label className="field">
                 Method

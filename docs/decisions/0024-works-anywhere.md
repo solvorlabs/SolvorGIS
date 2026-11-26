@@ -45,8 +45,8 @@ outside the installed region. Every answer is labelled with where it came from.
      down) download through the Overpass API, keep only the layer's geometry type, and keep
      the data set's style;
    - Sentinel-2 opens the online imagery search; hillshade uses the Terrain basemap;
-     elevation is used online automatically;
-   - population says it needs region data;
+   - elevation: "Get elevation for this view" (see 9);
+   - population opens the online WorldPop tools (see 10);
    - any `key=value` tag can be downloaded too.
 
    Overpass answers are converted to GeoJSON (nodes, ways, and multipolygon or boundary
@@ -72,15 +72,39 @@ outside the installed region. Every answer is labelled with where it came from.
    - Unreachable legs are found by routing each leg on its own. Optimised order keeps the first
      and last stops in place (the server's rule). Drive-time polygons (up to 120 minutes, four
      contours) are imported as a project layer.
-   - Exact reachable roads and population estimates still need region data.
+   - Exact reachable roads still need region data.
    - The OSRM demo server is non-commercial only and is not used.
-8. **Privacy.** About and the guides say which services receive searches, clicked places,
-   elevations, data requests and route stops. Nothing goes out offline or in test sessions
+   - In Analyze, drive-time areas, service areas (as approximate polygons), travel matrices
+     (`sources_to_targets`, up to 50 × 50) and population in areas run through the online
+     services when their inputs are outside the region; results are project layers.
+8. **Nearby places.** Outside the region, "What's here?" gives the nearest named place from
+   Photon with its distance, and "What's nearby?" lists named shops, amenities, sights and stops
+   within 500 m from Photon's reverse lookup, else Overpass when Photon has none (inside the
+   region, from the installed index).
+9. **Elevation for any area.** Terrain and Browse Data add the Copernicus DEM GLO-30 for the
+   view (up to 1° on each side; the same model as the installed one) as a project raster, so
+   slope, aspect, hillshade, contours and the hydrology tools work anywhere. The host reads the
+   public COG tiles on AWS (`copernicus-dem-30m`) over the network with GDAL (only the needed
+   blocks), joins them in a VRT, cuts the view and imports it. Tiles over open sea do not exist
+   and are skipped. The browser cannot read those files directly (no CORS).
+10. **Population anywhere.** The WorldPop API v3 (WorldPop Global2 R2025A, 100 m, CC BY 4.0,
+    no key: 1,000 requests a day, areas up to 100,000 km²) gives people in the view, people in
+    each area of a polygon layer (as a copy with a `population` column), population grids of the
+    view (GeoTIFF, 100 m or 1 km) and population inside online drive-time areas.
+11. **Offline packages elsewhere.** "Include the basemap for this area" downloads the on-screen
+    online basemap for the package area while the package is built (the offline-area download,
+    within the provider's limits). Its files travel as `basemaps/<fileId>/…` entries (role
+    `basemap`), the packaged project lists it as its only offline area, and installing the
+    package restores the files into the new project's basemap folder. Delft-only products are
+    marked as such in the package form.
+12. **Privacy.** About and the guides say which services receive searches, clicked places,
+    elevations, data requests, route stops and counted areas. Nothing goes out offline or in test sessions
    (`navigator.webdriver`, `SOLVOR_TEST_SESSION`).
 
 ## Consequences
 
-Search, project setup, identify, elevation, 3D, data, directions, drive-time areas and print
-work anywhere online. Routing outside the region depends on a free shared server; region packs
-(Phase 8) remove that dependency. Population, exact service areas and catchments still need
-region data.
+Search, project setup, identify, nearby places, elevation, terrain analysis, 3D, data,
+directions, drive-time areas, travel matrices, population, offline packages and print work
+anywhere online. They depend on free shared services with fair-use limits and no availability
+guarantee; region packs (Phase 8) remove that dependency. Exact service areas (reachable roads)
+still need the installed road graph.

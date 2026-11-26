@@ -87,16 +87,95 @@ export async function searchPlaces(q: string, near?: LngLat, limit = 6, signal?:
   return (j.features ?? []).map(placeOf);
 }
 
-/** The nearest named place or address to a point. */
-export async function reversePlace(p: LngLat, signal?: AbortSignal): Promise<OnlinePlace | null> {
+/** The nearest named place or address to a point, with its distance. */
+export async function reversePlace(p: LngLat, signal?: AbortSignal): Promise<(OnlinePlace & { distanceM: number }) | null> {
   const u = new URL(`${PHOTON}/reverse`);
   u.searchParams.set("lon", p[0].toFixed(6));
   u.searchParams.set("lat", p[1].toFixed(6));
   u.searchParams.set("lang", "en");
+  u.searchParams.set("limit", "5");
+  u.searchParams.set("radius", "1");
   const r = await fetch(u, { signal });
   if (!r.ok) throw new Error(`place lookup answered HTTP ${r.status}`);
-  const f = ((await r.json()) as { features?: PhotonFeature[] }).features?.[0];
-  return f ? placeOf(f) : null;
+  const all = (((await r.json()) as { features?: PhotonFeature[] }).features ?? []).map(placeOf).map((x) => ({ ...x, distanceM: metresBetween(p, [x.lon, x.lat]) }));
+  // The nearest place that has a name of its own, else the nearest address.
+  return [...all].sort((a, b) => a.distanceM - b.distanceM)[0] ?? null;
+}
+
+/** Great-circle distance in metres. */
+export function metresBetween(a: LngLat, b: LngLat): number {
+  const rad = Math.PI / 180;
+  const dLat = (b[1] - a[1]) * rad;
+  const dLon = (b[0] - a[0]) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371008.8 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+export interface NearbyPlace {
+  name: string;
+  kind: string;
+  lon: number;
+  lat: number;
+  distanceM: number;
+}
+
+const humanize = (v: string) => v.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+
+/** Overpass query for named shops, amenities, sights and stops around a point. */
+export function nearbyQuery(p: LngLat, radiusM: number): string {
+  const around = `(around:${Math.round(radiusM)},${p[1].toFixed(6)},${p[0].toFixed(6)})`;
+  const sel = ['["name"]["amenity"]', '["name"]["shop"]', '["name"]["tourism"]', '["name"]["leisure"]', '["name"]["railway"="station"]', '["name"]["highway"="bus_stop"]'];
+  return `[out:json][timeout:25];(${sel.map((s) => `nwr${s}${around}`).join(";")};);out center 200;`;
+}
+
+const POI_KEYS = ["amenity", "shop", "tourism", "leisure", "historic", "office", "craft"];
+
+/** Places of interest from Photon results (streets, buildings and boundaries left out). */
+export function photonNearby(features: Array<{ properties: Record<string, unknown>; geometry: { coordinates: [number, number] } }>, p: LngLat): NearbyPlace[] {
+  const out: NearbyPlace[] = [];
+  for (const f of features) {
+    const pr = f.properties;
+    const key = String(pr.osm_key ?? "");
+    const value = String(pr.osm_value ?? "");
+    const stop = (key === "railway" && value === "station") || (key === "highway" && value === "bus_stop") || (key === "public_transport" && value === "station");
+    if (!pr.name || !(POI_KEYS.includes(key) || stop)) continue;
+    const [lon, lat] = f.geometry.coordinates;
+    out.push({ name: String(pr.name), kind: humanize(stop ? (value === "bus_stop" ? "bus stop" : "station") : value), lon, lat, distanceM: metresBetween(p, [lon, lat]) });
+  }
+  return out.sort((a, b) => a.distanceM - b.distanceM);
+}
+
+/**
+ * Named places of interest near a point, nearest first: Photon's reverse lookup (fast), else
+ * OpenStreetMap through Overpass (slower when the public servers are busy).
+ */
+export async function nearbyPlaces(p: LngLat, radiusM = 500, limit = 6, signal?: AbortSignal): Promise<NearbyPlace[]> {
+  try {
+    const u = new URL(`${PHOTON}/reverse`);
+    u.searchParams.set("lon", p[0].toFixed(6));
+    u.searchParams.set("lat", p[1].toFixed(6));
+    u.searchParams.set("lang", "en");
+    u.searchParams.set("limit", "30");
+    u.searchParams.set("radius", String(radiusM / 1000));
+    const r = await fetch(u, { signal });
+    if (r.ok) {
+      const found = photonNearby(((await r.json()) as { features?: PhotonFeature[] }).features ?? [], p).filter((n) => n.distanceM <= radiusM);
+      if (found.length) return found.slice(0, limit);
+    }
+  } catch (e) {
+    if (signal?.aborted) throw e;
+  }
+  const els = (await fetchOsm(nearbyQuery(p, radiusM), undefined, signal)) as Array<OsmElement & { center?: { lat: number; lon: number } }>;
+  const out: NearbyPlace[] = [];
+  for (const e of els) {
+    const lat = e.lat ?? e.center?.lat;
+    const lon = e.lon ?? e.center?.lon;
+    const t = e.tags ?? {};
+    if (lat === undefined || lon === undefined || !t.name) continue;
+    const kind = t.amenity ?? t.shop ?? t.tourism ?? t.leisure ?? (t.railway === "station" ? "station" : t.highway === "bus_stop" ? "bus stop" : "place");
+    out.push({ name: t.name, kind: humanize(kind), lon, lat, distanceM: metresBetween(p, [lon, lat]) });
+  }
+  return out.sort((a, b) => a.distanceM - b.distanceM).slice(0, limit);
 }
 
 /** Zoom that shows a box in a viewport of about this size (Web Mercator, 512 px tiles). */

@@ -188,24 +188,58 @@ export async function onlineOptimize(stops: RouteStop[], mode: TravelMode, objec
 }
 
 /**
- * Areas reachable within the minutes (up to 4 contours, at most 120 minutes), as polygons with
- * a `minutes` attribute, largest first.
+ * Areas reachable within the minutes (up to 4 contours, at most 120 minutes) or, with
+ * `byDistance`, kilometres (at most 200), as polygons with a `minutes` or `km` attribute,
+ * largest first.
  */
 export async function onlineIsochrones(
   origin: [number, number],
   mode: TravelMode,
-  minutes: number[],
+  contours: number[],
   signal?: AbortSignal,
+  byDistance = false,
 ): Promise<{ type: "FeatureCollection"; features: Array<{ type: "Feature"; properties: Record<string, unknown>; geometry: unknown }> }> {
-  const cs = [...new Set(minutes.filter((m) => m > 0 && m <= 120).map((m) => Math.round(m)))].sort((a, b) => a - b).slice(0, 4);
-  if (!cs.length) throw new Error("give between 1 and 120 minutes");
+  const max = byDistance ? 200 : 120;
+  const cs = [...new Set(contours.filter((m) => m > 0 && m <= max).map((m) => (byDistance ? Math.round(m * 10) / 10 : Math.round(m))))].sort((a, b) => a - b).slice(0, 4);
+  if (!cs.length) throw new Error(byDistance ? "give between 0.1 and 200 km" : "give between 1 and 120 minutes");
+  const key = byDistance ? "km" : "minutes";
   const j = await call<{ features: Array<{ properties: { contour: number }; geometry: unknown }> }>(
     "/isochrone",
-    { locations: [{ lat: origin[1], lon: origin[0] }], costing: COSTING[mode], contours: cs.map((time) => ({ time })), polygons: true },
+    { locations: [{ lat: origin[1], lon: origin[0] }], costing: COSTING[mode], contours: cs.map((v) => (byDistance ? { distance: v } : { time: v })), polygons: true },
     signal,
   );
   const features = j.features
-    .map((f) => ({ type: "Feature" as const, properties: { minutes: f.properties.contour, mode, source: "FOSSGIS Valhalla, OpenStreetMap" }, geometry: f.geometry }))
-    .sort((a, b) => b.properties.minutes - a.properties.minutes);
+    .map((f) => ({ type: "Feature" as const, properties: { [key]: f.properties.contour, mode, source: "FOSSGIS Valhalla, OpenStreetMap" } as Record<string, unknown>, geometry: f.geometry }))
+    .sort((a, b) => Number(b.properties[key]) - Number(a.properties[key]));
   return { type: "FeatureCollection", features };
+}
+
+/** Largest online matrix: origins and destinations per request. */
+export const ONLINE_MATRIX_MAX = 50;
+
+export interface MatrixCell {
+  from: number;
+  to: number;
+  minutes: number | null;
+  km: number | null;
+}
+
+/** Travel time and distance from every origin to every destination (up to 50 × 50). */
+export async function onlineMatrix(origins: Array<[number, number]>, destinations: Array<[number, number]>, mode: TravelMode, objective: Objective, signal?: AbortSignal): Promise<MatrixCell[]> {
+  if (!origins.length || !destinations.length) throw new Error("choose layers with at least one place each");
+  if (origins.length > ONLINE_MATRIX_MAX || destinations.length > ONLINE_MATRIX_MAX)
+    throw new Error(`the online route service takes up to ${ONLINE_MATRIX_MAX} origins and ${ONLINE_MATRIX_MAX} destinations; filter the layers or use “Only features in the current map view”`);
+  const costing = COSTING[mode];
+  const j = await call<{ sources_to_targets: Array<Array<{ from_index: number; to_index: number; time: number | null; distance: number | null }>> }>(
+    "/sources_to_targets",
+    {
+      sources: origins.map(([lon, lat]) => ({ lat, lon })),
+      targets: destinations.map(([lon, lat]) => ({ lat, lon })),
+      costing,
+      ...(objective === "shortest" ? { costing_options: { [costing]: { shortest: true } } } : {}),
+      units: "kilometers",
+    },
+    signal,
+  );
+  return j.sources_to_targets.flat().map((c) => ({ from: c.from_index, to: c.to_index, minutes: c.time === null ? null : c.time / 60, km: c.distance }));
 }

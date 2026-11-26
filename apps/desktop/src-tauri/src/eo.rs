@@ -54,6 +54,17 @@ pub async fn eo_materialize(ud: U<'_>, project_id: String, body: eo::Materialize
     .await
 }
 
+#[tauri::command]
+pub async fn eo_elevation(ud: U<'_>, project_id: String, body: eo::DemRequest) -> Res<Value> {
+    let ud = ud.inner().clone();
+    run(move || {
+        let p = ud.policy()?;
+        let rec = eo::elevation_for_area(&ud.store(&project_id)?, &ud.blobs, &body, &p)?;
+        Ok(json!({"dataset": rec}))
+    })
+    .await
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OfflineBody {

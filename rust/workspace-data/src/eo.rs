@@ -106,6 +106,131 @@ pub fn materialize(
     Ok(import::import(store, blobs, &opts, false)?.dataset)
 }
 
+// ------------------------------------------------------------------ elevation for any area
+
+/// Public Copernicus DEM GLO-30 tiles (1° × 1° Cloud Optimized GeoTIFFs, EPSG:4326), the same
+/// elevation model as the installed data set, on AWS open data.
+pub const COPERNICUS_DEM_BASE: &str = "https://copernicus-dem-30m.s3.amazonaws.com";
+pub const COPERNICUS_DEM_ATTRIBUTION: &str = "Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA";
+/// Largest area per request, in degrees on each side (at most four tiles).
+pub const DEM_MAX_SPAN_DEG: f64 = 1.0;
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DemRequest {
+    /// [w, s, e, n] in EPSG:4326.
+    pub aoi: [f64; 4],
+    #[serde(default)]
+    pub name: Option<String>,
+}
+
+/// The URLs of the Copernicus DEM tiles that cover a box (south-west corner names each tile).
+pub fn copernicus_tiles(aoi: [f64; 4]) -> Result<Vec<String>> {
+    let [w, s, e, n] = aoi;
+    if !(w.is_finite() && s.is_finite() && e.is_finite() && n.is_finite()) || w >= e || s >= n {
+        bail!("the area is not a valid box");
+    }
+    if s < -90.0 || n > 90.0 || w < -180.0 || e > 180.0 {
+        bail!("the area is outside the world");
+    }
+    if e - w > DEM_MAX_SPAN_DEG || n - s > DEM_MAX_SPAN_DEG {
+        bail!("the area is too large: zoom in to at most {DEM_MAX_SPAN_DEG}° on each side (about 100 km)");
+    }
+    let mut out = vec![];
+    for lat in (s.floor() as i32)..=((n - 1e-9).floor() as i32) {
+        for lon in (w.floor() as i32)..=((e - 1e-9).floor() as i32) {
+            let ns = if lat < 0 { format!("S{:02}", -lat) } else { format!("N{lat:02}") };
+            let ew = if lon < 0 { format!("W{:03}", -lon) } else { format!("E{lon:03}") };
+            let name = format!("Copernicus_DSM_COG_10_{ns}_00_{ew}_00_DEM");
+            out.push(format!("{COPERNICUS_DEM_BASE}/{name}/{name}.tif"));
+        }
+    }
+    Ok(out)
+}
+
+/// Elevation for an area: the Copernicus DEM tiles under it are read over the network (only the
+/// blocks needed), joined, cut to the area and stored as a project raster, which the terrain
+/// tools then list as an elevation source. Tiles over open sea do not exist and are skipped.
+pub fn elevation_for_area(
+    store: &dyn FeatureStore,
+    blobs: &Blobs,
+    r: &DemRequest,
+    p: &NetPolicy,
+) -> Result<DatasetRecord> {
+    let urls = copernicus_tiles(r.aoi)?;
+    let client = net::client(p)?;
+    let mut found = vec![];
+    for u in &urls {
+        let url = net::check_url(u, p)?;
+        let resp = client
+            .head(url)
+            .send()
+            .map_err(|e| anyhow!("the elevation service could not be reached ({e})"))?;
+        match resp.status().as_u16() {
+            200..=299 => found.push(u.clone()),
+            403 | 404 => {} // no tile: open sea
+            s => bail!("the elevation service answered HTTP {s}; try again later"),
+        }
+    }
+    if found.is_empty() {
+        bail!("there is no elevation data here (open sea)");
+    }
+    let sources: Vec<Dataset> =
+        found.iter().map(|u| crate::probe::open_raster(&format!("/vsicurl/{u}"))).collect::<Result<_>>()?;
+    let vrt = gdal::programs::raster::build_vrt(None, &sources, None).context("join elevation tiles")?;
+    let tmp = blobs.tmp_path("elevation.tif")?;
+    let [w, s, e, n] = r.aoi;
+    let args: Vec<String> =
+        ["-of", "GTiff", "-co", "COMPRESS=DEFLATE", "-co", "PREDICTOR=3", "-co", "TILED=YES", "-projwin"]
+            .iter()
+            .map(|a| a.to_string())
+            .chain([w, n, e, s].iter().map(|v| format!("{v}")))
+            .collect();
+    let a: Vec<&str> = args.iter().map(String::as_str).collect();
+    import::translate(&vrt, &tmp, &a)?;
+    drop(vrt);
+    drop(sources);
+    // Heights are metres: recorded on the band of the file (a unit set on the joined tiles does
+    // not survive the conversion), so the terrain tools need not ask. The import keeps it.
+    {
+        let ds = Dataset::open_ex(
+            &tmp,
+            gdal::DatasetOptions {
+                open_flags: gdal::GdalOpenFlags::GDAL_OF_RASTER | gdal::GdalOpenFlags::GDAL_OF_UPDATE,
+                ..Default::default()
+            },
+        )
+        .context("record the elevation units")?;
+        let band = ds.rasterband(1)?;
+        let m = std::ffi::CString::new("metre")?;
+        // SAFETY: the band handle is valid while `ds` lives; GDAL copies the string.
+        unsafe { gdal_sys::GDALSetRasterUnitType(band.c_rasterband(), m.as_ptr()) };
+    }
+    let mut provenance = serde_json::Map::new();
+    provenance.insert("provider".into(), json!("Copernicus DEM GLO-30 (ESA), AWS open data"));
+    provenance.insert("url".into(), json!(found));
+    provenance.insert("licence".into(), json!("Copernicus DEM licence"));
+    provenance.insert("attribution".into(), json!(COPERNICUS_DEM_ATTRIBUTION));
+    provenance.insert("aoi".into(), json!(r.aoi));
+    provenance.insert("source".into(), json!("the Copernicus DEM GLO-30 (AWS open data), cut to the view"));
+    provenance.insert("verticalDatum".into(), json!("EGM2008"));
+    let opts = ImportOptions {
+        key: format!("{}|raster", tmp.to_string_lossy()),
+        name: Some(r.name.clone().unwrap_or_else(|| "Elevation (Copernicus DEM GLO-30)".into())),
+        provenance,
+        ..Default::default()
+    };
+    let out = import::import(store, blobs, &opts, false).map(|r| r.dataset);
+    let _ = std::fs::remove_file(&tmp);
+    // Heights are metres above EGM2008: recorded so the terrain tools need not ask.
+    let mut rec = out?;
+    if let Some(ri) = rec.raster.as_mut() {
+        ri.unit = Some("metre".into());
+    }
+    store.update_record(&rec)?;
+    Ok(rec)
+}
+
 /// The search over a saved footprint layer (works offline): footprints as GeoJSON features.
 pub fn offline_search(
     store: &dyn FeatureStore,
@@ -238,4 +363,26 @@ pub fn pixel_preview(rec: &DatasetRecord, blobs: &Blobs, max: usize) -> Result<(
     out.create_copy(&DriverManager::get_driver_by_name("PNG")?, &name, &RasterCreationOptions::new())?;
     let bytes = gdal::vsi::get_vsi_mem_file_bytes_owned(&name).context("png encode")?;
     Ok((bytes, f, [w, h]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn copernicus_tiles_cover_the_box() {
+        let t = copernicus_tiles([75.7, 26.8, 75.9, 27.0]).unwrap();
+        assert_eq!(
+            t,
+            vec![format!(
+                "{COPERNICUS_DEM_BASE}/Copernicus_DSM_COG_10_N26_00_E075_00_DEM/Copernicus_DSM_COG_10_N26_00_E075_00_DEM.tif"
+            )]
+        );
+        let t = copernicus_tiles([-0.5, -0.5, 0.5, 0.5]).unwrap();
+        assert_eq!(t.len(), 4);
+        assert!(t.iter().any(|u| u.contains("S01_00_W001")));
+        assert!(t.iter().any(|u| u.contains("N00_00_E000")));
+        assert!(copernicus_tiles([0.0, 0.0, 2.0, 0.5]).is_err());
+        assert!(copernicus_tiles([1.0, 0.0, 0.0, 0.5]).is_err());
+    }
 }

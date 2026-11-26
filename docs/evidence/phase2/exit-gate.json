@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-26T23:20:37+0530",
+  "generated": "2026-11-27T00:34:15+0530",
   "platform": "win32",
   "api": {
     "drivers": [
@@ -34,7 +34,7 @@
         "epsg": 4326,
         "raster": null,
         "status": 200,
-        "seconds": 0.42,
+        "seconds": 0.35,
         "passed": true
       },
       {
@@ -51,7 +51,7 @@
         "epsg": 4326,
         "raster": null,
         "status": 200,
-        "seconds": 0.15,
+        "seconds": 0.14,
         "passed": true
       },
       {
@@ -68,7 +68,7 @@
         "epsg": 28992,
         "raster": null,
         "status": 200,
-        "seconds": 0.35,
+        "seconds": 0.37,
         "passed": true
       },
       {
@@ -119,7 +119,7 @@
         "epsg": 4326,
         "raster": null,
         "status": 200,
-        "seconds": 0.03,
+        "seconds": 0.02,
         "passed": true
       },
       {
@@ -136,7 +136,7 @@
         "epsg": 4326,
         "raster": null,
         "status": 200,
-        "seconds": 0.03,
+        "seconds": 0.02,
         "passed": true
       },
       {
@@ -153,7 +153,7 @@
         "epsg": 4326,
         "raster": null,
         "status": 200,
-        "seconds": 0.52,
+        "seconds": 0.46,
         "passed": true
       },
       {
@@ -170,7 +170,7 @@
         "epsg": 4326,
         "raster": null,
         "status": 200,
-        "seconds": 0.1,
+        "seconds": 0.09,
         "passed": true
       },
       {
@@ -204,7 +204,7 @@
         "epsg": 4326,
         "raster": 14494,
         "status": 200,
-        "seconds": 0.05,
+        "seconds": 0.04,
         "passed": true
       },
       {
@@ -221,7 +221,7 @@
         "epsg": 32632,
         "raster": 977543,
         "status": 200,
-        "seconds": 0.07,
+        "seconds": 0.06,
         "passed": true
       },
       {
@@ -383,29 +383,29 @@
   },
   "web": {
     "exit": 0,
-    "seconds": 62.0,
+    "seconds": 62.4,
     "expected": 4,
     "unexpected": 0,
     "tests": [
       {
         "title": "ING-01: upload, review and import a CSV with a bad row; unsupported files and missing CRS recover readably",
         "status": "passed",
-        "ms": 3977
+        "ms": 3915
       },
       {
         "title": "ING-02..05: WMS live layer, WFS and OGC API snapshots, REST refresh with ETag; unsupported service and CRS are readable",
         "status": "passed",
-        "ms": 36105
+        "ms": 35989
       },
       {
         "title": "EDIT-01..05: working copy of a public layer \u2014 table edit, calculator, filter, draw, validate, undo/redo, export, reload; the pinned source is unchanged",
         "status": "passed",
-        "ms": 10388
+        "ms": 10345
       },
       {
         "title": "OUT-05: offline package \u2014 estimate, build, link serves a manifest and byte ranges",
         "status": "passed",
-        "ms": 10014
+        "ms": 10909
       }
     ]
   },
@@ -414,7 +414,7 @@
     "editedFid": 1,
     "editedName": "Phase 2 edit",
     "pinnedRevision": "osm-zh-261118",
-    "packageLink": "http://127.0.0.1:8787/api/v1/packages/fuS0Eek7bWr7B9r34DWpIaVg",
+    "packageLink": "http://127.0.0.1:8787/api/v1/packages/Kj0ayae6Br8AtdvBqgzPmy37",
     "packageBytes": 81605456,
     "packageEntries": 40
   },
@@ -427,18 +427,18 @@
     }
   },
   "desktop": {
-    "package_link_via_proxy": "http://127.0.0.1:8788/api/v1/packages/fuS0Eek7bWr7B9r34DWpIaVg",
+    "package_link_via_proxy": "http://127.0.0.1:8788/api/v1/packages/Kj0ayae6Br8AtdvBqgzPmy37",
     "proxy_rate_bytes_per_s": 3145728,
     "pkg_start": {
       "exit": 0,
-      "seconds": 11.7,
+      "seconds": 11.6,
       "expected": 1,
       "unexpected": 0,
       "tests": [
         {
           "title": "@pkg-start download a hosted package by link, pause and resume, then close the app mid-download",
           "status": "passed",
-          "ms": 10676
+          "ms": 10640
         }
       ],
       "app": "exited",
@@ -446,38 +446,38 @@
     },
     "after_interruption": {
       "partial_files": 1,
-      "partial_bytes": 14876672
+      "partial_bytes": 15204352
     },
     "pkg_resume": {
       "exit": 0,
-      "seconds": 20.5,
+      "seconds": 20.4,
       "expected": 1,
       "unexpected": 0,
       "tests": [
         {
           "title": "@pkg-resume relaunch: the same link resumes from the kept bytes, verifies and installs the project",
           "status": "passed",
-          "ms": 19597
+          "ms": 19466
         }
       ],
       "app": "exited",
-      "seconds_total": 23.6
+      "seconds_total": 23.4
     },
     "resume_requests": {
       "ranged": 1,
       "full": 16,
-      "bytes_after_relaunch": 54720337
+      "bytes_after_relaunch": 54392657
     },
     "offline_edit": {
       "exit": 0,
-      "seconds": 4.8,
+      "seconds": 4.7,
       "expected": 1,
       "unexpected": 0,
       "tests": [
         {
           "title": "@offline-edit network blocked: open the installed project, edit, undo, redo and export the working copy",
           "status": "passed",
-          "ms": 3868
+          "ms": 3772
         }
       ],
       "app": "exited",
@@ -485,26 +485,26 @@
     },
     "offline_reload": {
       "exit": 0,
-      "seconds": 2.5,
+      "seconds": 2.6,
       "expected": 1,
       "unexpected": 0,
       "tests": [
         {
           "title": "@offline-reload relaunch offline: the edit and revision persisted; the pinned public source is unchanged",
           "status": "passed",
-          "ms": 1638
+          "ms": 1662
         }
       ],
       "app": "terminated by harness",
-      "seconds_total": 25.6
+      "seconds_total": 25.8
     },
     "state": {
-      "interruptedAtFraction": 0.3280963591453983,
-      "interruptedAtBytes": 26774453,
+      "interruptedAtFraction": 0.32637412135776805,
+      "interruptedAtBytes": 26633909,
       "projectName": "Delft example (offline)",
-      "resumedBytes": 14876672,
-      "keptBytes": 26905525,
-      "interruptedBefore": 26774453,
+      "resumedBytes": 15204352,
+      "keptBytes": 27233205,
+      "interruptedBefore": 26633909,
       "offlineFid": 2,
       "offlineRevision": 4
     },

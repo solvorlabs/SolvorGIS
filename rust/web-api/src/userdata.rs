@@ -778,7 +778,8 @@ pub async fn build_package(
     let ds = state.dataset.clone();
     let ub = blobs(&state).map_err(classify)?;
     let pb = package_blobs(&state).map_err(classify)?;
-    let m = blocking(move || package::build(&ds, Some(&st), Some(&ub), &pb, &req)).await?;
+    let p = policy(&state);
+    let m = blocking(move || package::build_with(&ds, Some(&st), Some(&ub), &pb, &req, Some(&p))).await?;
     let t = token();
     sqlx::query(
         "INSERT INTO solvor_packages (token, owner_id, project_id, manifest) VALUES ($1, $2, $3, $4)",

@@ -90,7 +90,7 @@ function SignIn({ catalog, transport, onDone }: { catalog: DataSetCatalog; trans
   return (
     <StartShell catalog={catalog} transport={transport} label={mode === "signin" ? "Sign in" : "Create account"}>
       <h1 className="start-title">{mode === "signin" ? "Sign in to Solvor GIS" : "Create your Solvor GIS account"}</h1>
-      <p className="start-lede">Your projects and published maps for {catalog.region.name}.</p>
+      <p className="start-lede">Your projects and published maps, anywhere in the world. Ready-made data: {catalog.region.name}.</p>
       <form
         className="start-form auth-form"
         onSubmit={async (e) => {

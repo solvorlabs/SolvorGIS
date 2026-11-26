@@ -106,7 +106,9 @@ export function ProjectPicker({
     >
         <h1 className="start-title">Open a map</h1>
         <p className="start-lede">
-          {local ? `Public map data for ${catalog.region.name} is installed on this device.` : `Public map data for ${catalog.region.name}.`}
+          {local
+            ? `Work anywhere in the world. Ready-made data for ${catalog.region.name} is installed on this device; elsewhere, data comes from free online sources.`
+            : `Work anywhere in the world, with ready-made data for ${catalog.region.name}; elsewhere, data comes from free online sources.`}
         </p>
         <div className="start-actions">
           <button data-tip="Create a copy of the example map" type="button" className="start-action primary" disabled={busy} onClick={() => create("example")} data-testid="new-example">

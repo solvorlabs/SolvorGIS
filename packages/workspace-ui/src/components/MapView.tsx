@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { bearing, formatArea as formatAr, formatCoordinate, formatDistance as formatLen, type LngLat, lineLength, polygonArea } from "../geo";
 import { attributesText, copyText } from "../clipboard";
 import { notify } from "../notify";
-import { ONLINE_TERRAIN_ID, TERRARIUM, basemapKind, basemapProperties, elevationAnywhere, onlineAllowed, outsideRegion, pickBasemapFeature, reversePlace } from "../online";
+import { ONLINE_TERRAIN_ID, TERRARIUM, basemapKind, basemapProperties, elevationAnywhere, onlineAllowed, outsideRegion, nearbyPlaces, pickBasemapFeature, reversePlace } from "../online";
 import { type MenuItem, openMenu } from "./ContextMenu";
 import { CopyIcon } from "./icons";
 import { ensureMapLibre } from "../maplibre";
@@ -362,8 +362,30 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
           divider: true,
           run: () =>
             void reversePlace(p)
-              .then((r) => notify(r ? `${r.label} (${r.category}) · online` : "Nothing recorded here", { action: r ? { label: "Copy", run: () => void copyText(r.label, "Place") } : undefined, ms: 9000 }))
+              .then((r) =>
+                notify(r ? `${r.label} (${r.category}), ${r.distanceM < 15 ? "here" : `${Math.round(r.distanceM)} m away`} · online` : "Nothing recorded here", {
+                  action: r ? { label: "Copy", run: () => void copyText(r.label, "Place") } : undefined,
+                  ms: 9000,
+                }),
+              )
               .catch((err: unknown) => notify(`Could not look up this place: ${err instanceof Error ? err.message : String(err)}`, { tone: "error" })),
+        });
+        items.push({
+          label: "What's nearby?",
+          run: () => {
+            notify("Looking for places nearby…", { ms: 4000 });
+            void nearbyPlaces(p, 500, 6)
+              .then((list) => {
+                if (!list.length) return notify("No named places within 500 m (OpenStreetMap)", { ms: 7000 });
+                const text = list.map((n) => `${n.name} (${n.kind.toLowerCase()}, ${Math.round(n.distanceM)} m)`).join(" · ");
+                const first = list[0];
+                notify(`Nearby: ${text} · online`, {
+                  ms: 15000,
+                  action: first ? { label: `Directions to ${first.name.length > 18 ? `${first.name.slice(0, 17)}…` : first.name}`, run: () => ws.setState({ routeStops: [{ lon: p[0], lat: p[1], label: shown }, { lon: first.lon, lat: first.lat, label: first.name }], panel: "directions" }) } : undefined,
+                });
+              })
+              .catch((err: unknown) => notify(`Could not look for places nearby: ${err instanceof Error ? err.message : String(err)}`, { tone: "error" }));
+          },
         });
       } else if (loc) {
         items.push({
@@ -379,6 +401,17 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
                 notify(text, { action: { label: "Copy", run: () => void copyText(near?.label ?? area?.name ?? shown, "Place") }, ms: 9000 });
               })
               .catch((err: unknown) => notify(`Could not look up this place: ${err instanceof Error ? err.message : String(err)}`, { tone: "error" })),
+        });
+        items.push({
+          label: "What's nearby?",
+          run: () =>
+            void loc
+              .reverse(st.projectId, { lon: p[0], lat: p[1], limit: 6, radiusM: 500 })
+              .then((r) => {
+                if (!r.nearest.length) return notify(r.message ?? "No places recorded within 500 m", { ms: 7000 });
+                notify(`Nearby: ${r.nearest.map((n) => `${n.label} (${n.category.toLowerCase()}, ${Math.round(n.distance)} ${n.units})`).join(" · ")}`, { ms: 15000 });
+              })
+              .catch((err: unknown) => notify(`Could not look for places nearby: ${err instanceof Error ? err.message : String(err)}`, { tone: "error" })),
         });
       }
       items.push({

@@ -166,6 +166,8 @@ export interface ImportOptions {
   yColumn?: string;
   wktColumn?: string;
   aoi?: [number, number, number, number];
+  /** Where the data came from (provider, URL…), kept in the dataset's lineage. */
+  provenance?: Record<string, unknown>;
 }
 
 export interface ImportResult {
@@ -285,6 +287,17 @@ export interface PackageRequest {
   includeSearch?: boolean;
   includeRouting?: boolean;
   includePopulation?: boolean;
+  /** The online basemap, downloaded for the area when the package is built (an offline area). */
+  basemap?: {
+    kind: "street" | "satellite" | "terrain";
+    provider: string;
+    name: string;
+    maxzoom: number;
+    styleUrl?: string;
+    tiles?: string[];
+    dem?: { tiles: string[]; maxzoom: number };
+    limits: { maxTiles: number; maxBytes: number; parallel: number };
+  };
 }
 
 export interface EstimateEntry {
@@ -884,6 +897,8 @@ export interface EoApi {
   /** URL of a pixel-space PNG of a raster (georeferencing). */
   pixelsUrl(projectId: string, id: string, max: number): string;
   materialize(projectId: string, body: { href: string; item: Record<string, unknown>; asset?: string; aoi?: [number, number, number, number]; name?: string }): Promise<{ dataset: DatasetRecord }>;
+  /** Copernicus DEM GLO-30 for an area (at most 1° per side), stored as a project raster. */
+  elevationForArea?(projectId: string, body: { aoi: [number, number, number, number]; name?: string }): Promise<{ dataset: DatasetRecord }>;
   offline(projectId: string, body: { datasetId: string; bbox?: [number, number, number, number]; datetime?: string; maxCloud?: number }): Promise<{ features: StacFootprint[]; matched: number }>;
   importGhcn(projectId: string, file: File, station: WeatherStation, name?: string): Promise<{ dataset: DatasetRecord; summary: Record<string, unknown> }>;
   georefFit(gcps: Gcp[], gcpCrs: string, order?: number): Promise<GeorefFit>;

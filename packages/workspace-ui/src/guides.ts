@@ -87,13 +87,12 @@ export const GUIDES: Guide[] = [
     steps: [
       "Move and zoom the map to the area you need, then open Browse Data.",
       "Under Data for this area, select Get for this view on a layer: buildings, roads and paths, railways, water bodies, waterways, land use and parks, shops and amenities, place names or administrative boundaries. They keep the installed layers' colours.",
-      "Satellite imagery: Find scenes for this view searches Sentinel-2 scenes. Hillshade: use the Terrain basemap. Elevation is used online automatically.",
+      "Satellite imagery: Find scenes for this view searches Sentinel-2 scenes. Hillshade: use the Terrain basemap. Elevation: Get elevation for this view adds the Copernicus DEM (30 m) for the terrain tools. Population: opens the online WorldPop tools.",
       "For anything else, type an OpenStreetMap tag under Any OpenStreetMap tag, for example amenity=school, and select Get data.",
       "The features are imported like a file: style them, open the table, analyse them, or use them offline.",
     ],
     notes: [
       "Areas are limited by layer (for example about 12 km² for buildings) to keep downloads fair; zoom in for dense cities.",
-      "Population estimates are not available online yet; they come with region data packs.",
       "The data comes from the public Overpass API, which is shared and sometimes busy: Solvor GIS retries and tries a second server.",
       "OpenStreetMap data is © OpenStreetMap contributors under the ODbL; keep the attribution when you share results.",
     ],
@@ -106,15 +105,19 @@ export const GUIDES: Guide[] = [
     steps: [
       "Search: places and addresses anywhere come from an online search (marked “online”) when the installed index has no match.",
       "New projects: choose “New blank project” and search the place where you want to work.",
-      "Click buildings, places and roads on the basemap to see what they are; right-click → What's here? names the nearest place.",
+      "Click buildings, places and roads on the basemap to see what they are; right-click → What's here? names the nearest place, and What's nearby? lists named places within 500 m.",
       "Elevation, profiles and 3D use the online Terrain Tiles where no elevation model is installed; 3D buildings come from the basemap.",
+      "Terrain tools (slope, aspect, hillshade, contours, watersheds): Terrain or Browse Data → Get elevation for this view adds the Copernicus DEM (30 m) for the view, up to 1° on each side.",
+      "Population: the Population panel counts people in the view or in each area of a layer, and adds population maps (WorldPop, 100 m, 2015–2030).",
       "Data: Browse Data → Data for this area brings the same layers for the area on screen into the project.",
-      "Directions, optimised stop order and drive-time areas use the public FOSSGIS Valhalla server (OpenStreetMap data) when a stop is outside the installed roads.",
+      "Directions, optimised stop order, drive-time areas (with population) and, in Analyze, drive-time areas, service areas and travel matrices use the public FOSSGIS Valhalla server (OpenStreetMap data) when a place is outside the installed roads.",
+      "Offline packages of an area elsewhere include the basemap for that area, downloaded when the package is built.",
     ],
     notes: [
       "The FOSSGIS route server is free with fair use and has no availability guarantee; Solvor GIS sends at most one request per second, only when you ask for a route.",
-      "Exact reachable roads, population and catchments need region data for now.",
-      "Online lookups send what you search, where you click and your route stops to Photon (komoot), AWS Terrain Tiles, the Overpass API and FOSSGIS; nothing is sent in offline mode.",
+      "Outside the installed roads, service areas are approximate polygons, not exact reachable roads; travel matrices take up to 50 × 50 places.",
+      "WorldPop is free without an account up to 1,000 requests a day.",
+      "Online lookups send what you search, where you click, your route stops and the areas you count to Photon (komoot), AWS (Terrain Tiles, Copernicus DEM), the Overpass API, FOSSGIS and WorldPop; nothing is sent in offline mode.",
     ],
   },
   {
@@ -209,8 +212,9 @@ export const GUIDES: Guide[] = [
       "Import a DEM as a GeoTIFF (Add Data). Each pixel should hold an elevation in metres.",
       "Open Terrain: the DEM appears under Elevation sources with its resolution and vertical reference.",
       "Choose it as the Profile source for elevation profiles and in 3D, or use it in Analyze for slope, aspect, hillshade, contours and flow tools.",
+      "No DEM of your own? With a connection, Get elevation for this view (Terrain) adds the Copernicus DEM (30 m) for the area on screen.",
     ],
-    notes: ["The installed data includes the Copernicus DEM (30 m) for the installed region only."],
+    notes: ["The installed data includes the Copernicus DEM (30 m) for the installed region; elsewhere the same model is downloaded for the view (up to 1° on each side)."],
   },
   {
     id: "packages",
@@ -222,7 +226,10 @@ export const GUIDES: Guide[] = [
       "Select Build package. Share the package link, or save it as a .sgispack file.",
       "In the desktop app: on the start screen choose Import offline package, then paste the link or choose the .sgispack file. Downloads resume if they are interrupted.",
     ],
-    notes: ["Older .solvorpack files still open.", "Basemap offline areas are separate (Layers → Basemap → Settings → Offline areas)."],
+    notes: [
+      "Include the basemap for this area: the on-screen online basemap is downloaded for the package area when the package is built (within the provider's limits) and opens offline with the project.",
+      "Older .solvorpack files still open.",
+    ],
   },
 ];
 

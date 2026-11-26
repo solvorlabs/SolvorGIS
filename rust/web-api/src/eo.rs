@@ -97,6 +97,20 @@ pub async fn materialize(
     Ok(Json(json!({"dataset": rec})))
 }
 
+pub async fn elevation(
+    State(state): State<Shared>,
+    user: AuthUser,
+    Path(pid): Path<String>,
+    Json(b): Json<eo::DemRequest>,
+) -> ApiResult<Json<Value>> {
+    owned(&state, &user, &pid).await?;
+    let st = store(&state, &user, &pid);
+    let bl = blobs(&state).map_err(classify)?;
+    let p = policy(&state);
+    let rec = blocking(move || eo::elevation_for_area(&st, &bl, &b, &p)).await?;
+    Ok(Json(json!({"dataset": rec})))
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OfflineBody {

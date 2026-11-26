@@ -261,6 +261,7 @@ pub fn run() {
             eo::eo_value,
             eo::eo_set_time,
             eo::eo_materialize,
+            eo::eo_elevation,
             eo::eo_offline,
             eo::eo_ghcn,
             eo::georef_fit,

@@ -170,6 +170,7 @@ pub fn router(state: Shared) -> Router {
         .route("/projects/{pid}/datasets/{id}/time", put(eo::set_time))
         .route("/projects/{pid}/datasets/{id}/pixels.png", get(eo::pixels))
         .route("/projects/{pid}/stac/materialize", post(eo::materialize))
+        .route("/projects/{pid}/eo/elevation", post(eo::elevation))
         .route("/projects/{pid}/stac/offline", post(eo::offline))
         .route("/projects/{pid}/weather/ghcn", post(eo::ghcn))
         .route("/georef/fit", post(eo::georef_fit))

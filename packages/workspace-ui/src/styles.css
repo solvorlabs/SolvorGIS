@@ -732,3 +732,6 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 .area-item p { margin: 4px 0; }
 .installed-set { margin-top: 14px; }
 .installed-set > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+
+.analyze-away { display: block; }
+.analyze-away p { margin: 0 0 4px; }

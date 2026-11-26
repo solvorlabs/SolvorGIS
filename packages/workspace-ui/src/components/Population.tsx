@@ -6,7 +6,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { track } from "../analysis";
 import { type JobRecord, type LocationInfo, errorText } from "../data";
+import { onlineAllowed, outsideRegion } from "../online";
 import { type Workspace, useWs } from "../store";
+import { OnlinePopulation } from "./OnlinePopulation";
 
 function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
@@ -36,6 +38,10 @@ export function PopulationPanel({ ws }: { ws: Workspace }) {
   const [error, setError] = useState<string | null>(null);
   const loc = transport.data?.location;
   const japi = transport.data?.jobs;
+  const online = useWs(ws, (s) => onlineAllowed(s));
+  useWs(ws, (s) => s.doc.views[0]); // re-check where the map is when it moves
+  const vb = ws.getState().mapApi?.bounds();
+  const away = !!vb && outsideRegion([(vb[0] + vb[2]) / 2, (vb[1] + vb[3]) / 2], catalog.region.bbox);
 
   useEffect(() => {
     if (!loc) return;
@@ -87,7 +93,7 @@ export function PopulationPanel({ ws }: { ws: Workspace }) {
     return (
       <section className="panel" aria-label="Population">
         <PanelHead ws={ws} title="Population" />
-        <p className="muted">Population data is not available here.</p>
+        {online ? <OnlinePopulation ws={ws} /> : <p className="muted">Population data is not available here.</p>}
       </section>
     );
   }
@@ -96,7 +102,9 @@ export function PopulationPanel({ ws }: { ws: Workspace }) {
   return (
     <section className="panel" aria-label="Population" data-testid="population-panel">
       <PanelHead ws={ws} title="Population" />
-      {!pop && info && <p className="banner warning">{info.missing.find((m) => m.product === "population")?.reason ?? "No population product on this device."}</p>}
+      {online && (away || (!pop && info)) && <OnlinePopulation ws={ws} />}
+      {away && pop && <h3>Installed population ({catalog.region.name} only)</h3>}
+      {!pop && info && !online && <p className="banner warning">{info.missing.find((m) => m.product === "population")?.reason ?? "No population product on this device."}</p>}
       {pop && (
         <>
           <p className="muted small" data-testid="population-source">

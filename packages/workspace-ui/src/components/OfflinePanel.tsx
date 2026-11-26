@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { GuideLink } from "./Guides";
 import { type Estimate, type HostedPackage, type InstalledPackage, type PackageRequest, type StorageInfo, errorText, formatBytes } from "../data";
+import { packageBasemap } from "../basemaps";
+import { onlineAllowed, outsideRegion } from "../online";
 import { type Workspace, useWs } from "../store";
 
 function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
@@ -20,18 +22,34 @@ function usePackageRequest(ws: Workspace) {
   const [minZoom, setMin] = useState(12);
   const [maxZoom, setMax] = useState(15);
   const [name, setName] = useState(doc.name);
-  const [imagery, setImagery] = useState(true);
+  // Outside the installed region its products have nothing for the area: off by default.
+  const [startAway] = useState(() => {
+    const st = ws.getState();
+    const b = st.mapApi?.bounds();
+    return !!b && outsideRegion([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], st.catalog.region.bbox);
+  });
+  const [imagery, setImagery] = useState(!startAway);
   const [layers, setLayers] = useState(true);
-  const [search, setSearch] = useState(true);
-  const [routing, setRouting] = useState(true);
-  const [population, setPopulation] = useState(true);
+  const [search, setSearch] = useState(!startAway);
+  const [routing, setRouting] = useState(!startAway);
+  const [population, setPopulation] = useState(!startAway);
+  const [withBasemap, setWithBasemap] = useState(true);
+  const online = useWs(ws, (s) => onlineAllowed(s));
+  const region = useWs(ws, (s) => s.catalog.region);
+  useWs(ws, (s) => s.doc.views[0]); // the area is the current view
+  const view = ws.getState().mapApi?.bounds() ?? (region.bbox as [number, number, number, number]);
+  const away = outsideRegion([(view[0] + view[2]) / 2, (view[1] + view[3]) / 2], region.bbox);
+  // The on-screen online basemap, downloaded for the area when the package is built.
+  const bm = online ? packageBasemap(doc, view, maxZoom, name.trim() || doc.name) : null;
   const req = (): PackageRequest => {
     const b = ws.getState().mapApi?.bounds() ?? ws.getState().catalog.region.bbox as [number, number, number, number];
     const userIds: string[] = [];
     const walk = (ns: typeof doc.layerTree) => ns.forEach((n) => (n.kind === "layer" ? n.source.userDatasetId && datasets[n.source.userDatasetId] && userIds.push(n.source.userDatasetId) : walk(n.children)));
     walk(doc.layerTree);
-    return { name, bbox: b, minZoom, maxZoom, project: ws.getState().doc, userLayers: layers ? userIds : [], includeImagery: imagery, includeSearch: search, includeRouting: routing, includePopulation: population };
+    const basemap = withBasemap && online ? packageBasemap(doc, b, maxZoom, name.trim() || doc.name)?.request : undefined;
+    return { name, bbox: b, minZoom, maxZoom, project: ws.getState().doc, userLayers: layers ? userIds : [], includeImagery: imagery, includeSearch: search, includeRouting: routing, includePopulation: population, ...(basemap ? { basemap } : {}) };
   };
+  const only = away ? ` (${region.name.split(",")[0]} only)` : "";
   const form = (
     <div className="pkg-form">
       <label className="field">
@@ -49,9 +67,16 @@ function usePackageRequest(ws: Workspace) {
           <input type="number" min={0} max={18} value={maxZoom} onChange={(e) => setMax(Number(e.target.value))} aria-label="Maximum zoom" style={{ width: 60 }} />
         </label>
       </div>
+      {bm && (
+        <label className="check" data-testid="pkg-basemap">
+          <input type="checkbox" checked={withBasemap} onChange={(e) => setWithBasemap(e.target.checked)} />
+          Include the basemap for this area ({bm.provider.name} by {bm.provider.by}, up to zoom {bm.request.maxzoom}, about {formatBytes(bm.estimate.bytes)}). Downloaded when the package is built.
+        </label>
+      )}
+      {away && !bm && <p className="muted small">The basemap on screen cannot be downloaded (a custom basemap or one without offline downloads); the package will have no basemap here.</p>}
       <label className="check">
         <input type="checkbox" checked={imagery} onChange={(e) => setImagery(e.target.checked)} />
-        Include satellite imagery
+        Include satellite imagery{only}
       </label>
       <label className="check">
         <input type="checkbox" checked={layers} onChange={(e) => setLayers(e.target.checked)} />
@@ -59,15 +84,15 @@ function usePackageRequest(ws: Workspace) {
       </label>
       <label className="check">
         <input type="checkbox" checked={search} onChange={(e) => setSearch(e.target.checked)} />
-        Place search index (whole region)
+        Place search index (whole region){only}
       </label>
       <label className="check">
         <input type="checkbox" checked={routing} onChange={(e) => setRouting(e.target.checked)} />
-        Routing graph (whole region)
+        Routing graph (whole region){only}
       </label>
       <label className="check">
         <input type="checkbox" checked={population} onChange={(e) => setPopulation(e.target.checked)} />
-        Population (WorldPop)
+        Population (WorldPop){only}
       </label>
     </div>
   );

@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { addOutput, jobLabel, percent, refreshJobs, track } from "../analysis";
 import { type AnalysisSpec, type InputRef, JOB_ACTIVE, type JobRecord, type RecipeRecord, type ToolDef, type ToolParam, type Unresolved, errorText } from "../data";
+import { onlineAllowed, outsideRegion } from "../online";
+import { needsOnline, runOnline } from "../onlineAnalysis";
 import { type Workspace, useWs } from "../store";
 import { SeriesChart, type SeriesPoint } from "./Imagery";
+import { addElevationForView, elevationTooBig } from "./OsmData";
 
 function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
@@ -89,6 +92,12 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
   const [recipes, setRecipes] = useState<RecipeRecord[]>([]);
   const [recipeName, setRecipeName] = useState<Record<string, string>>({});
   const [replay, setReplay] = useState<{ recipe: RecipeRecord; unresolved?: Unresolved[]; chain?: string; expected?: Array<string | null> } | null>(null);
+  const [demBusy, setDemBusy] = useState(false);
+  const online = useWs(ws, (s) => onlineAllowed(s));
+  const regionName = catalog.region.name;
+  useWs(ws, (s) => s.doc.views[0]); // re-check where the map is when it moves
+  const vb = ws.getState().mapApi?.bounds();
+  const away = !!vb && outsideRegion([(vb[0] + vb[2]) / 2, (vb[1] + vb[3]) / 2], catalog.region.bbox);
 
   useEffect(() => {
     if (!api) return;
@@ -206,6 +215,15 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
 
   const run = async () => {
     try {
+      // Outside the installed region, travel and population tools use the online services.
+      if (online && !batch?.length && !draft.length) {
+        const spec = buildSpec() as AnalysisSpec & { tool: string };
+        if (needsOnline(ws, spec)) {
+          setMsg("Asking the online service…");
+          setMsg(await runOnline(ws, spec));
+          return;
+        }
+      }
       if (batch && batch.length > 0) {
         await submit({ name: `${tool?.title} × ${batch.length}`, maxParallel: 2, steps: batch.map((v) => ({ spec: buildSpec(v) })) });
         return;
@@ -260,6 +278,30 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
   return (
     <section className="panel analyze-panel" aria-label="Analyze" data-testid="analyze-panel">
       <PanelHead ws={ws} title="Analyze" />
+      {online && away && (
+        <div className="banner info small analyze-away" data-testid="analyze-away">
+          <p>
+            This view is outside {regionName}. Analyse the layers you add for this area (Browse Data → Data for this area). Drive-time areas, service areas, travel
+            matrices and population counts use online services here; terrain tools need elevation in the project.
+          </p>
+          {!readOnly && (
+            <button
+              type="button"
+              className="link-btn"
+              disabled={demBusy || elevationTooBig(ws.getState().mapApi?.bounds())}
+              onClick={() => {
+                setDemBusy(true);
+                void addElevationForView(ws)
+                  .catch((e) => setMsg(errorText(e)))
+                  .finally(() => setDemBusy(false));
+              }}
+              data-testid="analyze-get-dem"
+            >
+              {demBusy ? "Getting elevation…" : elevationTooBig(ws.getState().mapApi?.bounds()) ? "Zoom in to get elevation for this view" : "Get elevation for this view"}
+            </button>
+          )}
+        </div>
+      )}
       {!tool && (
         <>
           <input type="search" placeholder="Search tools" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search tools" />

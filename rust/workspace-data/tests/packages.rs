@@ -100,7 +100,33 @@ fn request(name: &str) -> PackageRequest {
         include_search: true,
         include_routing: true,
         include_population: true,
+        basemap: None,
     }
+}
+
+#[test]
+fn a_package_basemap_needs_a_connection() {
+    let Some(ds) = dataset() else {
+        eprintln!("data set not built; skipping");
+        return;
+    };
+    let mut req = request("With basemap");
+    req.basemap = Some(package::PackageBasemap {
+        kind: "street".into(),
+        provider: "openfreemap-liberty".into(),
+        name: "Street basemap".into(),
+        maxzoom: 14,
+        style_url: Some("https://tiles.openfreemap.org/styles/liberty".into()),
+        tiles: None,
+        dem: None,
+        limits: serde_json::from_value(
+            serde_json::json!({"maxTiles": 3000, "maxBytes": 52428800, "parallel": 4}),
+        )
+        .unwrap(),
+    });
+    let server = Blobs::new(tmp("nonet").join("blobs"));
+    let e = package::build(&ds, None, None, &server, &req).unwrap_err();
+    assert!(format!("{e:#}").contains("needs a connection"), "{e:#}");
 }
 
 #[test]

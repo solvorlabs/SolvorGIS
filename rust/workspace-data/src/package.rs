@@ -63,7 +63,33 @@ pub struct PackageRequest {
     pub include_routing: bool,
     #[serde(default = "yes")]
     pub include_population: bool,
+    /// The on-screen online basemap, downloaded for the package area when the package is built
+    /// (with the provider's limits) and carried as an offline area of the packaged project.
+    #[serde(default)]
+    pub basemap: Option<PackageBasemap>,
 }
+
+/// What to download of an online basemap (as for an offline area, without the area itself).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PackageBasemap {
+    /// street, satellite or terrain.
+    pub kind: String,
+    pub provider: String,
+    pub name: String,
+    pub maxzoom: u8,
+    #[serde(default)]
+    pub style_url: Option<String>,
+    #[serde(default)]
+    pub tiles: Option<Vec<String>>,
+    #[serde(default)]
+    pub dem: Option<crate::basemaps::DemTiles>,
+    pub limits: crate::basemaps::DownloadLimits,
+}
+
+/// Role of package entries that are files of a downloaded basemap area
+/// (`basemaps/<fileId>/<file>`), restored into the project's basemap folder on install.
+pub const BASEMAP_ROLE: &str = "basemap";
 
 fn yes() -> bool {
     true
@@ -425,15 +451,46 @@ pub fn build(
     out: &Blobs,
     r: &PackageRequest,
 ) -> Result<Manifest> {
+    build_with(ds, store, user_blobs, out, r, None)
+}
+
+/// Build a package; `net` allows downloading the requested online basemap for the area.
+pub fn build_with(
+    ds: &DataSet,
+    store: Option<&dyn FeatureStore>,
+    user_blobs: Option<&Blobs>,
+    out: &Blobs,
+    r: &PackageRequest,
+    net: Option<&NetPolicy>,
+) -> Result<Manifest> {
     check_request(r)?;
     let id = crate::model::new_id();
     let work = out.tmp_dir()?.join(format!("build-{id}"));
     fs::create_dir_all(&work)?;
-    let res = build_inner(ds, store, user_blobs, out, r, &id, &work);
+    let res = build_inner(ds, store, user_blobs, out, r, &id, &work, net);
     let _ = fs::remove_dir_all(&work);
     res
 }
 
+/// Files under a folder, as (path relative to it with `/`, full path).
+fn files_under(dir: &Path) -> Result<Vec<(String, PathBuf)>> {
+    let mut out = vec![];
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        for e in fs::read_dir(&d)? {
+            let p = e?.path();
+            if p.is_dir() {
+                stack.push(p);
+            } else if let Ok(rel) = p.strip_prefix(dir) {
+                out.push((rel.to_string_lossy().replace('\\', "/"), p.clone()));
+            }
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
+#[allow(clippy::too_many_arguments)]
 fn build_inner(
     ds: &DataSet,
     store: Option<&dyn FeatureStore>,
@@ -442,6 +499,7 @@ fn build_inner(
     r: &PackageRequest,
     id: &str,
     work: &Path,
+    net: Option<&NetPolicy>,
 ) -> Result<Manifest> {
     let mut entries: Vec<ManifestEntry> = Vec::new();
     let put = |path: &str, file: &Path, role: &str, entries: &mut Vec<ManifestEntry>| -> Result<()> {
@@ -552,6 +610,44 @@ fn build_inner(
             user_layers.push(UserLayer { path, record: st.get(lid)? });
         }
     }
+    // The online basemap for the area, as an offline area of the packaged project.
+    let mut basemap_area: Option<Value> = None;
+    if let Some(bm) = &r.basemap {
+        let p = net.ok_or_else(|| anyhow!("including the basemap needs a connection"))?;
+        let root = work.join("basemaps");
+        fs::create_dir_all(&root)?;
+        let req = crate::basemaps::DownloadRequest {
+            job_id: format!("pkg-{id}"),
+            kind: bm.kind.clone(),
+            provider: bm.provider.clone(),
+            bbox: r.bbox,
+            minzoom: 0,
+            maxzoom: bm.maxzoom.min(r.max_zoom.max(1)),
+            style_url: bm.style_url.clone(),
+            tiles: bm.tiles.clone(),
+            dem: bm.dem.clone(),
+            limits: bm.limits.clone(),
+        };
+        let f = crate::basemaps::download(&req, &root, p, &AtomicBool::new(false), &|_| {})
+            .context("the basemap for the area could not be downloaded")?;
+        for (rel, path) in files_under(&root.join(&f.file_id))? {
+            put(&format!("basemaps/{}/{rel}", f.file_id), &path, BASEMAP_ROLE, &mut entries)?;
+        }
+        let round = |v: f64| (v * 1e6).round() / 1e6;
+        basemap_area = Some(json!({
+            "id": format!("off-{}", &id[id.len().saturating_sub(12)..]),
+            "kind": bm.kind,
+            "provider": bm.provider,
+            "name": bm.name.chars().take(100).collect::<String>(),
+            "bbox": r.bbox.map(round),
+            "minzoom": 0,
+            "maxzoom": req.maxzoom,
+            "fileId": f.file_id,
+            "tiles": f.tiles,
+            "bytes": f.bytes,
+            "createdAt": now(),
+        }));
+    }
     // Package catalog: the kept sources and files, re-pinned to this package.
     let version = format!("{}-{}", chrono::Utc::now().format("%Y.%m.%d"), &id[id.len() - 8..]);
     let pkg_id = format!("pkg-{id}");
@@ -565,7 +661,7 @@ fn build_inner(
     catalog["files"] = json!(
         entries
             .iter()
-            .filter(|e| e.role != "user-layer")
+            .filter(|e| e.role != "user-layer" && e.role != BASEMAP_ROLE)
             .map(|e| json!({"path": e.path, "bytes": e.bytes, "sha256": e.sha256}))
             .collect::<Vec<_>>()
     );
@@ -579,6 +675,14 @@ fn build_inner(
     let mut project = r.project.clone();
     if project.is_object() {
         project["dataSet"] = json!({"id": pkg_id, "version": version});
+        // Offline areas downloaded on this device have no files in the package; the package's
+        // own area (when included) replaces them.
+        if basemap_area.is_some() && !project["basemaps"].is_object() {
+            project["basemaps"] = json!({});
+        }
+        if project["basemaps"].is_object() {
+            project["basemaps"]["offline"] = json!(basemap_area.into_iter().collect::<Vec<_>>());
+        }
     }
     let attribution: Vec<String> = {
         let mut a: Vec<String> = catalog["sources"]

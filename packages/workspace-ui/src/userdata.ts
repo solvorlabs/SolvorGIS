@@ -45,14 +45,24 @@ export async function importFeatures(
   fileName: string,
   extra?: Partial<MapLayer>,
 ): Promise<{ dataset: DatasetRecord; imported: number }> {
+  return importFile(ws, new File([JSON.stringify(fc)], fileName, { type: "application/geo+json" }), name, extra);
+}
+
+/** Import a downloaded file (GeoJSON, GeoTIFF…) as a project layer and add it to the map. */
+export async function importFile(
+  ws: Workspace,
+  file: File,
+  name: string,
+  extra?: Partial<MapLayer>,
+  provenance?: Record<string, unknown>,
+): Promise<{ dataset: DatasetRecord; imported: number }> {
   const s = ws.getState();
   const data = s.transport.data;
   if (!data) throw new Error("project layers are not available here");
-  const file = new File([JSON.stringify(fc)], fileName, { type: "application/geo+json" });
   const probe = await data.upload([file]);
-  const layer = probe.report.layers[0];
+  const layer = probe.report.layers[0] ?? probe.report.rasters[0];
   if (!layer) throw new Error("the downloaded data could not be read");
-  const r = await data.import(s.projectId, probe.uploadId, { key: layer.key, name });
+  const r = await data.import(s.projectId, probe.uploadId, { key: layer.key, name, ...(provenance ? { provenance } : {}) });
   addUserLayer(ws, r.dataset, false, extra);
   return { dataset: r.dataset, imported: r.imported };
 }

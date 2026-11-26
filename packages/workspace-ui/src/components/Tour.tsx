@@ -72,7 +72,7 @@ function steps(region: string): Step[] {
     {
       targets: [],
       title: "Welcome to Solvor GIS",
-      body: `Maps, analysis and print for ${region}. This short tour shows where things are; it takes about a minute.`,
+      body: `Maps, analysis and print anywhere in the world, with ready-made data for ${region} on hand. This short tour shows where things are; it takes about a minute.`,
     },
     {
       targets: ['[data-tour="search"]'],

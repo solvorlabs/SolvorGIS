@@ -79,6 +79,7 @@ export function localData(base: string): UserDataApi {
       setTime: (projectId, id, time) => call("eo_set_time", { projectId, id, time }),
       pixelsUrl: (projectId, id, max) => `${base}/userdata/${projectId}/${id}/pixels.png?max=${max}`,
       materialize: (projectId, body) => call("eo_materialize", { projectId, body }),
+      elevationForArea: (projectId, body) => call("eo_elevation", { projectId, body }),
       offline: (projectId, body) => call("eo_offline", { projectId, body }),
       async importGhcn(projectId, file, station, name) {
         const uploadId = await uploadFiles([file]);

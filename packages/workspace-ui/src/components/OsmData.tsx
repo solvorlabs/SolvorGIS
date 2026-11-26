@@ -3,9 +3,9 @@
  *
  * - `AreaData`: one card per data set layer with its online equivalent for the current view.
  *   OpenStreetMap layers download through the Overpass API and are imported into the project as
- *   editable layers with the data set's style; imagery, hillshade and elevation point to the
- *   online imagery search, the Terrain basemap and the automatic online elevation; population
- *   says that it needs region data.
+ *   editable layers with the data set's style; elevation downloads the Copernicus DEM for the
+ *   view (for the terrain tools); imagery and hillshade point to the online imagery search and
+ *   the Terrain basemap; population opens the online WorldPop tools.
  * - `OsmData`: any OpenStreetMap tag (key or key=value) for the current view, anywhere.
  */
 import type { MapLayer } from "@solvor/contracts";
@@ -14,7 +14,7 @@ import { errorText } from "../data";
 import { notify } from "../notify";
 import { OSM_CATEGORIES, type OsmCategory, boxKm2, fetchOsm, keepGeometry, onlineAllowed, osmCategoryOf, osmToGeoJSON, overpassQuery } from "../online";
 import { type Workspace, useWs } from "../store";
-import { importFeatures } from "../userdata";
+import { addUserLayer, importFeatures } from "../userdata";
 import { GuideLink } from "./Guides";
 
 type Box = [number, number, number, number];
@@ -37,6 +37,32 @@ async function downloadOsm(ws: Workspace, cat: OsmCategory, opts: { tag?: string
   say(null);
   const box = r.dataset.bbox;
   notify(`Added ${r.imported.toLocaleString()} features: ${name}`, { tone: "success", action: box ? { label: "Zoom to them", run: () => ws.getState().mapApi?.fitBounds(box) } : undefined });
+}
+
+/** Largest view for one elevation download, in degrees on each side (the server's limit). */
+export const ELEVATION_MAX_DEG = 1;
+
+export function elevationTooBig(b: Box | null | undefined): boolean {
+  return !b || b[2] - b[0] > ELEVATION_MAX_DEG || b[3] - b[1] > ELEVATION_MAX_DEG;
+}
+
+/**
+ * Copernicus DEM GLO-30 for the current view, stored in the project (hidden on the map), so the
+ * terrain tools (slope, aspect, hillshade, contours, watersheds…) can use it anywhere.
+ */
+export async function addElevationForView(ws: Workspace): Promise<void> {
+  const s = ws.getState();
+  const b = s.mapApi?.bounds() as Box | undefined;
+  const eo = s.transport.data?.eo;
+  if (!b || !eo?.elevationForArea) throw new Error("elevation downloads are not available here");
+  if (elevationTooBig(b)) throw new Error(`zoom in: up to ${ELEVATION_MAX_DEG}° on each side (about 100 km)`);
+  const r = await eo.elevationForArea(s.projectId, { aoi: b });
+  addUserLayer(ws, r.dataset, false, { visible: false });
+  notify(`Added ${r.dataset.name} for this view (hidden on the map). Use it in Analyze for slope, contours, watersheds and more, and in Terrain.`, {
+    tone: "success",
+    ms: 10000,
+    action: { label: "Open Analyze", run: () => ws.setState({ panel: "analyze" }) },
+  });
 }
 
 function useView(ws: Workspace): Box | null {
@@ -90,11 +116,28 @@ function AreaCard({ ws, d, view }: { ws: Workspace; d: ReturnType<Workspace["get
       },
     };
   } else if (d.kind === "elevation") {
-    source = "AWS Terrain Tiles (online)";
-    note = "Used automatically here by the elevation tool, profiles and 3D.";
+    source = "Copernicus DEM GLO-30, 30 m (online)";
+    const big = elevationTooBig(view);
+    note = big
+      ? `Zoom in: up to ${ELEVATION_MAX_DEG}° on each side (about 100 km). Profiles and 3D use online elevation automatically.`
+      : "Profiles and 3D use online elevation automatically. Add it to the project for the terrain tools: slope, contours, watersheds and more.";
+    action = {
+      label: busy ? "Working…" : "Get elevation for this view",
+      tip: "Download the elevation model for the current view into the project",
+      disabled: busy || big || readOnly,
+      run: () => {
+        setBusy(true);
+        setMsg("Reading the elevation model…");
+        void addElevationForView(ws)
+          .then(() => setMsg(null))
+          .catch((e) => setMsg(errorText(e)))
+          .finally(() => setBusy(false));
+      },
+    };
   } else if (d.kind === "population") {
-    source = "Needs region data";
-    note = "Population estimates are not available online yet. They come with region data packs.";
+    source = "WorldPop, 100 m (online)";
+    note = "Count people in the view or in your areas, or add a population map of the view.";
+    action = { label: "Open population tools", tip: "Population for this area from WorldPop", run: () => ws.setState({ panel: "population" }) };
   } else {
     source = "Not available for this area";
     note = "This layer is only in the installed data set.";
@@ -110,7 +153,7 @@ function AreaCard({ ws, d, view }: { ws: Workspace; d: ReturnType<Workspace["get
       {note && <p className={`small ${cat && km2 > limit ? "warning" : "muted"}`}>{note}</p>}
       {action && (
         <div className="catalog-actions">
-          <button type="button" className={`btn ${cat ? "primary" : ""}`} disabled={action.disabled} onClick={action.run} data-tip={action.tip} data-testid="area-get">
+          <button type="button" className={`btn ${cat || d.kind === "elevation" ? "primary" : ""}`} disabled={action.disabled} onClick={action.run} data-tip={action.tip} data-testid="area-get">
             {action.label}
           </button>
         </div>

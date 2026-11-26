@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-26T23:22:56+0530",
+  "generated": "2026-11-27T00:36:34+0530",
   "platform": "win32",
   "oracle": {
     "buffers": 2116,
@@ -9,7 +9,7 @@
   },
   "web": {
     "exit": 0,
-    "seconds": 64.0,
+    "seconds": 59.8,
     "expected": 3,
     "unexpected": 0,
     "tests": [
@@ -28,7 +28,7 @@
     ]
   },
   "hosted_scratch": {
-    "peakBytes": 18455684,
+    "peakBytes": 4648029,
     "budgetBytes": 4294967296,
     "withinBudget": true,
     "trialStagingLeft": false,
@@ -39,23 +39,23 @@
   },
   "web_trial": {
     "baselineMapIdleMs": [
-      4834,
-      4815,
-      4602
+      4555,
+      4446,
+      4383
     ],
     "mapIdleMs": [
-      5276,
-      5768,
-      5551
+      4578,
+      4527,
+      4418
     ],
     "twoFramesMs": 3,
-    "cancelMs": 1349,
+    "cancelMs": 1352,
     "generation": 2
   },
   "desktop": {
     "analysis": {
       "exit": 0,
-      "seconds": 65.3,
+      "seconds": 73.6,
       "expected": 1,
       "unexpected": 0,
       "tests": [
@@ -81,24 +81,24 @@
     },
     "trial": {
       "baselineMapIdleMs": [
-        5841,
-        6102,
-        5903
+        6583,
+        6741,
+        6802
       ],
       "mapIdleMs": [
-        6113,
-        6154,
-        6064
+        7677,
+        7694,
+        7674
       ],
       "ipcMs": 5,
-      "cancelMs": 1859
+      "cancelMs": 841
     },
     "resumeFacts": {
       "interruptedCode": "interrupted",
       "retryGeneration": 2
     },
     "scratch": {
-      "peakBytes": 3082400,
+      "peakBytes": 3582845,
       "withinBudget": true,
       "stagingFilesLeft": []
     },

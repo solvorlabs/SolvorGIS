@@ -127,23 +127,30 @@ pub fn user_sources(records: &[DatasetRecord], blobs: &Blobs) -> Vec<ElevationSo
     records
         .iter()
         .filter(|r| r.raster.as_ref().is_some_and(|ri| ri.bands == 1))
+        // Grids tagged as something else (a population grid) are not elevation models.
+        .filter(|r| {
+            r.lineage.first().and_then(|l| l.detail.get("kind")).and_then(Value::as_str) != Some("population")
+        })
         .filter_map(|r| {
             let ri = r.raster.as_ref()?;
             let path = blobs.path(&ri.sha256).ok()?;
-            let source = r
-                .lineage
-                .first()
-                .and_then(|l| l.detail.get("source"))
-                .and_then(Value::as_str)
-                .unwrap_or("imported file");
+            let first = r.lineage.first();
+            let source =
+                first.and_then(|l| l.detail.get("source")).and_then(Value::as_str).unwrap_or("imported file");
+            let datum =
+                first.and_then(|l| l.detail.get("verticalDatum")).and_then(Value::as_str).map(str::to_string);
+            let doc = match &datum {
+                Some(d) => format!("Imported from {source}. Heights above {d}."),
+                None => format!("Imported from {source}. Vertical datum not recorded."),
+            };
             describe(
                 &path,
                 format!("user:{}", r.id),
                 r.name.clone(),
                 ri.unit.as_deref().and_then(VerticalUnits::parse),
+                datum,
                 None,
-                None,
-                format!("Imported from {source}. Vertical datum not recorded."),
+                doc,
             )
             .ok()
         })
