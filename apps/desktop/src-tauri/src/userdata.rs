@@ -14,6 +14,7 @@ use std::{
 use serde_json::{Value, json};
 use solvor_gis_engine::dataset::{DataSet, Resolved};
 use solvor_workspace_data::{
+    basemaps,
     blobs::Blobs,
     derive,
     edit::{self, EditRequest},
@@ -846,6 +847,136 @@ pub async fn storage_cleanup(ud: U<'_>, ws: W<'_>) -> Res<Value> {
         Ok(json!({"freedBytes": freed, "files": files}))
     })
     .await
+}
+
+// ------------------------------------------------------------------ basemap files
+
+/// Basemap files of a project: `projects/<id>/basemaps/<fileId>/`.
+pub(crate) fn basemap_root(ud: &UserData, project: &str) -> anyhow::Result<PathBuf> {
+    if project.is_empty() || !project.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') {
+        anyhow::bail!("invalid project id");
+    }
+    let dir = ud.root.join("projects").join(project);
+    if !dir.join("project.sqlite").exists() {
+        anyhow::bail!("project {project} not found");
+    }
+    Ok(dir.join("basemaps"))
+}
+
+/// Store a PMTiles or MBTiles file from an earlier raw upload.
+#[tauri::command]
+pub async fn bm_import(ud: U<'_>, project_id: String, upload_id: String) -> Res<Value> {
+    let ud = ud.inner().clone();
+    run(move || {
+        if !upload_id.chars().all(|c| c.is_ascii_alphanumeric()) {
+            anyhow::bail!("invalid upload id");
+        }
+        let root = basemap_root(&ud, &project_id)?;
+        let dir = ud.uploads().join(&upload_id);
+        let file = std::fs::read_dir(&dir)?
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| p.is_file())
+            .ok_or_else(|| anyhow::anyhow!("upload is empty"))?;
+        let f = basemaps::import_file(&file, &root)?;
+        let _ = std::fs::remove_dir_all(&dir);
+        val(f)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn bm_list(ud: U<'_>, project_id: String) -> Res<Value> {
+    let ud = ud.inner().clone();
+    run(move || val(basemaps::list(&basemap_root(&ud, &project_id)?))).await
+}
+
+#[tauri::command]
+pub async fn bm_remove(ud: U<'_>, ws: W<'_>, project_id: String, file_id: String) -> Res<Value> {
+    let ud = ud.inner().clone();
+    ws.release_handles();
+    run(move || {
+        basemaps::remove(&basemap_root(&ud, &project_id)?, &file_id)?;
+        Ok(json!({"removed": file_id}))
+    })
+    .await
+}
+
+/// Download an area of an online basemap (progress: `basemap-progress` events).
+#[tauri::command]
+pub async fn bm_download(
+    app: AppHandle,
+    ud: U<'_>,
+    project_id: String,
+    request: basemaps::DownloadRequest,
+) -> Res<Value> {
+    let ud = ud.inner().clone();
+    let p = ud.policy().map_err(err)?;
+    let root = basemap_root(&ud, &project_id).map_err(err)?;
+    let cancel = Arc::new(AtomicBool::new(false));
+    let job = request.job_id.clone();
+    ud.downloads.lock().expect("lock").insert(job.clone(), cancel.clone());
+    let res = tauri::async_runtime::spawn_blocking({
+        let ud = ud.clone();
+        let app = app.clone();
+        move || {
+            let r = basemaps::download(&request, &root, &p, &cancel, &|pr| {
+                let _ = app.emit("basemap-progress", &pr);
+            });
+            ud.downloads.lock().expect("lock").remove(&request.job_id);
+            r
+        }
+    })
+    .await
+    .map_err(|e| CommandError { code: "internal", message: e.to_string() })?;
+    match res {
+        Ok(f) => val(f).map_err(err),
+        Err(e) => {
+            let _ = app.emit("basemap-progress", json!({"jobId": job, "state": "error", "doneTiles": 0, "totalTiles": 0, "bytes": 0, "message": format!("{e:#}")}));
+            Err(err(e))
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn bm_cancel(ud: U<'_>, job_id: String) -> Res<Value> {
+    if let Some(c) = ud.downloads.lock().expect("lock").get(&job_id) {
+        c.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+    Ok(json!({"cancelled": job_id}))
+}
+
+/// `basemaps/<project>/<fileId>/<file>`: tile archives with range requests, styles, fonts and sprites.
+pub fn serve_basemap(ud: &UserData, rest: &str, range: Option<&str>) -> http::Response<Vec<u8>> {
+    let rest = percent_decode(rest);
+    let mut parts = rest.splitn(3, '/');
+    let (pid, fid, file) =
+        (parts.next().unwrap_or(""), parts.next().unwrap_or(""), parts.next().unwrap_or(""));
+    let path = match basemap_root(ud, pid).and_then(|root| basemaps::file_path(&root, fid, file)) {
+        Ok(p) => p,
+        Err(e) => return crate::text(400, &format!("{e:#}")),
+    };
+    let Ok(meta) = std::fs::metadata(&path) else { return crate::text(404, "not found") };
+    let etag = format!(
+        "{:x}-{:x}",
+        meta.len(),
+        meta.modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs())
+            .unwrap_or(0)
+    );
+    let mut r = crate::workspace::read_range(&path, meta.len(), &etag, range);
+    let ct = match path.extension().and_then(|e| e.to_str()).unwrap_or("") {
+        "json" => "application/json",
+        "png" => "image/png",
+        "pbf" => "application/x-protobuf",
+        _ => "application/octet-stream",
+    };
+    if let Ok(v) = http::HeaderValue::from_str(ct) {
+        r.headers_mut().insert(http::header::CONTENT_TYPE, v);
+    }
+    r
 }
 
 // ------------------------------------------------------------------ protocol (map data)

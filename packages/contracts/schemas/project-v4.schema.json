@@ -1,0 +1,1210 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://schemas.solvor.dev/v1/project-v4.schema.json",
+  "title": "ProjectDocumentV4",
+  "description": "Versioned Solvor GIS project document (schema version 4). Holds durable user intent only: no selection, hover or transient UI state. layerTree order is top-most first.",
+  "type": "object",
+  "required": [
+    "id",
+    "schemaVersion",
+    "name",
+    "createdAt",
+    "basemap",
+    "views",
+    "layerTree",
+    "bookmarks"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "$ref": "common.schema.json#/definitions/Id"
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 4,
+      "maximum": 4
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "dataSet": {
+      "$ref": "#/definitions/DataSetRef"
+    },
+    "basemap": {
+      "type": "string",
+      "enum": [
+        "street",
+        "satellite",
+        "terrain",
+        "none"
+      ]
+    },
+    "coordinatePreferences": {
+      "$ref": "#/definitions/CoordinatePreferences"
+    },
+    "views": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "$ref": "#/definitions/MapView"
+      }
+    },
+    "layerTree": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/definitions/LayerNode"
+      }
+    },
+    "bookmarks": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/definitions/Bookmark"
+      }
+    },
+    "firstUseTask": {
+      "type": "string",
+      "enum": [
+        "inspect-building",
+        "done"
+      ]
+    },
+    "time": {
+      "$ref": "#/definitions/TimeSlider"
+    },
+    "comparison": {
+      "$ref": "#/definitions/Comparison"
+    },
+    "layouts": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "$ref": "#/definitions/PrintLayout"
+      }
+    },
+    "charts": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/definitions/ChartSpec"
+      }
+    },
+    "dashboards": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "$ref": "#/definitions/Dashboard"
+      }
+    }
+  },
+  "definitions": {
+    "DataSetRef": {
+      "type": "object",
+      "description": "The immutable public data set revision this project's layers resolve against.",
+      "required": [
+        "id",
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "CoordinatePreferences": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "display": {
+          "type": "string",
+          "enum": [
+            "decimal_degrees",
+            "dms"
+          ]
+        },
+        "distanceUnits": {
+          "type": "string",
+          "enum": [
+            "metric",
+            "imperial"
+          ]
+        }
+      }
+    },
+    "MapView": {
+      "type": "object",
+      "required": [
+        "id",
+        "center",
+        "zoom"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "center": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "zoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "bearing": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 360
+        },
+        "pitch": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 85
+        }
+      }
+    },
+    "Bookmark": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "center",
+        "zoom"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "center": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "zoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "bearing": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 360
+        },
+        "pitch": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 85
+        }
+      }
+    },
+    "LayerStyle": {
+      "type": "object",
+      "description": "Per-layer display settings. Independent of source metadata; omitted keys use the dataset's default style.",
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "outlineColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "labels": {
+          "type": "boolean"
+        },
+        "bands": {
+          "type": "array",
+          "description": "Raster display: one band (grey or ramp) or three (RGB), 1-based.",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          }
+        },
+        "stretch": {
+          "type": "array",
+          "description": "Raster display: [min, max] of stored values per shown band.",
+          "maxItems": 3,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "colormap": {
+          "type": "string",
+          "description": "Raster display ramp for one band.",
+          "enum": [
+            "gray",
+            "viridis",
+            "ndvi",
+            "rdbu",
+            "thermal"
+          ]
+        },
+        "renderer": {
+          "$ref": "#/definitions/Renderer"
+        },
+        "label": {
+          "$ref": "#/definitions/LabelStyle"
+        }
+      }
+    },
+    "LayerSource": {
+      "type": "object",
+      "description": "Where a layer's data comes from: exactly one of a pinned public dataset, a user dataset of this project, or a live tile/map service.",
+      "additionalProperties": false,
+      "properties": {
+        "datasetLogicalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revisionId": {
+          "type": "string"
+        },
+        "userDatasetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-z]+$"
+        },
+        "service": {
+          "$ref": "#/definitions/ServiceSource"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "datasetLogicalId"
+          ]
+        },
+        {
+          "required": [
+            "userDatasetId"
+          ]
+        },
+        {
+          "required": [
+            "service"
+          ]
+        }
+      ]
+    },
+    "LayerNode": {
+      "oneOf": [
+        {
+          "$ref": "#/definitions/MapLayer"
+        },
+        {
+          "$ref": "#/definitions/LayerGroup"
+        }
+      ]
+    },
+    "MapLayer": {
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "source",
+        "visible",
+        "opacity"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "layer"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "source": {
+          "$ref": "#/definitions/LayerSource"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "style": {
+          "$ref": "#/definitions/LayerStyle"
+        },
+        "filter": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Saved attribute filter (expression language) applied when the layer is drawn."
+        }
+      }
+    },
+    "LayerGroup": {
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "visible",
+        "children"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "group"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "expanded": {
+          "type": "boolean"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LayerNode"
+          }
+        }
+      }
+    },
+    "ServiceSource": {
+      "type": "object",
+      "description": "A live tile or map service shown directly by the map (not a snapshot).",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "xyz",
+            "vectortiles",
+            "wms"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "tiles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "maxItems": 4
+        },
+        "pmtiles": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "layer": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "style": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "crs": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "tileSize": {
+          "type": "integer",
+          "enum": [
+            256,
+            512
+          ]
+        },
+        "minzoom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "maxzoom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "bounds": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "attribution": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "sourceLayer": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "TimeSlider": {
+      "type": "object",
+      "description": "Time slider state: the range shown and the current frame, in UTC. A frame is the half-open interval [start, end).",
+      "required": [
+        "start",
+        "end",
+        "step"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "end": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "step": {
+          "type": "string",
+          "enum": [
+            "hour",
+            "day",
+            "week",
+            "month",
+            "year"
+          ]
+        },
+        "frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Condition": {
+      "type": "object",
+      "required": [
+        "field",
+        "op"
+      ],
+      "additionalProperties": false,
+      "description": "One typed test on an attribute. `value` is a JSON scalar; `in` takes an array.",
+      "properties": {
+        "field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "type": "string",
+          "enum": [
+            "eq",
+            "ne",
+            "lt",
+            "le",
+            "gt",
+            "ge",
+            "in",
+            "isNull",
+            "notNull"
+          ]
+        },
+        "value": {}
+      }
+    },
+    "StyleRule": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "conditions",
+        "color"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "match": {
+          "type": "string",
+          "enum": [
+            "all",
+            "any"
+          ]
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Condition"
+          }
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "outlineColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "minZoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "maxZoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        }
+      }
+    },
+    "Category": {
+      "type": "object",
+      "required": [
+        "value",
+        "color"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {},
+        "label": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        }
+      }
+    },
+    "Renderer": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "How features are coloured (Phase 7). Breaks and categories are stored, so the map, the legend and every export use the same classes.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "single",
+            "categorized",
+            "graduated",
+            "choropleth",
+            "heatmap",
+            "rules"
+          ]
+        },
+        "field": {
+          "type": "string"
+        },
+        "normalizeBy": {
+          "type": "string",
+          "description": "Choropleth: divide `field` by this field."
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "equalInterval",
+            "quantile",
+            "jenks",
+            "manual"
+          ]
+        },
+        "classes": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 12
+        },
+        "breaks": {
+          "type": "array",
+          "description": "Interior class boundaries, ascending (k classes have k-1 breaks); a value equal to a break belongs to the upper class.",
+          "items": {
+            "type": "number"
+          }
+        },
+        "colors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          }
+        },
+        "ramp": {
+          "type": "string"
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Category"
+          }
+        },
+        "otherColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "nullColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "showOther": {
+          "type": "boolean"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/StyleRule"
+          }
+        },
+        "elseColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "weightField": {
+          "type": "string"
+        },
+        "radiusPx": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10
+        },
+        "summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "How the classes were computed: on all rows or a disclosed sample.",
+          "properties": {
+            "sampled": {
+              "type": "boolean"
+            },
+            "sampleSize": {
+              "type": "integer"
+            },
+            "total": {
+              "type": "integer"
+            },
+            "computedAt": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "LabelStyle": {
+      "type": "object",
+      "required": [
+        "expression"
+      ],
+      "additionalProperties": false,
+      "description": "Label text template (`{field}` references, literal text around them), scale range and placement.",
+      "properties": {
+        "expression": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "minZoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "maxZoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "sizePt": {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 48
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "haloColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "placement": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "point",
+            "line"
+          ]
+        },
+        "allowOverlap": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Comparison": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "linked"
+      ],
+      "additionalProperties": false,
+      "description": "Split view (Phase 7): a second pane with its own basemap, layers and view; linked panes share centre, scale and bearing.",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "linked": {
+          "type": "boolean"
+        },
+        "orientation": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "side",
+            "stacked"
+          ]
+        },
+        "active": {
+          "type": "string",
+          "enum": [
+            "left",
+            "right"
+          ]
+        },
+        "right": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "basemap": {
+              "type": "string",
+              "enum": [
+                "street",
+                "satellite",
+                "terrain",
+                "none"
+              ]
+            },
+            "layers": {
+              "type": "array",
+              "description": "Layer ids shown in the right pane (their own visibility applies to the left pane).",
+              "items": {
+                "type": "string"
+              }
+            },
+            "view": {
+              "$ref": "#/definitions/MapView"
+            }
+          }
+        }
+      }
+    },
+    "LayoutElement": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "anchor",
+        "xMm",
+        "yMm",
+        "wMm",
+        "hMm"
+      ],
+      "additionalProperties": false,
+      "description": "A page element placed by an offset from a page corner, so it keeps its place when the page size changes.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "title",
+            "text",
+            "legend",
+            "northArrow",
+            "scaleBar",
+            "attribution",
+            "annotation"
+          ]
+        },
+        "anchor": {
+          "type": "string",
+          "enum": [
+            "topLeft",
+            "topRight",
+            "bottomLeft",
+            "bottomRight"
+          ]
+        },
+        "xMm": {
+          "type": "number"
+        },
+        "yMm": {
+          "type": "number"
+        },
+        "wMm": {
+          "type": "number",
+          "minimum": 1
+        },
+        "hMm": {
+          "type": "number",
+          "minimum": 1
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "sizePt": {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 96
+        },
+        "lon": {
+          "type": "number"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "metric",
+            "imperial"
+          ]
+        }
+      }
+    },
+    "PrintLayout": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "page",
+        "map",
+        "elements"
+      ],
+      "additionalProperties": false,
+      "description": "Print layout (Phase 7). Dimensions are physical (mm); the map frame is the page minus its margins.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "page": {
+          "type": "object",
+          "required": [
+            "preset",
+            "orientation",
+            "widthMm",
+            "heightMm"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "preset": {
+              "type": "string",
+              "enum": [
+                "A4",
+                "A3",
+                "custom"
+              ]
+            },
+            "orientation": {
+              "type": "string",
+              "enum": [
+                "portrait",
+                "landscape"
+              ]
+            },
+            "widthMm": {
+              "type": "number",
+              "minimum": 50,
+              "maximum": 2000
+            },
+            "heightMm": {
+              "type": "number",
+              "minimum": 50,
+              "maximum": 2000
+            },
+            "background": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          }
+        },
+        "map": {
+          "type": "object",
+          "required": [
+            "center",
+            "scale",
+            "margins"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "center": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 100,
+              "maximum": 100000000,
+              "description": "Scale denominator at the frame centre (1:scale)."
+            },
+            "bearing": {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360
+            },
+            "margins": {
+              "type": "array",
+              "description": "[top, right, bottom, left] in mm.",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              },
+              "minItems": 4,
+              "maxItems": 4
+            }
+          }
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LayoutElement"
+          }
+        }
+      }
+    },
+    "ChartSpec": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "layerId",
+        "type",
+        "field"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "layerId": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "bar",
+            "line",
+            "histogram"
+          ]
+        },
+        "field": {
+          "type": "string",
+          "description": "Category (bar), ordered x (line) or numeric field (histogram)."
+        },
+        "valueOp": {
+          "type": "string",
+          "enum": [
+            "count",
+            "sum",
+            "mean",
+            "min",
+            "max"
+          ]
+        },
+        "valueField": {
+          "type": "string"
+        },
+        "bins": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 100
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "DashboardWidget": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "order"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "map",
+            "chart",
+            "summary",
+            "table"
+          ]
+        },
+        "chartId": {
+          "type": "string"
+        },
+        "layerId": {
+          "type": "string"
+        },
+        "span": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2
+        },
+        "order": {
+          "type": "integer"
+        },
+        "narrowOrder": {
+          "type": "integer",
+          "description": "Position on narrow screens (single column)."
+        }
+      }
+    },
+    "Dashboard": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "widgets"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "widgets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DashboardWidget"
+          }
+        }
+      }
+    }
+  }
+}

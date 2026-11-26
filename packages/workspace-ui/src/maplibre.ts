@@ -2,6 +2,7 @@
 import { addProtocol, setWorkerUrl } from "maplibre-gl";
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { Protocol } from "pmtiles";
+import { glyphRequest } from "./glyphs";
 
 let done = false;
 
@@ -11,4 +12,5 @@ export function ensureMapLibre(): void {
   // MapLibre 6 loads its worker as a separate ES module; the bundler emits it and we pass the URL.
   setWorkerUrl(maplibreWorkerUrl);
   addProtocol("pmtiles", new Protocol({ metadata: false }).tile);
+  addProtocol("sgisfont", async (params, abort) => ({ data: await glyphRequest(params.url, abort.signal) }));
 }

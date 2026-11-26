@@ -4,6 +4,10 @@
  * function the map styles and the print scene (Rust mirror) use, so every output agrees.
  */
 import type { DataSetCatalog, ProjectDocument } from "@solvor/contracts";
+import { choiceFor, isBuiltInKind } from "./basemaps";
+
+/** Attribution HTML from a provider as plain text. */
+const plainText = (html: string) => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 import { type LegendEntry, legendEntries } from "./cartography";
 import type { DatasetRecord } from "./data";
 import { drawOrder } from "./project";
@@ -60,7 +64,13 @@ export function projectAttribution(c: Ctx): string[] {
   const hillshade = src("hillshade");
   if (c.doc.basemap === "satellite" && imagery) set.add(imagery);
   if (c.doc.basemap === "terrain" && hillshade) set.add(hillshade);
-  if (c.doc.basemap !== "none") set.add(osm);
+  if (isBuiltInKind(c.doc.basemap)) set.add(osm);
+  // The online or custom basemap shown on screen (print uses the installed data above).
+  if (isBuiltInKind(c.doc.basemap)) set.add(plainText(choiceFor(c.doc, c.doc.basemap).provider.attribution));
+  else if (c.doc.basemap.startsWith("custom:")) {
+    const cb = c.doc.basemaps?.custom?.find((x) => `custom:${x.id}` === c.doc.basemap);
+    if (cb?.attribution) set.add(cb.attribution);
+  }
   for (const { layer, visible } of drawOrder(c.doc.layerTree)) {
     if (!visible) continue;
     const s = layer.source;

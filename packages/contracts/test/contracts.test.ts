@@ -8,6 +8,7 @@ const schemaFor: Record<string, SchemaName> = {
   "project-v1": "projectV1",
   "project-v2": "projectV2",
   "project-v3": "projectV3",
+  "project-v4": "projectV4",
   project: "project",
   catalog: "catalog",
   "feature-query": "featureQuery",

@@ -1,7 +1,7 @@
 /** Desktop implementation of the Phase 2 user-data API (Tauri commands + local protocol). */
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { HostError, type JobRecord, type PackageProgress, type RecipeRecord, type ToolDef, type UserDataApi, rasterStyleQuery } from "@solvor/workspace-ui";
+import { type BasemapProgress, HostError, type JobRecord, type PackageProgress, type RecipeRecord, type ToolDef, type UserDataApi, rasterStyleQuery } from "@solvor/workspace-ui";
 
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   try {
@@ -108,6 +108,24 @@ export function localData(base: string): UserDataApi {
       async saveFile(name, _mime, text) {
         const r = await call<{ path: string }>("save_export_file", { name, text, dir: null });
         return { message: `Saved ${r.path}`, path: r.path };
+      },
+    },
+    basemaps: {
+      fileUrl: (projectId, fileId, file) => `${base}/basemaps/${projectId}/${fileId}/${file}`,
+      async importFile(projectId, file) {
+        const uploadId = await uploadFiles([file]);
+        return call("bm_import", { projectId, uploadId });
+      },
+      remove: async (projectId, fileId) => {
+        await call("bm_remove", { projectId, fileId });
+      },
+      download: (projectId, request) => call("bm_download", { projectId, request }),
+      cancel: async (jobId) => {
+        await call("bm_cancel", { jobId });
+      },
+      onProgress(cb) {
+        const off = listen<BasemapProgress>("basemap-progress", (e) => cb(e.payload));
+        return () => void off.then((f) => f());
       },
     },
     packages: {

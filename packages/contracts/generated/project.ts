@@ -15,7 +15,7 @@ export type LayerSource1 = {
 };
 
 /**
- * Versioned Solvor GIS project document (schema version 2). Holds durable user intent only: no selection, hover or transient UI state. layerTree order is top-most first.
+ * Versioned Solvor GIS project document (schema version 5). Holds durable user intent only: no selection, hover or transient UI state. layerTree order is top-most first.
  */
 export interface ProjectDocument {
   /**
@@ -26,7 +26,11 @@ export interface ProjectDocument {
   name: string;
   createdAt: string;
   dataSet?: DataSetRef;
-  basemap: "street" | "satellite" | "terrain" | "none";
+  /**
+   * The background map: a built-in kind, "none", or "custom:<id>" for one of basemaps.custom.
+   */
+  basemap: string;
+  basemaps?: Basemaps;
   coordinatePreferences?: CoordinatePreferences;
   /**
    * @minItems 1
@@ -278,6 +282,80 @@ export interface ProjectDocument {
 export interface DataSetRef {
   id: string;
   version: string;
+}
+/**
+ * Basemap settings of the project (v5).
+ */
+export interface Basemaps {
+  street?: BasemapChoice;
+  satellite?: BasemapChoice;
+  terrain?: BasemapChoice;
+  /**
+   * @maxItems 32
+   */
+  custom?: CustomBasemap[];
+  /**
+   * @maxItems 64
+   */
+  offline?: OfflineArea[];
+}
+/**
+ * Which free provider draws a built-in basemap kind, and where its map comes from.
+ */
+export interface BasemapChoice {
+  provider: string;
+  /**
+   * auto: online, and the offline copy or the installed data when there is no connection; device: only data stored on this device.
+   */
+  source?: "auto" | "device";
+}
+/**
+ * A basemap the user brought: a MapLibre style URL, an XYZ tile URL, a remote PMTiles archive, a tile file stored with the project, or an imported image (a project dataset).
+ */
+export interface CustomBasemap {
+  id: string;
+  name: string;
+  type: "style" | "xyz" | "pmtiles" | "file" | "dataset";
+  url?: string;
+  fileId?: string;
+  datasetId?: string;
+  attribution: string;
+  tileType?: "vector" | "raster";
+  /**
+   * Layer layout of vector tiles, which picks the style.
+   */
+  schema?: "openmaptiles" | "protomaps" | "other";
+  minzoom?: number;
+  maxzoom?: number;
+  /**
+   * [west, south, east, north] in degrees
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  bounds?: [number, number, number, number];
+}
+/**
+ * Part of an online basemap downloaded for use without a network (desktop).
+ */
+export interface OfflineArea {
+  id: string;
+  kind: "street" | "satellite" | "terrain";
+  provider: string;
+  name: string;
+  /**
+   * [west, south, east, north] in degrees
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  bbox: [number, number, number, number];
+  minzoom: number;
+  maxzoom: number;
+  fileId: string;
+  tiles?: number;
+  bytes?: number;
+  createdAt?: string;
 }
 export interface CoordinatePreferences {
   display?: "decimal_degrees" | "dms";

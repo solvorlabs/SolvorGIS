@@ -11,6 +11,16 @@ import type { LngLat } from "./geo";
 import type { DatasetRecord, PackageProgress, JobRecord, PixelValues } from "./data";
 import type { CrossFilter, UserLayerInfo } from "./style";
 import { ConflictError, type Transport } from "./transport";
+import type { BaseStyle, BasemapPlan } from "./basemaps";
+
+/** What the basemap loader drew and why (shown under the basemap gallery). */
+export interface BasemapStatus {
+  key: string;
+  plan: BasemapPlan;
+  label: string;
+  loading: boolean;
+  error: string | null;
+}
 
 export type Panel = "browse" | "layers" | "inspect" | "analyze" | "share" | "bookmarks" | "add-data" | "offline" | "details" | "imagery" | "georef" | "terrain" | "directions" | "population" | "compare" | "dashboard" | "print" | "help";
 export type Mode =
@@ -147,6 +157,11 @@ export interface WorkspaceState {
   routeStops: Array<PlaceRef | null>;
   /** Phase 7: the chart filter applied to the map (transient; never saved). */
   crossFilter: CrossFilter | null;
+  /** The loaded online, offline-area or custom basemap merged into the map style (transient). */
+  baseStyle: BaseStyle | null;
+  basemapStatus: BasemapStatus | null;
+  /** The browser or webview reports a network connection. */
+  network: boolean;
 }
 
 export interface PlaceRef {
@@ -227,6 +242,9 @@ export function createWorkspace(init: {
     overlay: { stops: [], legs: [], place: null },
     routeStops: [null, null],
     crossFilter: null,
+    baseStyle: null,
+    basemapStatus: null,
+    network: true,
     update(fn) {
       const next = fn(get().doc);
       if (next === get().doc) return;

@@ -1,5 +1,5 @@
 /**
- * App dialogs: Settings, About and Report a problem. `openDialog(kind)` opens one from anywhere;
+ * App dialogs: Settings, About, Report a problem, Basemaps and guides. `openDialog(kind)` opens one from anywhere;
  * the host draws it over everything, traps focus and closes on Escape.
  */
 import type { CatalogDataset } from "@solvor/contracts";
@@ -16,12 +16,18 @@ import { type Workspace, useWs } from "../store";
 import { THEME_LABEL, type ThemePref, setThemePref, useThemePref } from "../theme";
 import { setTooltipsEnabled, tooltipsEnabled } from "../tooltip";
 import { setTourHidden, tourHidden } from "./Tour";
+import { BasemapDialogBody, type BasemapTab } from "./Basemaps";
+import { GuideBody } from "./Guides";
+import { GUIDES, guideById } from "../guides";
+import { PROVIDERS } from "../basemaps";
 
-export type DialogKind = "settings" | "about" | "report";
+const GUIDES_FOR_INDEX = () => GUIDES;
+
+export type DialogKind = "settings" | "about" | "report" | "basemaps" | "guide";
 
 const dialog = extStore<{ kind: DialogKind; context?: string } | null>(null);
 
-/** Open a dialog; `context` pre-fills the report ("Layers stopped working: …"). */
+/** Open a dialog. `context`: the report text ("Layers stopped working: …"), the Basemaps tab, or the guide id. */
 export function openDialog(kind: DialogKind, context?: string): void {
   dialog.set({ kind, context });
 }
@@ -35,7 +41,67 @@ export function DialogHost({ ws }: { ws?: Workspace | null }) {
   if (!d) return null;
   if (d.kind === "settings") return <SettingsDialog ws={ws ?? null} />;
   if (d.kind === "about") return <AboutDialog ws={ws ?? null} />;
+  if (d.kind === "basemaps") return ws ? <BasemapsDialog ws={ws} tab={(d.context as BasemapTab | undefined) ?? "styles"} /> : null;
+  if (d.kind === "guide") return <GuideDialog id={d.context} />;
   return <ReportDialog ws={ws ?? null} context={d.context} />;
+}
+
+function BasemapsDialog({ ws, tab }: { ws: Workspace; tab: BasemapTab }) {
+  const [t, setT] = useState<BasemapTab>(tab);
+  useEffect(() => setT(tab), [tab]);
+  return (
+    <Modal
+      title="Basemaps"
+      wide
+      testid="basemaps-dialog"
+      footer={
+        <>
+          <span />
+          <button type="button" className="btn primary" onClick={closeDialog}>
+            Done
+          </button>
+        </>
+      }
+    >
+      <BasemapDialogBody ws={ws} tab={t} setTab={setT} />
+    </Modal>
+  );
+}
+
+function GuideDialog({ id }: { id: string | undefined }) {
+  return (
+    <Modal
+      title={guideById(id)?.title ?? "Guide"}
+      testid="guide-dialog"
+      footer={
+        <>
+          <button type="button" className="link-btn" onClick={() => openDialog("guide", "__list")}>
+            All guides
+          </button>
+          <button type="button" className="btn primary" onClick={closeDialog}>
+            Close
+          </button>
+        </>
+      }
+    >
+      {id === "__list" ? <GuideIndex /> : <GuideBody id={id} />}
+    </Modal>
+  );
+}
+
+function GuideIndex() {
+  return (
+    <ul className="guide-list">
+      {GUIDES_FOR_INDEX().map((g) => (
+        <li key={g.id}>
+          <button type="button" className="link-btn" onClick={() => openDialog("guide", g.id)}>
+            {g.title}
+          </button>
+          <span className="muted"> · {g.where}</span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 // ------------------------------------------------------------------ frame
@@ -239,6 +305,7 @@ const WEB_NOTICES: Array<[string, string, string]> = [
   ["React", "19", "MIT"],
   ["Zustand", "5", "MIT"],
   ["PMTiles", "4", "BSD-3-Clause"],
+  ["Protomaps basemaps", "5.7", "BSD-3-Clause"],
   ["GeographicLib", "2", "MIT"],
   ["Overpass typeface", "5", "OFL-1.1"],
 ];
@@ -323,6 +390,17 @@ function AboutDialog({ ws }: { ws: Workspace | null }) {
           </ul>
         </details>
       )}
+      <details className="about-section">
+        <summary>Online basemaps</summary>
+        <ul className="about-list">
+          {[...new Map(PROVIDERS.map((p) => [p.by, p])).values()].map((p) => (
+            <li key={p.by}>
+              <strong>{p.by}</strong> · {p.terms}
+              <span className="muted"> {p.attribution.replace(/<[^>]+>/g, "")}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
       <details className="about-section">
         <summary>Open-source software ({native.length + WEB_NOTICES.length})</summary>
         <p className="muted">Solvor GIS is built with these open-source components.</p>

@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://schemas.solvor.dev/v1/project.schema.json",
   "title": "ProjectDocument",
-  "description": "Versioned Solvor GIS project document (schema version 2). Holds durable user intent only: no selection, hover or transient UI state. layerTree order is top-most first.",
+  "description": "Versioned Solvor GIS project document (schema version 5). Holds durable user intent only: no selection, hover or transient UI state. layerTree order is top-most first.",
   "type": "object",
   "required": [
     "id",
@@ -21,8 +21,8 @@
     },
     "schemaVersion": {
       "type": "integer",
-      "minimum": 4,
-      "maximum": 4
+      "minimum": 5,
+      "maximum": 5
     },
     "name": {
       "type": "string",
@@ -37,13 +37,12 @@
       "$ref": "#/definitions/DataSetRef"
     },
     "basemap": {
+      "description": "The background map: a built-in kind, \"none\", or \"custom:<id>\" for one of basemaps.custom.",
       "type": "string",
-      "enum": [
-        "street",
-        "satellite",
-        "terrain",
-        "none"
-      ]
+      "pattern": "^(street|satellite|terrain|none|custom:[A-Za-z0-9_-]{1,64})$"
+    },
+    "basemaps": {
+      "$ref": "#/definitions/Basemaps"
     },
     "coordinatePreferences": {
       "$ref": "#/definitions/CoordinatePreferences"
@@ -1202,6 +1201,218 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/DashboardWidget"
+          }
+        }
+      }
+    },
+    "BasemapChoice": {
+      "description": "Which free provider draws a built-in basemap kind, and where its map comes from.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]{1,64}$"
+        },
+        "source": {
+          "description": "auto: online, and the offline copy or the installed data when there is no connection; device: only data stored on this device.",
+          "type": "string",
+          "enum": [
+            "auto",
+            "device"
+          ]
+        }
+      }
+    },
+    "CustomBasemap": {
+      "description": "A basemap the user brought: a MapLibre style URL, an XYZ tile URL, a remote PMTiles archive, a tile file stored with the project, or an imported image (a project dataset).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "type",
+        "attribution"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "style",
+            "xyz",
+            "pmtiles",
+            "file",
+            "dataset"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "fileId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "datasetId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "attribution": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "tileType": {
+          "type": "string",
+          "enum": [
+            "vector",
+            "raster"
+          ]
+        },
+        "schema": {
+          "description": "Layer layout of vector tiles, which picks the style.",
+          "type": "string",
+          "enum": [
+            "openmaptiles",
+            "protomaps",
+            "other"
+          ]
+        },
+        "minzoom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "maxzoom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "bounds": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "description": "[west, south, east, north] in degrees"
+        }
+      }
+    },
+    "OfflineArea": {
+      "description": "Part of an online basemap downloaded for use without a network (desktop).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "provider",
+        "name",
+        "bbox",
+        "minzoom",
+        "maxzoom",
+        "fileId"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "street",
+            "satellite",
+            "terrain"
+          ]
+        },
+        "provider": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]{1,64}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "bbox": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "description": "[west, south, east, north] in degrees"
+        },
+        "minzoom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "maxzoom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "fileId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "tiles": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "Basemaps": {
+      "description": "Basemap settings of the project (v5).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "street": {
+          "$ref": "#/definitions/BasemapChoice"
+        },
+        "satellite": {
+          "$ref": "#/definitions/BasemapChoice"
+        },
+        "terrain": {
+          "$ref": "#/definitions/BasemapChoice"
+        },
+        "custom": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/definitions/CustomBasemap"
+          }
+        },
+        "offline": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/definitions/OfflineArea"
           }
         }
       }

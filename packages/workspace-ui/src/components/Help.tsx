@@ -2,6 +2,7 @@
 import { type Workspace, useWs } from "../store";
 import { startTour } from "./Tour";
 import { openDialog } from "./Dialogs";
+import { GuideList } from "./Guides";
 
 const TOPICS: Array<{ title: string; body: string }> = [
   { title: "Find and add data", body: "Browse Data (Alt+1) lists the public layers of the installed data set. Add Data (Alt+6) imports your own files, web services and STAC imagery." },
@@ -56,6 +57,9 @@ export function HelpPanel({ ws }: { ws: Workspace }) {
           <p>{t.body}</p>
         </details>
       ))}
+      <h3>Bring your own data</h3>
+      <p className="muted">Short how-tos for basemaps, files, links, services, imagery, weather, elevation and offline use.</p>
+      <GuideList />
       <h3>Keyboard</h3>
       <dl className="kv">
         <div>

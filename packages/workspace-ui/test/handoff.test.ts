@@ -43,8 +43,15 @@ describe("publish and download handoffs", () => {
   });
 
   it("collects attribution from the basemap and visible layers without duplicates", () => {
-    expect(projectAttribution(ctx)).toEqual(["© OpenStreetMap contributors"]);
-    expect(projectAttribution({ ...ctx, doc: { ...doc, basemap: "satellite" } })).toEqual(["Contains modified Copernicus Sentinel data 2025", "© OpenStreetMap contributors"]);
+    // The installed basemap's sources (used for print and offline) and the online provider's.
+    expect(projectAttribution(ctx)).toEqual(["© OpenStreetMap contributors", "OpenFreeMap © OpenMapTiles Data from OpenStreetMap"]);
+    expect(projectAttribution({ ...ctx, doc: { ...doc, basemap: "satellite" } })).toEqual([
+      "Contains modified Copernicus Sentinel data 2025",
+      "© OpenStreetMap contributors",
+      "Sentinel-2 cloudless 2016 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016), CC BY 4.0",
+    ]);
+    const custom = { ...doc, basemap: "custom:a", basemaps: { custom: [{ id: "a", name: "Ortho", type: "xyz" as const, url: "https://t/{z}/{x}/{y}.jpg", attribution: "© City" }] } };
+    expect(projectAttribution({ ...ctx, doc: custom })).toEqual(["© City", "© OpenStreetMap contributors"]);
   });
 
   it("writes a style document and a legend SVG with escaped text", () => {

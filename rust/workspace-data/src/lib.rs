@@ -5,6 +5,7 @@
 //! the time model. See docs/decisions/0015–0019.
 
 pub mod analysis;
+pub mod basemaps;
 pub mod blobs;
 pub mod cartography;
 pub mod crs;

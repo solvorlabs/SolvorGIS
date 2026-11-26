@@ -11,6 +11,8 @@ import type { DatasetRecord } from "./data";
 import type { ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from "maplibre-gl";
 import { drawOrder } from "./project";
 import type { Transport } from "./transport";
+import { type BaseStyle, isBuiltInKind } from "./basemaps";
+import { glyphsTemplate } from "./glyphs";
 
 export const HIGHLIGHT = "#ffb300";
 const FONT_REGULAR = ["Noto Sans Regular"];
@@ -382,6 +384,8 @@ export interface UserDataContext {
   view3d?: { enabled: boolean; exaggeration: number; buildings: boolean; terrainUrl: string | null };
   /** Phase 7: the active chart cross-filter. */
   crossFilter?: CrossFilter | null;
+  /** A loaded online, offline-area or custom basemap; it replaces the installed basemap layers. */
+  base?: BaseStyle | null;
 }
 
 /** Building heights for 3D: mapped `height`, else `levels` × 3 m (an estimate), else unknown. */
@@ -404,7 +408,11 @@ export interface CompiledStyle {
 }
 
 export function compileStyle(catalog: DataSetCatalog, doc: ProjectDocument, t: Transport, ctx?: UserDataContext): CompiledStyle {
-  const layers: LayerSpecification[] = [...basemapLayers(doc.basemap)];
+  const base = ctx?.base ?? null;
+  // A custom basemap that is not loaded yet (or not available) draws nothing rather than the
+  // installed street map.
+  const installedKind = isBuiltInKind(doc.basemap) ? doc.basemap : "none";
+  const layers: LayerSpecification[] = base ? [...base.layers] : [...basemapLayers(installedKind)];
   const infos: UserLayerInfo[] = [];
   const missing: string[] = [];
   const gaps: string[] = [];
@@ -477,6 +485,7 @@ export function compileStyle(catalog: DataSetCatalog, doc: ProjectDocument, t: T
   layers.push(...ROUTE_LAYERS, ...DRAW_LAYERS, ...EDIT_LAYERS);
   const allSources: Record<string, SourceSpecification> = {
     ...sources(catalog, t),
+    ...(base?.sources ?? {}),
     ...extra,
     draw: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
     route: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
@@ -507,8 +516,8 @@ export function compileStyle(catalog: DataSetCatalog, doc: ProjectDocument, t: T
   return {
     style: {
       version: 8,
-      glyphs: t.resourceUrl(catalog.glyphs),
-      sprite: t.resourceUrl(catalog.sprite),
+      glyphs: glyphsTemplate(t.resourceUrl(catalog.glyphs), base?.glyphs),
+      sprite: base?.sprite ?? t.resourceUrl(catalog.sprite),
       sources: allSources,
       layers: usable,
       ...(terrain ? { terrain } : {}),

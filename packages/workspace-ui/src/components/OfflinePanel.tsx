@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { GuideLink } from "./Guides";
 import { type Estimate, type HostedPackage, type InstalledPackage, type PackageRequest, type StorageInfo, errorText, formatBytes } from "../data";
 import { type Workspace, useWs } from "../store";
 
@@ -332,6 +333,7 @@ export function OfflinePanel({ ws, onOpenProject }: { ws: Workspace; onOpenProje
   return (
     <section className="panel offline-panel" aria-label="Offline maps" data-testid="offline-panel">
       <PanelHead ws={ws} title="Offline" />
+      <GuideLink id="packages" />
       {transport.data?.packages ? <DevicePackages ws={ws} onOpenProject={onOpenProject} /> : <HostedPackages ws={ws} />}
     </section>
   );

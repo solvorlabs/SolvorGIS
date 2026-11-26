@@ -187,7 +187,14 @@ input[type="search"], input[type="text"], input[type="number"], input[type="emai
 
 /* layers */
 .basemaps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; border: 0; padding: 0; margin: 0; }
-.basemaps legend { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.basemaps legend { display: flex; align-items: baseline; justify-content: space-between; width: 100%; font-size: 12px; color: var(--muted); margin-bottom: 4px; padding: 0; }
+.basemap-settings { font-size: 12px; }
+.basemap-title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.basemap-add { background: none; color: var(--muted); font: inherit; font-size: 12px; }
+.basemap-add .swatch { display: grid; place-items: center; font-size: 16px; line-height: 1; border-style: dashed; background: none; }
+.basemap-add:hover { border-color: var(--accent-text); color: var(--fg); }
+.basemap-status { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.basemap-status.error { color: var(--danger); }
 .basemap { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; padding: 4px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
 .basemap input { position: absolute; opacity: 0; }
 .basemap:focus-within { outline: 3px solid var(--focus); }
@@ -657,4 +664,47 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 @media (max-width: 767px) {
   .notices { bottom: 70px; }
   .modal-foot { justify-content: flex-end; }
+}
+
+/* ---- Basemaps dialog ---- */
+.tabs { display: flex; gap: 2px; margin: 0 0 12px; border-bottom: 1px solid var(--line); }
+.tab { border: 0; background: none; padding: 8px 12px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted); cursor: pointer; font-weight: 600; }
+.tab:hover { color: var(--fg); }
+.tab.on { color: var(--fg); border-bottom-color: var(--accent-text); }
+.provider-list { display: grid; gap: 6px; margin-bottom: 10px; }
+.provider-opt { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.provider-opt:hover { background: var(--surface-2); }
+.provider-opt.on { border-color: var(--accent-text); background: var(--accent-soft); }
+.provider-opt input { margin-top: 3px; accent-color: var(--accent); }
+.provider-opt:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 1px; }
+.provider-opt > span { display: flex; flex-direction: column; gap: 2px; }
+.provider-desc { font-size: 12.5px; }
+.provider-terms { font-size: 11.5px; color: var(--muted); }
+.provider-terms .link-btn, .provider-terms a { font-size: 11.5px; color: var(--accent-text); }
+.bm-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+.bm-area { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 6px 0 10px; font-size: 13px; }
+.bm-offline input[type="range"] { width: 100%; accent-color: var(--accent); }
+.bm-progress { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; }
+.bm-progress progress { flex: 1; height: 8px; accent-color: var(--accent); }
+.bm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bm-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.bm-list li:last-child { border-bottom: 0; }
+.bm-actions { display: flex; gap: 12px; flex: none; }
+.link-btn.danger { color: var(--danger); }
+.link-btn:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+
+/* ---- Guides ---- */
+.guide-link { margin: 6px 0; font-size: 12.5px; }
+.guide-link .link-btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.guide-link .link-btn:hover { text-decoration: underline; }
+.guide-row { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.guide-where { margin: 0 0 8px; font-size: 12.5px; }
+.guide-steps { margin: 0 0 12px; padding-left: 22px; line-height: 1.55; }
+.guide-steps li { margin: 6px 0; padding-left: 2px; }
+.guide-h { margin: 14px 0 6px; font-size: 13px; }
+.guide-notes { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.guide-notes li { margin: 5px 0; overflow-wrap: anywhere; }
+.guide-list { margin: 4px 0 8px; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+@media (max-width: 767px) {
+  .bm-form { grid-template-columns: 1fr; }
 }

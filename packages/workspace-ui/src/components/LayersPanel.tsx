@@ -1,4 +1,4 @@
-import type { LayerGroup, LayerNode, MapLayer, ProjectDocument } from "@solvor/contracts";
+import type { LayerGroup, LayerNode, MapLayer } from "@solvor/contracts";
 import { useState } from "react";
 import { copyText } from "../clipboard";
 import { change, undoChange } from "../history";
@@ -12,6 +12,9 @@ import { RasterStyleFor } from "./Imagery";
 import { SymbologyEditor } from "./Symbology";
 import { PRODUCT_LABEL } from "../time";
 import { type MenuItem, openMenu } from "./ContextMenu";
+import { BasemapGallery } from "./Basemaps";
+
+export { BasemapGallery };
 
 /** Remove a layer or group, with "Undo" in the confirmation. */
 export function removeLayerNode(ws: Workspace, node: LayerNode): void {
@@ -21,36 +24,6 @@ export function removeLayerNode(ws: Workspace, node: LayerNode): void {
   notify(node.kind === "group" ? `Removed group “${node.name}”${count ? ` and its ${count} layer${count === 1 ? "" : "s"}` : ""}` : `Removed “${node.name}”`, {
     action: { label: "Undo", run: () => undoChange(ws, token) },
   });
-}
-
-const BASEMAPS: Array<{ id: ProjectDocument["basemap"]; title: string; swatch: string }> = [
-  { id: "street", title: "Street", swatch: "linear-gradient(135deg,#f2efe9 55%,#a8cbe8 55%)" },
-  { id: "satellite", title: "Satellite", swatch: "linear-gradient(135deg,#3d4a33,#7a7c62)" },
-  { id: "terrain", title: "Terrain", swatch: "linear-gradient(135deg,#cfcabd,#8f8a7e)" },
-  { id: "none", title: "None", swatch: "#f6f5f2" },
-];
-
-export function BasemapGallery({ ws }: { ws: Workspace }) {
-  const basemap = useWs(ws, (s) => s.doc.basemap);
-  const readOnly = useWs(ws, (s) => s.readOnly);
-  return (
-    <fieldset className="basemaps" aria-label="Basemap">
-      <legend>Basemap</legend>
-      {BASEMAPS.map((b) => (
-        <label key={b.id} className={`basemap ${basemap === b.id ? "active" : ""}`} data-tip={b.id === "none" ? "No basemap" : `${b.title} basemap`}>
-          <input
-            type="radio"
-            name="basemap"
-            value={b.id}
-            checked={basemap === b.id}
-            onChange={() => (readOnly ? ws.setState({ doc: { ...ws.getState().doc, basemap: b.id } }) : ws.getState().update((d) => ({ ...d, basemap: b.id })))}
-          />
-          <span className="swatch" style={{ background: b.swatch }} aria-hidden="true" />
-          {b.title}
-        </label>
-      ))}
-    </fieldset>
-  );
 }
 
 function Row({ ws, node, depth }: { ws: Workspace; node: LayerNode; depth: number }) {

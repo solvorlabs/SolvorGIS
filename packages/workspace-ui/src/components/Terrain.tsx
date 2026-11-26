@@ -4,6 +4,7 @@
  * mapped, estimated or unknown heights).
  */
 import { useEffect, useState } from "react";
+import { GuideLink } from "./Guides";
 import { type ElevationSource, type Profile, errorText } from "../data";
 import type { LngLat } from "../geo";
 import { type Workspace, useWs } from "../store";
@@ -124,6 +125,7 @@ export function TerrainPanel({ ws }: { ws: Workspace }) {
     <section className="panel terrain-panel" aria-label="Terrain" data-testid="terrain-panel">
       <PanelHead ws={ws} title="Terrain" />
       <h3>Elevation sources</h3>
+      <GuideLink id="terrain" />
       <ul className="job-list" data-testid="elevation-sources">
         {sources.length === 0 && <li className="muted">No elevation source. Add a DEM (GeoTIFF) to the project.</li>}
         {sources.map((s) => (

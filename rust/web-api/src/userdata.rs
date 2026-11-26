@@ -147,9 +147,17 @@ fn check_key(key: &str, dir: &FsPath) -> anyhow::Result<()> {
 
 // ------------------------------------------------------------------ uploads and import
 
+#[derive(Deserialize, Default)]
+pub struct UploadQuery {
+    /// `false` stores the files without reading them as GIS data (basemap tile files).
+    #[serde(default)]
+    pub probe: Option<bool>,
+}
+
 pub async fn upload(
     State(state): State<Shared>,
     user: AuthUser,
+    Query(q): Query<UploadQuery>,
     mut mp: Multipart,
 ) -> ApiResult<Json<Value>> {
     let id = solvor_workspace_data::model::new_id();
@@ -180,6 +188,9 @@ pub async fn upload(
     }
     if files.is_empty() {
         return Err(ApiError::bad_request("no files in the upload"));
+    }
+    if q.probe == Some(false) {
+        return Ok(Json(json!({"uploadId": id, "files": files, "report": Value::Null})));
     }
     let target = if files.len() == 1 { dir.join(&files[0]) } else { dir.clone() };
     let scratch = dir.join(".scratch");

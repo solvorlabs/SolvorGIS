@@ -31,6 +31,7 @@ pub fn migrate_document(mut doc: Value) -> Result<(Value, Vec<i64>), MigrateErro
             1 => v1_to_v2(doc),
             2 => v2_to_v3(doc),
             3 => v3_to_v4(doc),
+            4 => v4_to_v5(doc),
             other => return Err(MigrateError::Invalid(format!("no migration from version {other}"))),
         };
         applied.push(v);
@@ -40,6 +41,13 @@ pub fn migrate_document(mut doc: Value) -> Result<(Value, Vec<i64>), MigrateErro
         return Err(MigrateError::Invalid(errors.join("; ")));
     }
     Ok((doc, applied))
+}
+
+/// v5 added basemap settings (provider per kind, online or device data, custom basemaps and
+/// offline areas) and "custom:<id>" basemaps; all optional, so a v4 document only needs the bump.
+fn v4_to_v5(mut doc: Value) -> Value {
+    doc["schemaVersion"] = json!(5);
+    doc
 }
 
 /// v4 (Phase 7) added layer renderers and labels, the split view, print layouts, charts and
@@ -146,8 +154,8 @@ mod tests {
     #[test]
     fn v1_example_rolls_forward_to_the_current_version() {
         let (doc, applied) = migrate_document(example("project-v1.minimal.json")).unwrap();
-        assert_eq!(applied, vec![1, 2, 3]);
-        assert_eq!(doc["schemaVersion"], 4);
+        assert_eq!(applied, vec![1, 2, 3, 4]);
+        assert_eq!(doc["schemaVersion"], 5);
         assert_eq!(doc["layerTree"][0]["kind"], "group");
         assert_eq!(doc["layerTree"][0]["name"], "Basemap");
         assert_eq!(doc["layerTree"][0]["children"][0]["id"], "osm-roads");
@@ -158,8 +166,8 @@ mod tests {
     fn v2_example_rolls_forward_to_v4_unchanged() {
         let v2 = example("project-v2.example.json");
         let (doc, applied) = migrate_document(v2.clone()).unwrap();
-        assert_eq!(applied, vec![2, 3]);
-        assert_eq!(doc["schemaVersion"], 4);
+        assert_eq!(applied, vec![2, 3, 4]);
+        assert_eq!(doc["schemaVersion"], 5);
         assert_eq!(doc["layerTree"], v2["layerTree"]);
     }
 
@@ -167,10 +175,20 @@ mod tests {
     fn v3_example_rolls_forward_to_v4_unchanged() {
         let v3 = example("project-v3.example.json");
         let (doc, applied) = migrate_document(v3.clone()).unwrap();
-        assert_eq!(applied, vec![3]);
-        assert_eq!(doc["schemaVersion"], 4);
+        assert_eq!(applied, vec![3, 4]);
+        assert_eq!(doc["schemaVersion"], 5);
         assert_eq!(doc["layerTree"], v3["layerTree"]);
         assert!(doc.get("layouts").is_none());
+    }
+
+    #[test]
+    fn v4_example_rolls_forward_to_v5_without_basemap_settings() {
+        let v4 = example("project-v4.example.json");
+        let (doc, applied) = migrate_document(v4.clone()).unwrap();
+        assert_eq!(applied, vec![4]);
+        assert_eq!(doc["schemaVersion"], 5);
+        assert_eq!(doc["basemap"], v4["basemap"]);
+        assert!(doc.get("basemaps").is_none());
     }
 
     #[test]

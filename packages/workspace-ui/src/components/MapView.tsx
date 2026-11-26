@@ -40,13 +40,14 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
   const view3d = useWs(ws, (s) => s.view3d);
   const overlay = useWs(ws, (s) => s.overlay);
   const crossFilter = useWs(ws, (s) => s.crossFilter);
+  const baseStyle = useWs(ws, (s) => s.baseStyle);
   const units = doc.coordinatePreferences?.distanceUnits ?? "metric";
 
   // --- create the map once -------------------------------------------------
   useEffect(() => {
     ensureMapLibre();
     const s = ws.getState();
-    const compiled = compileStyle(s.catalog, s.doc, s.transport, { projectId: s.projectId, datasets: s.datasets, view3d: view3dCtx(s), crossFilter: s.crossFilter });
+    const compiled = compileStyle(s.catalog, s.doc, s.transport, { projectId: s.projectId, datasets: s.datasets, view3d: view3dCtx(s), crossFilter: s.crossFilter, base: s.baseStyle });
     const v = s.doc.views[0];
     const map = new MlMap({
       container: container.current as HTMLDivElement,
@@ -483,10 +484,10 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       return;
     }
     const st = ws.getState();
-    const compiled = compileStyle(catalog, doc, st.transport, { projectId: st.projectId, datasets, view3d: view3dCtx(st), crossFilter });
+    const compiled = compileStyle(catalog, doc, st.transport, { projectId: st.projectId, datasets, view3d: view3dCtx(st), crossFilter, base: baseStyle });
     map.setStyle(compiled.style, { diff: true });
     ws.setState({ styleLayers: compiled.layers, missingDatasets: compiled.missingDatasets, timeGaps: compiled.timeGaps });
-  }, [doc.layerTree, doc.basemap, catalog, ws, doc, datasets, view3d, crossFilter]);
+  }, [doc.layerTree, doc.basemap, catalog, ws, doc, datasets, view3d, crossFilter, baseStyle]);
 
   // --- the scale bar follows the project's units (Settings → Units and coordinates)
   useEffect(() => {

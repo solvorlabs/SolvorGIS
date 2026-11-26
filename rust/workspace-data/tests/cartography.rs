@@ -251,7 +251,7 @@ fn dataset() -> Option<solvor_gis_engine::dataset::DataSet> {
 
 fn print_doc(layout_scale: f64, bearing: f64) -> Value {
     json!({
-        "id": "p", "schemaVersion": 4, "name": "Print test", "createdAt": "2026-11-22T00:00:00Z", "basemap": "street",
+        "id": "p", "schemaVersion": 5, "name": "Print test", "createdAt": "2026-11-22T00:00:00Z", "basemap": "street",
         "views": [{"id": "main", "center": [4.3571, 52.0116], "zoom": 15}], "bookmarks": [],
         "layerTree": [{"kind": "layer", "id": "bld", "name": "Buildings", "visible": true, "opacity": 1,
             "source": {"datasetLogicalId": "osm.buildings"},

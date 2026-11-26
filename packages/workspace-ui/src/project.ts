@@ -25,7 +25,7 @@ function layerFor(d: CatalogDataset, overrides: Partial<MapLayer> = {}): MapLaye
 function baseDoc(catalog: DataSetCatalog, name: string): ProjectDocument {
   return {
     id: PLACEHOLDER_ID,
-    schemaVersion: PROJECT_SCHEMA_VERSION as 4,
+    schemaVersion: PROJECT_SCHEMA_VERSION as 5,
     name,
     createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
     dataSet: { id: catalog.id, version: catalog.version },

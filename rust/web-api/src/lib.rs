@@ -18,6 +18,7 @@
 //! enabled, so cross-site pages cannot send it).
 
 pub mod auth;
+pub mod basemaps;
 pub mod cartography;
 pub mod config;
 pub mod data;
@@ -120,6 +121,10 @@ pub fn router(state: Shared) -> Router {
         .route("/features", post(engine_routes::features))
         .route("/elevation", post(engine_routes::elevation))
         // Phase 2: user data, services and packages.
+        .route("/projects/{pid}/basemaps", get(basemaps::list))
+        .route("/projects/{pid}/basemaps/import", post(basemaps::import))
+        .route("/projects/{pid}/basemaps/{fid}", delete(basemaps::remove))
+        .route("/projects/{pid}/basemaps/{fid}/{*file}", get(basemaps::file))
         .route("/projects/{pid}/datasets", get(userdata::list))
         .route("/projects/{pid}/datasets/import", post(userdata::import_upload))
         .route("/projects/{pid}/datasets/import-url", post(userdata::import_url))

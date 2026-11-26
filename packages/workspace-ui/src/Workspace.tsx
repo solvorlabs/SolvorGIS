@@ -25,6 +25,7 @@ import { CrashGuard } from "./components/CrashGuard";
 import { DialogHost, openDialog } from "./components/Dialogs";
 import { Notices } from "./components/Notices";
 import { attachHistory, redoAction, undoAction } from "./history";
+import { attachBasemaps } from "./basemapLoader";
 import { isTextField } from "./clipboard";
 import { BookmarksPanel, BrowsePanel, SharePanel } from "./components/Panels";
 import { refreshJobs } from "./analysis";
@@ -216,6 +217,7 @@ export function Workspace({ transport, catalog, project, onExit, registerFlush, 
     if (window.innerWidth < 768) ws.setState({ layersOpen: false });
     const autosave = startAutosave(ws);
     const stopHistory = attachHistory(ws);
+    const stopBasemaps = attachBasemaps(ws);
     registerRef.current?.(autosave.flush);
     const onHide = () => {
       if (document.visibilityState === "hidden") void autosave.flush();
@@ -261,6 +263,7 @@ export function Workspace({ transport, catalog, project, onExit, registerFlush, 
       off?.();
       document.removeEventListener("visibilitychange", onHide);
       stopHistory();
+      stopBasemaps();
       void autosave.flush().finally(() => autosave.stop());
     };
   }, [ws]);

@@ -6,11 +6,12 @@
  */
 import type { Comparison, LayerNode, ProjectDocument } from "@solvor/contracts";
 import { AttributionControl, Map as MlMap, NavigationControl, ScaleControl } from "maplibre-gl";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ensureMapLibre } from "../maplibre";
 import { drawOrder } from "../project";
 import { type Workspace, useWs } from "../store";
 import { compileStyle } from "../style";
+import { type BaseStyle, automatedSession, basemapPlan, loadBaseStyle, planKey } from "../basemaps";
 
 /** The live map of each pane (transient; registered by the panes themselves). */
 export const panes: { left: MlMap | null; right: MlMap | null } = { left: null, right: null };
@@ -87,6 +88,32 @@ export function ComparePane({ ws }: { ws: Workspace }) {
   const datasets = useWs(ws, (s) => s.datasets);
   const crossFilter = useWs(ws, (s) => s.crossFilter);
   const catalog = useWs(ws, (s) => s.catalog);
+  const network = useWs(ws, (s) => s.network);
+  const mainStatus = useWs(ws, (s) => s.basemapStatus);
+  const mainBase = useWs(ws, (s) => s.baseStyle);
+  const [rightBase, setRightBase] = useState<BaseStyle | null>(null);
+
+  // The right pane's basemap: the left pane's when it is the same, else loaded for this pane.
+  const rightBasemap = rightDoc(doc).basemap;
+  useEffect(() => {
+    const s = ws.getState();
+    const plan = basemapPlan(rightDoc(s.doc), { online: network && !s.transport.offline, automated: automatedSession() });
+    if (mainStatus && planKey(plan) === mainStatus.key) {
+      setRightBase(mainBase);
+      return;
+    }
+    if (plan.mode === "installed" || plan.mode === "none" || plan.mode === "missing") {
+      setRightBase(null);
+      return;
+    }
+    let live = true;
+    loadBaseStyle(plan, { transport: s.transport, projectId: s.projectId, datasets: s.datasets })
+      .then((b) => live && setRightBase(b))
+      .catch(() => live && setRightBase(null));
+    return () => {
+      live = false;
+    };
+  }, [rightBasemap, doc.basemaps, network, mainStatus, mainBase, ws]);
 
   useEffect(() => {
     ensureMapLibre();
@@ -156,8 +183,8 @@ export function ComparePane({ ws }: { ws: Workspace }) {
       return;
     }
     const st = ws.getState();
-    map.setStyle(compileStyle(catalog, rightDoc(doc), st.transport, { projectId: st.projectId, datasets, crossFilter }).style, { diff: true });
-  }, [doc, datasets, crossFilter, catalog, ws]);
+    map.setStyle(compileStyle(catalog, rightDoc(doc), st.transport, { projectId: st.projectId, datasets, crossFilter, base: rightBase }).style, { diff: true });
+  }, [doc, datasets, crossFilter, catalog, ws, rightBase]);
 
   return <div ref={container} className="map-canvas" data-testid="map-right" />;
 }

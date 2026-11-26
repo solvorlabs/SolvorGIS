@@ -6,6 +6,7 @@ import { LiveRegion, MapTools, ModeChip, StatusBar } from "./components/Chrome";
 import { BasemapGallery, LayersPanel } from "./components/LayersPanel";
 import { MapView } from "./components/MapView";
 import { createWorkspace, useWs } from "./store";
+import { attachBasemaps } from "./basemapLoader";
 import { projectLegend } from "./handoff";
 import { LegendView } from "./components/Symbology";
 import { ThemeSelect } from "./theme";
@@ -24,6 +25,7 @@ export function PublicViewer({ map, catalog, transport }: { map: PublicMap; cata
   const doc = useWs(ws, (s) => s.doc);
   const [legendOpen, setLegendOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 768);
   const legend = projectLegend({ doc, catalog, datasets: {} });
+  useEffect(() => attachBasemaps(ws), [ws]);
   useEffect(() => {
     if (window.innerWidth < 768) ws.setState({ layersOpen: false });
     document.title = `${map.title} — Solvor GIS`;

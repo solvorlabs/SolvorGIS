@@ -436,6 +436,65 @@ export interface UserDataApi {
   location?: LocationApi;
   /** Phase 7: field summaries, chart aggregates, and print-layout preview and export. */
   cartography?: CartographyApi;
+  /** Basemap files stored with the project: tile files the user brought and offline areas. */
+  basemaps?: BasemapFilesApi;
+}
+
+/** A tile file stored with a project (an imported PMTiles/MBTiles file or a downloaded area). */
+export interface BasemapFile {
+  fileId: string;
+  tileType: "vector" | "raster";
+  /** mvt, png, jpg or webp. */
+  format: string;
+  schema: "openmaptiles" | "protomaps" | "other";
+  minzoom: number;
+  maxzoom: number;
+  bounds: [number, number, number, number];
+  bytes: number;
+  tiles: number;
+  /** A saved MapLibre style (style.json with fonts and sprite) is part of the file set. */
+  hasStyle: boolean;
+  name?: string;
+  attribution?: string;
+}
+
+/** Download part of an online basemap for use without a network. */
+export interface OfflineDownloadRequest {
+  /** Progress events carry this id. */
+  jobId: string;
+  kind: "street" | "satellite" | "terrain";
+  provider: string;
+  bbox: [number, number, number, number];
+  minzoom: number;
+  maxzoom: number;
+  /** Street and terrain: the MapLibre style whose vector source is downloaded (with fonts and sprite). */
+  styleUrl?: string;
+  /** Satellite: raster tile URL template. */
+  tiles?: string[];
+  /** Terrain: elevation tiles (Terrarium PNG). */
+  dem?: { tiles: string[]; maxzoom: number };
+  limits: { maxTiles: number; maxBytes: number; parallel: number };
+}
+
+export interface BasemapProgress {
+  jobId: string;
+  state: "downloading" | "writing" | "done" | "error" | "cancelled";
+  doneTiles: number;
+  totalTiles: number;
+  bytes: number;
+  message?: string;
+}
+
+export interface BasemapFilesApi {
+  /** URL of a file in a stored basemap (`""` gives the folder URL ending in "/"). */
+  fileUrl(projectId: string, fileId: string, file: string): string;
+  /** Store a PMTiles or MBTiles file (MBTiles are converted to PMTiles). */
+  importFile(projectId: string, file: File): Promise<BasemapFile>;
+  remove(projectId: string, fileId: string): Promise<void>;
+  /** Desktop: download an area of an online basemap. */
+  download?(projectId: string, req: OfflineDownloadRequest): Promise<BasemapFile>;
+  cancel?(jobId: string): Promise<void>;
+  onProgress?(cb: (p: BasemapProgress) => void): () => void;
 }
 
 // ------------------------------------------------------------------ Phase 7: cartography, charts, print

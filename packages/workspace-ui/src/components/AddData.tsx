@@ -4,6 +4,7 @@ import { type Workspace, useWs } from "../store";
 import { HostError } from "../transport";
 import { addUserLayer, upsertDataset } from "../userdata";
 import { WeatherImport } from "./Imagery";
+import { GuideLink } from "./Guides";
 
 function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
@@ -356,6 +357,7 @@ function ServiceConnect({ ws }: { ws: Workspace }) {
           {message}
         </p>
       )}
+      <GuideLink id="services" />
     </section>
   );
 }
@@ -447,6 +449,10 @@ export function AddDataPanel({ ws }: { ws: Workspace }) {
               {error}
             </p>
           )}
+          <div className="guide-row">
+            <GuideLink id="add-files" />
+            <GuideLink id="add-link" />
+          </div>
           <ServiceConnect ws={ws} />
           <WeatherImport ws={ws} />
         </>

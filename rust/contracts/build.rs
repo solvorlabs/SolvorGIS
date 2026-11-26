@@ -13,6 +13,7 @@ const SCHEMAS: &[(&str, &str)] = &[
     ("project-v1.schema.json", "project_v1"),
     ("project-v2.schema.json", "project_v2"),
     ("project-v3.schema.json", "project_v3"),
+    ("project-v4.schema.json", "project_v4"),
     ("dataset-revision.schema.json", "dataset_revision"),
     ("error.schema.json", "error"),
     ("fixture-manifest.schema.json", "fixture_manifest"),

@@ -239,6 +239,11 @@ pub fn run() {
             userdata::pkg_export,
             userdata::pkg_import_file,
             userdata::storage_info,
+            userdata::bm_import,
+            userdata::bm_list,
+            userdata::bm_remove,
+            userdata::bm_download,
+            userdata::bm_cancel,
             userdata::storage_cleanup,
             jobs::jobs_tools,
             jobs::jobs_submit,
@@ -329,6 +334,13 @@ fn handle(
     if let Some(rest) = path.strip_prefix("terrain/") {
         return match ws {
             Some(ws) => eo::serve_terrain(ws, rest),
+            None => error(503, "workspace not ready"),
+        };
+    }
+    if let Some(rest) = path.strip_prefix("basemaps/") {
+        let range = req.headers().get("range").and_then(|v| v.to_str().ok());
+        return match ws {
+            Some(ws) => userdata::serve_basemap(&ws.ud, rest, range),
             None => error(503, "workspace not ready"),
         };
     }

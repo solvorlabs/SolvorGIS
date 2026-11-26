@@ -722,7 +722,11 @@ pub fn build_scene(inputs: &PrintInputs) -> Result<(MapScene, SceneInfo)> {
         let src_attr = |name: &str| ds.catalog["sources"][name]["attribution"].as_str().map(str::to_string);
         let src_path =
             |name: &str| ds.catalog["sources"][name]["path"].as_str().and_then(|p| ds.file(p).map(|f| f.0));
-        match doc["basemap"].as_str().unwrap_or("street") {
+        // Print draws the basemap stored with the installed data. Online and custom basemaps
+        // ("custom:<id>") are not printed yet: no basemap is drawn for a custom one.
+        let bm = doc["basemap"].as_str().unwrap_or("street");
+        let printable = !bm.starts_with("custom:");
+        match if printable { bm } else { "none" } {
             "satellite" => {
                 if let Some(p) = src_path("imagery")
                     && let Some(l) = pmtiles_image(&p, &frame, res_m, inputs.work, "imagery", 1.0)?
@@ -746,7 +750,7 @@ pub fn build_scene(inputs: &PrintInputs) -> Result<(MapScene, SceneInfo)> {
                     .insert(src_attr("osm").unwrap_or_else(|| "© OpenStreetMap contributors".into()), ());
             }
         }
-        if doc["basemap"].as_str() != Some("none") {
+        if printable && bm != "none" {
             place_labels(ds, bbox, &mut scene.labels)?;
             attribution.insert(src_attr("osm").unwrap_or_else(|| "© OpenStreetMap contributors".into()), ());
         }

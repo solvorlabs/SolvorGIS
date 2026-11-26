@@ -10,6 +10,7 @@ import { findNode, updateNode } from "../project";
 import { type Workspace, useWs } from "../store";
 import { PRODUCT_LABEL, frameLabel, frames, rangeOf } from "../time";
 import { addUserLayer, upsertDataset } from "../userdata";
+import { GuideLink } from "./Guides";
 
 function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
@@ -155,6 +156,7 @@ export function ImageryPanel({ ws }: { ws: Workspace }) {
   return (
     <section className="panel imagery-panel" aria-label="Imagery" data-testid="imagery-panel">
       <PanelHead ws={ws} title="Imagery" />
+      <GuideLink id="imagery" />
       <form className="analysis-form" onSubmit={(e) => { e.preventDefault(); void search(); }}>
         <label className="field">
           STAC API
@@ -296,6 +298,7 @@ export function GeorefPanel({ ws }: { ws: Workspace }) {
   return (
     <section className="panel georef-panel" aria-label="Georeference" data-testid="georef-panel">
       <PanelHead ws={ws} title="Georeference" />
+      <GuideLink id="georef" />
       <label className="field">
         Scan
         <select value={rec?.id ?? ""} aria-label="Scan" onChange={(e) => { setId(e.target.value); setGcps([]); setFit(null); }}>
@@ -754,6 +757,7 @@ export function WeatherImport({ ws }: { ws: Workspace }) {
   return (
     <section className="weather" data-testid="weather" aria-label="Weather and climate">
       <h3>Weather stations (NOAA GHCN-Daily file)</h3>
+      <GuideLink id="weather" />
       <input type="file" accept=".csv,.gz,.dly" aria-label="GHCN-Daily file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
       <div className="mapping">
         <input placeholder="Station id" aria-label="Station id" value={station.id} onChange={(e) => setStation({ ...station, id: e.target.value })} />

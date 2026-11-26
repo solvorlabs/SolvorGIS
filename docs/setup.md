@@ -176,6 +176,15 @@ Results go to `docs/evidence/phase2/exit-gate.json`.
 default is `Downloads\Solvor GIS exports`. `SOLVOR_FORCE_OFFLINE=1` makes the app behave as if it has
 no network.
 
+**Basemaps** ([0023](decisions/0023-basemaps-online-offline-custom.md)). Street, Satellite and
+Terrain load online from free providers (OpenFreeMap, VersaTiles, EOX, AWS Terrain Tiles), so
+using the app needs internet access to those hosts unless the project uses only stored maps.
+Automated browser sessions (`navigator.webdriver`, which includes every Playwright run) and
+forced-offline desktop sessions always draw the installed data set's basemap, so the exit gates
+never depend on the internet. Offline areas and tile files are stored per project under
+`projects/<id>/basemaps/` (desktop) or `<files root>/basemaps/<user>/<project>/` (hosted). The
+live download test is `cargo test -p solvor-workspace-data --lib basemaps -- --ignored`.
+
 ## 6. Phase 3: analysis and jobs
 
 **Engine and jobs** ([0018](decisions/0018-analysis-and-jobs.md)). Analysis tools run in an isolated

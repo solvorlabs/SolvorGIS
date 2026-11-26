@@ -148,6 +148,20 @@ export function hostedData(): UserDataApi {
       route: (pid, req) => call("POST", `${P(pid)}/routing/route`, req),
       optimize: (pid, req) => call("POST", `${P(pid)}/routing/optimize`, req),
     },
+    basemaps: {
+      fileUrl: (pid, fid, file) => `${window.location.origin}/api/v1${P(pid)}/basemaps/${fid}/${file}`,
+      async importFile(pid, file) {
+        const fd = new FormData();
+        fd.append("files", file, file.name);
+        const res = await fetch("/api/v1/uploads?probe=false", { method: "POST", credentials: "same-origin", headers: { "X-Solvor-Request": "1" }, body: fd });
+        const up = await res.json().catch(() => ({}));
+        if (!res.ok) throw new HostError(up.code ?? "internal", up.message ?? res.statusText);
+        return call("POST", `${P(pid)}/basemaps/import`, { uploadId: up.uploadId });
+      },
+      remove: async (pid, fid) => {
+        await call("DELETE", `${P(pid)}/basemaps/${fid}`);
+      },
+    },
     cartography: {
       summary: (pid, source, field, opts) => call("POST", `${P(pid)}/cartography/summary`, { source, field, filter: opts?.filter ?? [], normalizeBy: opts?.normalizeBy }),
       aggregate: (pid, source, req) => call("POST", `${P(pid)}/cartography/aggregate`, { source, ...req }),

@@ -66,6 +66,8 @@ function saveLayouts(ws: Workspace, fn: (ls: PrintLayout[]) => PrintLayout[]) {
 
 export function PrintPanel({ ws }: { ws: Workspace }) {
   const doc = useWs(ws, (s) => s.doc);
+  const basemapMode = useWs(ws, (s) => s.basemapStatus?.plan.mode);
+  const region = useWs(ws, (s) => s.catalog.region.name);
   const api = useWs(ws, (s) => s.transport.data?.cartography);
   const projectId = useWs(ws, (s) => s.projectId);
   const layouts = layoutsOf(doc);
@@ -184,6 +186,11 @@ export function PrintPanel({ ws }: { ws: Workspace }) {
           </button>
         )}
       </div>
+      {doc.basemap !== "none" && basemapMode && basemapMode !== "installed" && (
+        <p className="muted" data-testid="print-basemap-note">
+          Pages use the basemap stored with the installed data, which covers {region}. Online basemaps and your own basemaps are not printed yet.
+        </p>
+      )}
       {!layout && <p className="muted">A layout puts the map on a page with a title, legend, north arrow, scale bar and attribution, for PDF, SVG, PNG, JPEG or GeoTIFF export.</p>}
       {layout && (
         <>

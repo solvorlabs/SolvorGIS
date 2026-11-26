@@ -1,6 +1,6 @@
 {
   "id": "project_01JCZ8R5Q6WJ3W1Y5ZB0M4V7XA",
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "name": "Delft example",
   "createdAt": "2026-11-19T12:00:00Z",
   "dataSet": {
@@ -8,6 +8,43 @@
     "version": "2026.11.19-abcdef12"
   },
   "basemap": "street",
+  "basemaps": {
+    "street": {
+      "provider": "openfreemap-liberty",
+      "source": "auto"
+    },
+    "custom": [
+      {
+        "id": "bm-ortho",
+        "name": "City orthophoto",
+        "type": "xyz",
+        "url": "https://tiles.example.org/ortho/{z}/{x}/{y}.jpg",
+        "attribution": "© Example City",
+        "tileType": "raster",
+        "maxzoom": 19
+      }
+    ],
+    "offline": [
+      {
+        "id": "off-delft",
+        "kind": "street",
+        "provider": "openfreemap-liberty",
+        "name": "Delft centre",
+        "bbox": [
+          4.33,
+          51.99,
+          4.39,
+          52.03
+        ],
+        "minzoom": 0,
+        "maxzoom": 14,
+        "fileId": "bmf-delft",
+        "tiles": 412,
+        "bytes": 9123456,
+        "createdAt": "2026-11-23T10:00:00Z"
+      }
+    ]
+  },
   "coordinatePreferences": {
     "display": "decimal_degrees",
     "distanceUnits": "metric"
