@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ProjectDocument } from "@solvor/contracts";
 import { packageBasemap } from "../src/basemaps";
 import { metresBetween, nearbyQuery, photonNearby } from "../src/online";
-import { needsOnline, placeOf } from "../src/onlineAnalysis";
+import { chainMessage, needsOnline, onlineDescription, placeOf } from "../src/onlineAnalysis";
 import { boxPolygon, defaultPopulationYear, gridCells, worldpopMessage } from "../src/onlinePopulation";
 import { elevationTooBig } from "../src/components/OsmData";
 import type { Workspace } from "../src/store";
@@ -48,8 +48,16 @@ describe("nearby places", () => {
 });
 
 describe("Analyze tools online", () => {
-  const ws = (datasets: Record<string, unknown>) =>
-    ({ getState: () => ({ catalog: { region: { bbox: [4.3, 51.96, 4.42, 52.05] } }, datasets }) }) as unknown as Workspace;
+  const DELFT: [number, number, number, number] = [4.35, 52.0, 4.37, 52.02];
+  const JAIPUR: [number, number, number, number] = [75.7, 26.8, 75.9, 27.0];
+  const ws = (datasets: Record<string, unknown>, opts: { pop?: boolean; view?: [number, number, number, number] } = {}) =>
+    ({
+      getState: () => ({
+        catalog: { region: { bbox: [4.3, 51.96, 4.42, 52.05] }, datasets: opts.pop === false ? [] : [{ kind: "population" }] },
+        datasets,
+        mapApi: { bounds: () => opts.view ?? DELFT },
+      }),
+    }) as unknown as Workspace;
   it("goes online only for travel and population tools outside the region", () => {
     expect(needsOnline(ws({}), { tool: "isochrone", origin: [75.8, 26.9] })).toBe(true);
     expect(needsOnline(ws({}), { tool: "isochrone", origin: [4.36, 52.01] })).toBe(false);
@@ -63,6 +71,21 @@ describe("Analyze tools online", () => {
     expect(placeOf({ type: "Point", coordinates: [1, 2] })).toEqual([1, 2]);
     expect(placeOf({ type: "Polygon", coordinates: [[[0, 0], [2, 0], [2, 4], [0, 0]]] })).toEqual([1, 2]);
     expect(placeOf(null)).toBeNull();
+  });
+  it("makes population maps online outside the region or without an installed product", () => {
+    expect(needsOnline(ws({}), { tool: "populationMap" })).toBe(false);
+    expect(needsOnline(ws({}, { view: JAIPUR }), { tool: "populationMap" })).toBe(true);
+    expect(needsOnline(ws({}), { tool: "populationMap", options: { aoi: JAIPUR } })).toBe(true);
+    expect(needsOnline(ws({}, { pop: false }), { tool: "populationMap" })).toBe(true);
+    const d = ws({ b: { bbox: DELFT } }, { pop: false });
+    expect(needsOnline(d, { tool: "population", zones: { kind: "dataset", id: "b" } })).toBe(true);
+    expect(needsOnline(d, { tool: "population", zones: { kind: "public", logicalId: "x" } })).toBe(false);
+  });
+  it("describes the online tools and refuses them in chains", () => {
+    expect(onlineDescription("isochrone", "Delft", true)).toMatch(/^Outside Delft: .*FOSSGIS/);
+    expect(onlineDescription("populationMap", "Delft", false)).toMatch(/^Without an installed population product: .*WorldPop/);
+    expect(onlineDescription("buffer", "Delft", true)).toBeNull();
+    expect(chainMessage("Service area", "Delft")).toMatch(/Run it on its own/);
   });
 });
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { addOutput, jobLabel, percent, refreshJobs, track } from "../analysis";
 import { type AnalysisSpec, type InputRef, JOB_ACTIVE, type JobRecord, type RecipeRecord, type ToolDef, type ToolParam, type Unresolved, errorText } from "../data";
 import { onlineAllowed, outsideRegion } from "../online";
-import { needsOnline, runOnline } from "../onlineAnalysis";
+import { chainMessage, needsOnline, onlineDescription, onlineHere, runOnline } from "../onlineAnalysis";
 import { type Workspace, useWs } from "../store";
 import { SeriesChart, type SeriesPoint } from "./Imagery";
 import { addElevationForView, elevationTooBig } from "./OsmData";
@@ -98,6 +98,8 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
   useWs(ws, (s) => s.doc.views[0]); // re-check where the map is when it moves
   const vb = ws.getState().mapApi?.bounds();
   const away = !!vb && outsideRegion([(vb[0] + vb[2]) / 2, (vb[1] + vb[3]) / 2], catalog.region.bbox);
+  // Outside the region the installed (public) layers have nothing for the view: say so.
+  const tag = away ? `${regionName} only` : "public";
 
   useEffect(() => {
     if (!api) return;
@@ -115,12 +117,12 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
       .map((d) => ({ value: `ud:${d.id}`, label: `${d.name}${d.time?.start ? ` (${d.time.start.slice(0, 10)})` : ""}`, geometry: "raster", fields: [] as Field[] }));
     const pub = catalog.datasets
       .filter((d) => d.features && d.kind === "vector")
-      .map((d) => ({ value: `pub:${d.logicalId}`, label: `${d.title} (public)`, geometry: geomKind(d.geometryType ?? ""), fields: (d.attributes ?? []).map((a) => ({ name: a.name, type: a.type })) }));
+      .map((d) => ({ value: `pub:${d.logicalId}`, label: `${d.title} (${tag})`, geometry: geomKind(d.geometryType ?? ""), fields: (d.attributes ?? []).map((a) => ({ name: a.name, type: a.type })) }));
     const dems = catalog.datasets
       .filter((d) => d.kind === "elevation" || d.kind === "population")
-      .map((d) => ({ value: `pub:${d.logicalId}`, label: `${d.title} (public)`, geometry: "raster", fields: [] as Field[] }));
+      .map((d) => ({ value: `pub:${d.logicalId}`, label: `${d.title} (${tag})`, geometry: "raster", fields: [] as Field[] }));
     return [...own, ...rasters, ...dems, ...pub];
-  }, [datasets, catalog]);
+  }, [datasets, catalog, tag]);
 
   if (!api) {
     return (
@@ -142,13 +144,15 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
     setPolicy({});
     setFilters({});
     const first: Record<string, string> = {};
+    // Outside the region, start from the project's own layers, never the installed ones.
+    const usable = (c: LayerChoice) => !away || !c.value.startsWith("pub:");
     for (const i of t.inputs) {
       if (i.optional) continue;
-      const c = choicesFor(i.geometry)[0];
+      const c = choicesFor(i.geometry).find(usable);
       if (c) first[i.name] = c.value;
     }
     setInputs(first);
-    setLists(Object.fromEntries(t.inputs.filter((i) => i.list).map((i) => [i.name, choicesFor(i.geometry).filter((c) => c.geometry === "raster").slice(0, Math.max(i.min ?? 1, 1)).map((c) => c.value)])));
+    setLists(Object.fromEntries(t.inputs.filter((i) => i.list).map((i) => [i.name, choicesFor(i.geometry).filter((c) => c.geometry === "raster" && usable(c)).slice(0, Math.max(i.min ?? 1, 1)).map((c) => c.value)])));
   };
 
   const choicesFor = (geometry: string): LayerChoice[] => {
@@ -170,11 +174,14 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
       }
       const v = n === 0 && primaryOverride ? primaryOverride : inputs[i.name];
       const r = v ? toRef(v) : undefined;
-      if (!r && !i.optional) throw new Error(`choose ${i.label.toLowerCase()}`);
+      if (!r && !i.optional) {
+        throw new Error(away ? `Choose ${i.label.toLowerCase()}: add a layer for this area first (Browse Data → Data for this area, a file, or drawing).` : `choose ${i.label.toLowerCase()}`);
+      }
       if (r) spec[i.name] = r;
     });
     for (const p of tool.params) {
       const v = params[p.name];
+      if (p.type === "point" && !p.optional && !Array.isArray(v)) throw new Error(`Choose the ${p.label.toLowerCase()}: Map centre, Click on the map, or type its longitude and latitude.`);
       if (v === undefined || v === "" || v === null) continue;
       if (p.type === "bands") spec[p.name] = String(v).split(",").map((x) => x.trim()).filter(Boolean);
       else if (p.type === "numbers") spec[p.name] = String(v).split(",").map((x) => Number(x.trim())).filter((x) => Number.isFinite(x));
@@ -221,6 +228,16 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
         if (needsOnline(ws, spec)) {
           setMsg("Asking the online service…");
           setMsg(await runOnline(ws, spec));
+          return;
+        }
+      }
+      // Online tools run in this window, one at a time: not as steps of a chain or a batch.
+      if (online && tool && (batch?.length || draft.length)) {
+        const specs = batch?.length ? batch.map((v) => buildSpec(v)) : [...draft.map((d) => d.spec), buildSpec()];
+        const hit = specs.find((sp) => needsOnline(ws, sp as AnalysisSpec & { tool: string }));
+        if (hit) {
+          const title = tools.find((t) => t.tool === hit.tool)?.title ?? hit.tool;
+          setMsg(chainMessage(title, regionName));
           return;
         }
       }
@@ -282,7 +299,7 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
         <div className="banner info small analyze-away" data-testid="analyze-away">
           <p>
             This view is outside {regionName}. Analyse the layers you add for this area (Browse Data → Data for this area). Drive-time areas, service areas, travel
-            matrices and population counts use online services here; terrain tools need elevation in the project.
+            matrices and population tools use online services here; terrain tools need elevation in the project.
           </p>
           {!readOnly && (
             <button
@@ -329,7 +346,9 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
               All tools
             </button>
           </div>
-          <p className="muted">{tool.description}</p>
+          <p className="muted" data-testid="tool-description">
+            {(online && onlineHere(ws, tool.tool) && onlineDescription(tool.tool, regionName, away)) || tool.description}
+          </p>
           {draft.length > 0 && (
             <ol className="chain-draft" aria-label="Chain steps" data-testid="chain-draft">
               {draft.map((d, n) => (
@@ -360,6 +379,7 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
                 {i.label}
                 <select value={inputs[i.name] ?? ""} aria-label={i.label} onChange={(e) => setInputs({ ...inputs, [i.name]: e.target.value })}>
                   {i.optional && <option value="">None</option>}
+                  {!i.optional && !inputs[i.name] && <option value="">Choose a layer…</option>}
                   {choicesFor(i.geometry).map((c) => (
                     <option key={c.value} value={c.value}>
                       {c.label}
@@ -367,6 +387,18 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
                   ))}
                 </select>
               </label>
+              {away && !choicesFor(i.geometry).some((c) => !c.value.startsWith("pub:")) && (
+                <p className="warning small" data-testid={`no-own-${i.name}`}>
+                  {i.geometry === "raster"
+                    ? "No raster of yours here yet. For terrain tools use Get elevation for this view above; for imagery, search scenes in Browse Data."
+                    : `No ${i.geometry === "any" || i.geometry === "table" ? "" : `${i.geometry} `}layer of yours here yet. Add one from Browse Data → Data for this area, import a file, or draw one.`}
+                </p>
+              )}
+              {away && inputs[i.name]?.startsWith("pub:") && (
+                <p className="warning small" data-testid={`installed-${i.name}`}>
+                  This is ready-made data for {regionName} only: it has nothing for this view.
+                </p>
+              )}
               {i.geometry !== "raster" && (
                 <input value={filters[i.name] ?? ""} placeholder={'Filter, e.g. "class" = \'primary\''} aria-label={`${i.label} filter`} onChange={(e) => setFilters({ ...filters, [i.name]: e.target.value })} />
               )}
@@ -427,7 +459,12 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
                 data-testid="analysis-add-step"
                 onClick={() => {
                   try {
-                    setDraft([...draft, { spec: buildSpec(), label: tool.title }]);
+                    const spec = buildSpec();
+                    if (online && needsOnline(ws, spec as AnalysisSpec & { tool: string })) {
+                      setMsg(chainMessage(tool.title, regionName));
+                      return;
+                    }
+                    setDraft([...draft, { spec, label: tool.title }]);
                     setTool(null);
                     setMsg("Step added. Choose the next tool; its input can be this step's result.");
                   } catch (e) {
