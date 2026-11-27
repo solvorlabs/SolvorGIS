@@ -10,33 +10,58 @@
  */
 import type { MapLayer } from "@solvor/contracts";
 import { useState } from "react";
-import { errorText } from "../data";
+import type { DatasetRecord } from "../data";
+import { coverage, isActive, startDownload, useDownload } from "../downloads";
 import { notify } from "../notify";
 import { OSM_CATEGORIES, type OsmCategory, boxKm2, fetchOsm, keepGeometry, onlineAllowed, osmCategoryOf, osmToGeoJSON, overpassQuery } from "../online";
-import { type Workspace, useWs } from "../store";
+import { type Panel, type Workspace, useWs } from "../store";
 import { addUserLayer, importFeatures } from "../userdata";
+import { DownloadStatus } from "./DownloadStatus";
 import { GuideLink } from "./Guides";
 
 type Box = [number, number, number, number];
 
-/** Download one category (or a tag) for the view and add it to the project. */
-async function downloadOsm(ws: Workspace, cat: OsmCategory, opts: { tag?: string; label: string; style?: MapLayer["style"] }, say: (m: string | null) => void): Promise<void> {
-  const b = ws.getState().mapApi?.bounds();
+/** What to expect, shown before an OpenStreetMap download starts. */
+export const OSM_EXPECT = "Usually 5–30 seconds; up to a minute when OpenStreetMap's public server is busy.";
+
+/** The download key of an OpenStreetMap layer (or tag). */
+export const osmKey = (cat: OsmCategory, tag?: string) => (tag ? `osm:tag:${tag.trim()}` : `osm:${cat}`);
+
+/** Download one category (or a tag) for the view and add it to the project, in the download queue. */
+export function startOsmDownload(ws: Workspace, cat: OsmCategory, opts: { tag?: string; label: string; style?: MapLayer["style"] }): void {
+  const b = ws.getState().mapApi?.bounds() as Box | undefined;
   if (!b) return;
-  say("Asking OpenStreetMap…");
-  const elements = await fetchOsm(overpassQuery(cat, b, opts.tag), say);
-  const all = osmToGeoJSON(elements);
-  const fc = { ...all, features: keepGeometry(cat, all.features) };
-  if (!fc.features.length) {
-    say("OpenStreetMap has no such features in this view.");
-    return;
-  }
-  say(`Importing ${fc.features.length.toLocaleString()} features…`);
-  const name = `${opts.label} (OpenStreetMap)`.slice(0, 120);
-  const r = await importFeatures(ws, fc, name, `osm-${cat}.geojson`, opts.style ? { style: opts.style } : undefined);
-  say(null);
-  const box = r.dataset.bbox;
-  notify(`Added ${r.imported.toLocaleString()} features: ${name}`, { tone: "success", action: box ? { label: "Zoom to them", run: () => ws.getState().mapApi?.fitBounds(box) } : undefined });
+  startDownload(ws, {
+    key: osmKey(cat, opts.tag),
+    label: opts.label,
+    panel: "browse",
+    queue: "osm",
+    bbox: b,
+    cancellable: true,
+    text: "Asking OpenStreetMap…",
+    run: async (step) => {
+      const elements = await fetchOsm(
+        overpassQuery(cat, b, opts.tag),
+        (st) =>
+          st.stage === "asking"
+            ? step.set("working", st.attempt === 1 ? "Asking OpenStreetMap…" : `Asking OpenStreetMap again (try ${st.attempt} of ${st.of})…`)
+            : step.set("busy", `OpenStreetMap's public server is busy. Trying again in a few seconds (try ${st.attempt + 1} of ${st.of} next)…`),
+        step.signal,
+      );
+      const all = osmToGeoJSON(elements);
+      const fc = { ...all, features: keepGeometry(cat, all.features) };
+      if (!fc.features.length) return { text: `OpenStreetMap has no ${opts.label} in this area.` };
+      if (step.signal.aborted) throw new Error("cancelled");
+      step.set("saving", `Received ${fc.features.length.toLocaleString()} features. Saving to your project…`);
+      const name = `${opts.label} (OpenStreetMap)`.slice(0, 120);
+      const r = await importFeatures(ws, fc, name, `osm-${cat}.geojson`, opts.style ? { style: opts.style } : undefined);
+      const box = r.dataset.bbox;
+      return {
+        text: `Added ${name}: ${r.imported.toLocaleString()} features.`,
+        action: box ? { label: "Zoom to them", run: () => ws.getState().mapApi?.fitBounds(box as Box) } : undefined,
+      };
+    },
+  });
 }
 
 /** Largest view for one elevation download, in degrees on each side (the server's limit). */
@@ -50,7 +75,7 @@ export function elevationTooBig(b: Box | null | undefined): boolean {
  * Copernicus DEM GLO-30 for the current view, stored in the project (hidden on the map), so the
  * terrain tools (slope, aspect, hillshade, contours, watersheds…) can use it anywhere.
  */
-export async function addElevationForView(ws: Workspace): Promise<void> {
+export async function addElevationForView(ws: Workspace): Promise<DatasetRecord> {
   const s = ws.getState();
   const b = s.mapApi?.bounds() as Box | undefined;
   const eo = s.transport.data?.eo;
@@ -62,6 +87,26 @@ export async function addElevationForView(ws: Workspace): Promise<void> {
     tone: "success",
     ms: 10000,
     action: { label: "Open Analyze", run: () => ws.setState({ panel: "analyze" }) },
+  });
+  return r.dataset;
+}
+
+export const ELEVATION_KEY = "elevation";
+export const ELEVATION_EXPECT = "Usually under a minute.";
+
+/** Get elevation for the view as a tracked download (shared by Browse Data, Analyze and Terrain). */
+export function startElevation(ws: Workspace, panel: Panel): void {
+  const b = ws.getState().mapApi?.bounds() as Box | undefined;
+  startDownload(ws, {
+    key: ELEVATION_KEY,
+    label: "Elevation for this view",
+    panel,
+    bbox: b,
+    text: "Cutting the Copernicus elevation model to this view…",
+    run: async () => {
+      const rec = await addElevationForView(ws);
+      return { text: `Added ${rec.name} (hidden on the map). Use it in Analyze and Terrain.`, told: true };
+    },
   });
 }
 
@@ -76,29 +121,29 @@ const areaText = (km2: number) => (km2 < 10 ? km2.toFixed(1) : Math.round(km2).t
 /** One data set layer and how to get it for the current view. */
 function AreaCard({ ws, d, view }: { ws: Workspace; d: ReturnType<Workspace["getState"]>["catalog"]["datasets"][number]; view: Box | null }) {
   const readOnly = useWs(ws, (s) => s.readOnly);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
+  const datasets = useWs(ws, (s) => s.datasets);
   const cat = osmCategoryOf(d.logicalId);
+  const key = cat ? osmKey(cat) : d.kind === "elevation" ? ELEVATION_KEY : `none:${d.logicalId}`;
+  const dl = useDownload(ws, key);
+  const busy = isActive(dl);
   const km2 = view ? boxKm2(view) : 0;
   const limit = OSM_CATEGORIES.find((c) => c.id === cat)?.maxKm2 ?? 0;
 
   let source: string;
   let action: { label: string; tip: string; run: () => void; disabled?: boolean } | null = null;
   let note: string | null = null;
+  let have: DatasetRecord | undefined;
   if (cat) {
     source = "OpenStreetMap, from the Overpass API (online)";
     const tooBig = km2 > limit;
-    note = tooBig ? `Zoom in: up to ${limit.toLocaleString()} km² at a time (the view is about ${areaText(km2)} km²).` : null;
+    // Already in the project for (most of) this view: say so, and offer to get it again.
+    have = view ? Object.values(datasets).find((x) => x.name === `${d.title} (OpenStreetMap)` && x.bbox && coverage(view, x.bbox as Box) >= 0.5) : undefined;
+    note = tooBig ? `Zoom in: up to ${limit.toLocaleString()} km² at a time (the view is about ${areaText(km2)} km²).` : busy || dl?.stage === "done" ? null : OSM_EXPECT;
     action = {
-      label: busy ? "Working…" : "Get for this view",
+      label: busy ? "Downloading…" : have ? "Get again" : "Get for this view",
       tip: "Download for the current view and add to the project",
       disabled: busy || tooBig || !view || readOnly,
-      run: () => {
-        setBusy(true);
-        void downloadOsm(ws, cat, { label: d.title, style: d.defaultStyle as MapLayer["style"] }, setMsg)
-          .catch((e) => setMsg(errorText(e)))
-          .finally(() => setBusy(false));
-      },
+      run: () => startOsmDownload(ws, cat, { label: d.title, style: d.defaultStyle as MapLayer["style"] }),
     };
   } else if (d.kind === "raster" && /sentinel|imagery|truecolou?r/i.test(`${d.logicalId} ${d.title}`)) {
     source = "Sentinel-2 scenes from public catalogues (online)";
@@ -120,19 +165,12 @@ function AreaCard({ ws, d, view }: { ws: Workspace; d: ReturnType<Workspace["get
     const big = elevationTooBig(view);
     note = big
       ? `Zoom in: up to ${ELEVATION_MAX_DEG}° on each side (about 100 km). Profiles and 3D use online elevation automatically.`
-      : "Profiles and 3D use online elevation automatically. Add it to the project for the terrain tools: slope, contours, watersheds and more.";
+      : `Profiles and 3D use online elevation automatically. Add it to the project for the terrain tools: slope, contours, watersheds and more. ${ELEVATION_EXPECT}`;
     action = {
-      label: busy ? "Working…" : "Get elevation for this view",
+      label: busy ? "Downloading…" : "Get elevation for this view",
       tip: "Download the elevation model for the current view into the project",
       disabled: busy || big || readOnly,
-      run: () => {
-        setBusy(true);
-        setMsg("Reading the elevation model…");
-        void addElevationForView(ws)
-          .then(() => setMsg(null))
-          .catch((e) => setMsg(errorText(e)))
-          .finally(() => setBusy(false));
-      },
+      run: () => startElevation(ws, "browse"),
     };
   } else if (d.kind === "population") {
     source = "WorldPop, 100 m (online)";
@@ -150,6 +188,14 @@ function AreaCard({ ws, d, view }: { ws: Workspace; d: ReturnType<Workspace["get
         <span className="badge">{d.kind === "raster" ? "Raster" : d.kind === "population" ? "Population" : d.kind === "elevation" ? "Elevation" : d.geometryType}</span>
       </div>
       <p className="muted small">{source}</p>
+      {have && !busy && dl?.stage !== "done" && (
+        <p className="small" data-testid="area-have">
+          Already in your project for this area.{" "}
+          <button type="button" className="link-btn" onClick={() => ws.getState().mapApi?.fitBounds(have.bbox as Box)}>
+            Zoom to it
+          </button>
+        </p>
+      )}
       {note && <p className={`small ${cat && km2 > limit ? "warning" : "muted"}`}>{note}</p>}
       {action && (
         <div className="catalog-actions">
@@ -158,11 +204,7 @@ function AreaCard({ ws, d, view }: { ws: Workspace; d: ReturnType<Workspace["get
           </button>
         </div>
       )}
-      {msg && (
-        <p className="service-message" role="status" data-testid="area-message">
-          {msg}
-        </p>
-      )}
+      <DownloadStatus d={cat || d.kind === "elevation" ? dl : undefined} testId="area-message" />
     </li>
   );
 }
@@ -178,7 +220,7 @@ export function AreaData({ ws }: { ws: Workspace }) {
     return (
       <section className="osm-data" aria-labelledby="area-data-h">
         <h3 id="area-data-h">Data for this area</h3>
-        <p className="muted">This view is outside {catalog.region.name}. Data for it is downloaded from online sources, so it needs a connection. Your own files work offline.</p>
+        <p className="muted">Data for this view is downloaded from online sources, so it needs a connection. Your own files work offline.</p>
       </section>
     );
   }
@@ -186,7 +228,7 @@ export function AreaData({ ws }: { ws: Workspace }) {
     <section className="osm-data" aria-labelledby="area-data-h" data-testid="area-data">
       <h3 id="area-data-h">Data for this area</h3>
       <p className="muted">
-        This view is outside {catalog.region.name}. The same layers come from free online sources for the area you are looking at, and are saved in the project, so they can
+        Layers for the area you are looking at, from free online sources. They are saved in the project, so they can
         be styled, edited, analysed and used offline.
       </p>
       <ul className="catalog" aria-label="Data for this area">
@@ -207,17 +249,16 @@ export function OsmData({ ws }: { ws: Workspace }) {
   const readOnly = useWs(ws, (s) => s.readOnly);
   const view = useView(ws);
   const [tag, setTag] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [asked, setAsked] = useState("osm:tag:");
+  const dl = useDownload(ws, asked);
+  const busy = isActive(dl) && dl?.key === osmKey("custom", tag);
   if (!transport.data || readOnly || !onlineAllowed({ network, transport })) return null;
   const km2 = view ? boxKm2(view) : 0;
   const limit = OSM_CATEGORIES.find((c) => c.id === "custom")?.maxKm2 ?? 40;
   const tooBig = km2 > limit;
   const get = () => {
-    setBusy(true);
-    void downloadOsm(ws, "custom", { tag, label: tag.trim() }, setMsg)
-      .catch((e) => setMsg(errorText(e)))
-      .finally(() => setBusy(false));
+    setAsked(osmKey("custom", tag));
+    startOsmDownload(ws, "custom", { tag, label: tag.trim() });
   };
   return (
     <section className="osm-data" aria-labelledby="osm-data-h" data-testid="osm-data">
@@ -226,22 +267,18 @@ export function OsmData({ ws }: { ws: Workspace }) {
       <div className="osm-form">
         <label className="field">
           Tag
-          <input value={tag} onChange={(e) => setTag(e.target.value)} placeholder="amenity=school" disabled={busy} data-testid="osm-tag" onKeyDown={(e) => e.key === "Enter" && tag.trim() && !tooBig && !busy && get()} />
+          <input value={tag} onChange={(e) => setTag(e.target.value)} placeholder="amenity=school" data-testid="osm-tag" onKeyDown={(e) => e.key === "Enter" && tag.trim() && !tooBig && !busy && get()} />
         </label>
       </div>
       <p className={tooBig ? "warning" : "muted"} data-testid="osm-area">
-        View: about {areaText(km2)} km². {tooBig ? `Zoom in: up to ${limit} km² for a tag.` : ""}
+        View: about {areaText(km2)} km². {tooBig ? `Zoom in: up to ${limit} km² for a tag.` : OSM_EXPECT}
       </p>
       <div className="catalog-actions">
         <button type="button" className="btn" disabled={busy || tooBig || !view || !tag.trim()} onClick={get} data-testid="osm-get" data-tip="Download from OpenStreetMap and add to the project">
-          {busy ? "Working…" : "Get data"}
+          {busy ? "Downloading…" : "Get data"}
         </button>
       </div>
-      {msg && (
-        <p className="service-message" role="status" data-testid="osm-message">
-          {msg}
-        </p>
-      )}
+      <DownloadStatus d={dl} testId="osm-message" />
       <GuideLink id="osm-data" />
     </section>
   );

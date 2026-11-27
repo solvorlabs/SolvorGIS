@@ -37,9 +37,9 @@ function baseDoc(catalog: DataSetCatalog, name: string): ProjectDocument {
   };
 }
 
-/** First-use example: a small Delft map and one task to try. */
+/** First-use example: a small map of the installed area and one task to try. */
 export function exampleProject(catalog: DataSetCatalog): ProjectDocument {
-  const doc = baseDoc(catalog, `${catalog.region.name.split(",")[0]} example`);
+  const doc = baseDoc(catalog, "Example project");
   const ds = (id: string) => catalog.datasets.find((d) => d.logicalId === id);
   const group = (name: string, children: LayerNode[], visible = true): LayerGroup => ({
     kind: "group", id: localId("group"), name, visible, expanded: true, children,

@@ -82,10 +82,11 @@ describe("Analyze tools online", () => {
     expect(needsOnline(d, { tool: "population", zones: { kind: "public", logicalId: "x" } })).toBe(false);
   });
   it("describes the online tools and refuses them in chains", () => {
-    expect(onlineDescription("isochrone", "Delft", true)).toMatch(/^Outside Delft: .*FOSSGIS/);
-    expect(onlineDescription("populationMap", "Delft", false)).toMatch(/^Without an installed population product: .*WorldPop/);
-    expect(onlineDescription("buffer", "Delft", true)).toBeNull();
-    expect(chainMessage("Service area", "Delft")).toMatch(/Run it on its own/);
+    expect(onlineDescription("isochrone", true)).toMatch(/^For this area: .*FOSSGIS/);
+    expect(onlineDescription("populationMap", false)).toMatch(/^Without installed population data: .*WorldPop/);
+    expect(onlineDescription("buffer", true)).toBeNull();
+    expect(chainMessage("Service area")).toMatch(/Run it on its own/);
+    expect(chainMessage("Service area")).not.toMatch(/Delft/);
   });
 });
 

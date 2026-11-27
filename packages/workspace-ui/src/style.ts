@@ -308,6 +308,9 @@ const DRAW_LAYERS: LayerSpecification[] = [
 
 /** Phase 6: route legs (unreachable legs dashed), numbered stops and the chosen place. */
 const ROUTE_LAYERS: LayerSpecification[] = [
+  // Areas being downloaded (dashed outline while the download runs).
+  { id: "route-area-fill", type: "fill", source: "route", filter: ["==", ["get", "role"], "area"], paint: { "fill-color": "#1f7a8c", "fill-opacity": 0.06 } },
+  { id: "route-area", type: "line", source: "route", filter: ["==", ["get", "role"], "area"], paint: { "line-color": "#1f7a8c", "line-width": 2, "line-dasharray": [3, 2] } },
   { id: "route-casing", type: "line", source: "route", filter: ["==", ["get", "role"], "leg"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 8, "line-opacity": 0.9 } },
   { id: "route-line", type: "line", source: "route", filter: ["all", ["==", ["get", "role"], "leg"], ["==", ["get", "reachable"], true]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#6a3fd1", "line-width": 5 } },
   { id: "route-gap", type: "line", source: "route", filter: ["all", ["==", ["get", "role"], "leg"], ["==", ["get", "reachable"], false]], paint: { "line-color": "#c62828", "line-width": 3, "line-dasharray": [1.5, 1.5] } },
@@ -317,8 +320,14 @@ const ROUTE_LAYERS: LayerSpecification[] = [
 ];
 
 /** GeoJSON for the route overlay source. */
-export function routeFeatures(o: { stops: Array<{ lon: number; lat: number; label: string }>; legs: Array<{ shape: Array<[number, number]>; reachable: boolean }>; place: { lon: number; lat: number; label: string } | null }): GeoJSON.FeatureCollection {
+export function routeFeatures(
+  o: { stops: Array<{ lon: number; lat: number; label: string }>; legs: Array<{ shape: Array<[number, number]>; reachable: boolean }>; place: { lon: number; lat: number; label: string } | null },
+  areas: Array<[number, number, number, number]> = [],
+): GeoJSON.FeatureCollection {
   const features: GeoJSON.Feature[] = [];
+  for (const [w, s, e, n] of areas) {
+    features.push({ type: "Feature", properties: { role: "area" }, geometry: { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] } });
+  }
   for (const l of o.legs) {
     if (l.shape.length > 1) features.push({ type: "Feature", properties: { role: "leg", reachable: l.reachable }, geometry: { type: "LineString", coordinates: l.shape } });
   }

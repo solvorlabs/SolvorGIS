@@ -191,7 +191,7 @@ function Row({ ws, node, depth }: { ws: Workspace; node: LayerNode; depth: numbe
           <button
             type="button"
             className="not-in-view"
-            data-tip={d ? `This layer covers ${catalog.region.name} only. Zoom to it` : "Its data is elsewhere. Zoom to it"}
+            data-tip={d ? "This installed layer covers another area. Zoom to it" : "Its data is elsewhere. Zoom to it"}
             data-testid="not-in-view"
             onClick={() => ws.getState().mapApi?.fitBounds(dataBox)}
           >

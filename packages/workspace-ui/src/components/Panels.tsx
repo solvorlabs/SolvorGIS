@@ -66,8 +66,8 @@ export function BrowsePanel({ ws }: { ws: Workspace }) {
                   const v = ws.getState().mapApi?.bounds();
                   const b = d.bounds as [number, number, number, number];
                   if (v && (b[2] < v[0] || b[0] > v[2] || b[3] < v[1] || b[1] > v[3])) {
-                    notify(`${d.title} covers ${catalog.region.name} only, so nothing shows here. For this area, use “Data for this area” at the top of Browse Data.`, {
-                      action: { label: `Show ${catalog.region.name.split(",")[0]}`, run: () => ws.getState().mapApi?.fitBounds(b) },
+                    notify(`${d.title} is installed data for another area, so nothing shows here. For this area, use “Data for this area” at the top of Browse Data.`, {
+                      action: { label: "Show its area", run: () => ws.getState().mapApi?.fitBounds(b) },
                       ms: 10000,
                     });
                   }
@@ -99,7 +99,7 @@ export function BrowsePanel({ ws }: { ws: Workspace }) {
           <OsmData ws={ws} />
           <details className="installed-set" data-testid="installed-set">
             <summary>
-              Installed data set: {catalog.region.name} (only covers that area)
+              Installed data (covers another area)
             </summary>
             {installed}
           </details>

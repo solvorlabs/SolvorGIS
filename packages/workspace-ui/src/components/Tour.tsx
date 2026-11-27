@@ -67,12 +67,12 @@ interface Step {
   body: string;
 }
 
-function steps(region: string): Step[] {
+function steps(): Step[] {
   return [
     {
       targets: [],
       title: "Welcome to Solvor GIS",
-      body: `Maps, analysis and print anywhere in the world, with ready-made data for ${region} on hand. This short tour shows where things are; it takes about a minute.`,
+      body: "Maps, analysis and print anywhere in the world. This short tour shows where things are; it takes about a minute.",
     },
     {
       targets: ['[data-tour="search"]'],
@@ -144,7 +144,6 @@ function boxOf(step: Step): Box | null {
 export function ProductTour({ ws, auto }: { ws: Workspace; auto: boolean }) {
   const isOpen = useTourOpen();
   const mapReady = useWs(ws, (s) => s.mapReady);
-  const region = useWs(ws, (s) => s.catalog.region.name);
 
   // Automatic start: once per app start, after the map is ready.
   useEffect(() => {
@@ -155,7 +154,7 @@ export function ProductTour({ ws, auto }: { ws: Workspace; auto: boolean }) {
   }, [auto, mapReady]);
 
   if (!isOpen) return null;
-  return <TourOverlay all={steps(region.split(",")[0] ?? region)} />;
+  return <TourOverlay all={steps()} />;
 }
 
 function TourOverlay({ all }: { all: Step[] }) {

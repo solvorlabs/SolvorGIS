@@ -54,7 +54,6 @@ export function BasemapGallery({ ws }: { ws: Workspace }) {
   const custom = customList ?? [];
   const readOnly = useWs(ws, (s) => s.readOnly);
   const status = useWs(ws, (s) => s.basemapStatus);
-  const region = useWs(ws, (s) => s.catalog.region.name);
   const items: Array<{ value: string; title: string; tip: string; swatch: string }> = [
     { value: "street", title: "Street", tip: "Street basemap", swatch: SWATCH.street as string },
     { value: "satellite", title: "Satellite", tip: "Satellite basemap", swatch: SWATCH.satellite as string },
@@ -89,7 +88,7 @@ export function BasemapGallery({ ws }: { ws: Workspace }) {
       {status && basemap !== "none" && (
         <p className={`basemap-status ${status.error ? "error" : ""}`} role="status" data-testid="basemap-status">
           {status.loading ? `Loading ${status.label.replace(/, online$/, "")}…` : status.error ? `Could not load ${status.label.replace(/, online$/, "")}: ${status.error}` : status.label}
-          {stored && status.plan.mode === "installed" && status.plan.reason !== "automated" && <span className="muted"> · covers {region}</span>}
+          {stored && status.plan.mode === "installed" && status.plan.reason !== "automated" && <span className="muted"> · covers the installed area only</span>}
           {status.error && (
             <button type="button" className="link-btn" onClick={() => retryBasemap(ws)}>
               Retry

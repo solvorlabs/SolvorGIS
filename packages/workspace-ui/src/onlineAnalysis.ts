@@ -54,8 +54,8 @@ export function onlineHere(ws: Workspace, tool: string): boolean {
 }
 
 /** What the tool does when it runs online (shown in place of the installed tool's description). */
-export function onlineDescription(tool: string, region: string, away: boolean): string | null {
-  const where = away ? `Outside ${region}` : "Without an installed population product";
+export function onlineDescription(tool: string, away: boolean): string | null {
+  const where = away ? "For this area" : "Without installed population data";
   switch (tool) {
     case "isochrone":
       return `${where}: areas reachable within travel times (or distances) from one origin, from the public FOSSGIS route planner. Approximate polygons, one request a second.`;
@@ -73,8 +73,8 @@ export function onlineDescription(tool: string, region: string, away: boolean): 
 }
 
 /** The message for an online tool used in a chain or batch, which run on this device only. */
-export function chainMessage(title: string, region: string): string {
-  return `Here ${title} runs through an online service, which chains and batches cannot use. Run it on its own, then choose its result as the input of the next tool. (Inside ${region}, with installed data, chains and batches work.)`;
+export function chainMessage(title: string): string {
+  return `Here ${title} runs through an online service, which chains and batches cannot use. Run it on its own, then choose its result as the input of the next tool. (Where installed data covers the area, chains and batches work.)`;
 }
 
 function yearOf(spec: Spec): number {
@@ -127,7 +127,7 @@ async function features(ws: Workspace, r: unknown, aoi: [number, number, number,
   const s = ws.getState();
   const ref = r as Ref | undefined;
   const rec = ref?.kind === "dataset" && ref.id ? s.datasets[ref.id] : undefined;
-  if (!rec || !s.transport.data) throw new Error("outside the installed region, choose one of the project's own layers");
+  if (!rec || !s.transport.data) throw new Error("for this area, choose one of the project's own layers");
   const fc = (await (await fetch(s.transport.data.geojsonUrl(s.projectId, rec.id, rec.revision))).json()) as FC;
   if (aoi) fc.features = fc.features.filter((f) => {
     const p = placeOf(f.geometry);

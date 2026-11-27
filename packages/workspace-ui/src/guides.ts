@@ -41,7 +41,7 @@ export const GUIDES: Guide[] = [
       "Under “Where the map comes from”, keep Online, or choose “Only maps stored on this device” to never load map tiles from the internet.",
     ],
     notes: [
-      "With no connection, Solvor GIS shows your offline areas, or the map stored with the installed data, which only covers the installed region.",
+      "With no connection, Solvor GIS shows your offline areas, or the map stored with the installed data, which only covers its own area.",
       "Providers ask for attribution. Solvor GIS shows it on the map and on prints.",
       "Print and export include the basemap on screen as an image at the export resolution, with its attribution.",
     ],
@@ -83,7 +83,7 @@ export const GUIDES: Guide[] = [
     id: "osm-data",
     title: "Get data for any area",
     where: "Browse Data → Data for this area",
-    intro: "Outside the installed region, Browse Data lists the same layers for the area on screen, from free online sources, and saves them in the project as editable layers.",
+    intro: "Browse Data lists layers for the area on screen, from free online sources, and saves them in the project as editable layers.",
     steps: [
       "Move and zoom the map to the area you need, then open Browse Data.",
       "Under Data for this area, select Get for this view on a layer: buildings, roads and paths, railways, water bodies, waterways, land use and parks, shops and amenities, place names or administrative boundaries. They keep the installed layers' colours.",
@@ -99,7 +99,7 @@ export const GUIDES: Guide[] = [
   },
   {
     id: "anywhere",
-    title: "Work outside the installed region",
+    title: "Work anywhere",
     where: "Anywhere on the map",
     intro: "The installed data covers one region. With a connection, the main tools also work everywhere else.",
     steps: [
@@ -214,7 +214,7 @@ export const GUIDES: Guide[] = [
       "Choose it as the Profile source for elevation profiles and in 3D, or use it in Analyze for slope, aspect, hillshade, contours and flow tools.",
       "No DEM of your own? With a connection, Get elevation for this view (Terrain) adds the Copernicus DEM (30 m) for the area on screen.",
     ],
-    notes: ["The installed data includes the Copernicus DEM (30 m) for the installed region; elsewhere the same model is downloaded for the view (up to 1° on each side)."],
+    notes: ["The installed data includes the Copernicus DEM (30 m) for its own area; elsewhere the same model is downloaded for the view (up to 1° on each side)."],
   },
   {
     id: "packages",

@@ -11,6 +11,7 @@ import { circlePolygon, runSelection } from "../selection";
 import { type Workspace, useWs } from "../store";
 import { attachEditing, commitSketch, snappedPoint } from "../editing";
 import { compileStyle, datasetOf, routeFeatures } from "../style";
+import { useActiveDownloads } from "../downloads";
 import { loadEditTarget, runEdit } from "../userdata";
 import { FeaturePopup } from "./FeaturePopup";
 import { panes } from "./Compare";
@@ -40,6 +41,11 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
   const datasets = useWs(ws, (s) => s.datasets);
   const view3d = useWs(ws, (s) => s.view3d);
   const overlay = useWs(ws, (s) => s.overlay);
+  // Areas being downloaded, outlined on the map until their download ends.
+  const downloads = useActiveDownloads(ws);
+  const areasKey = JSON.stringify(downloads.map((d) => d.bbox).filter(Boolean));
+  const areasRef = useRef<Array<[number, number, number, number]>>([]);
+  areasRef.current = JSON.parse(areasKey) as Array<[number, number, number, number]>;
   const crossFilter = useWs(ws, (s) => s.crossFilter);
   const baseStyle = useWs(ws, (s) => s.baseStyle);
   const units = doc.coordinatePreferences?.distanceUnits ?? "metric";
@@ -572,7 +578,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
     if (!map) return;
     const apply = () => {
       const src = map.getSource("route") as { setData?: (d: unknown) => void } | undefined;
-      src?.setData?.(routeFeatures(ws.getState().overlay));
+      src?.setData?.(routeFeatures(ws.getState().overlay, areasRef.current));
     };
     if (map.isStyleLoaded()) apply();
     else map.once("idle", apply);
@@ -580,7 +586,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
     return () => {
       map.off("styledata", apply);
     };
-  }, [overlay, ws]);
+  }, [overlay, areasKey, ws]);
 
   // --- selection highlight via feature-state ---------------------------------
   const highlighted = useRef<Array<{ source: string; sourceLayer?: string; id: number }>>([]);

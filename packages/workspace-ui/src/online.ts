@@ -535,31 +535,61 @@ export function osmToGeoJSON(elements: OsmElement[]): { type: "FeatureCollection
   return { type: "FeatureCollection", features };
 }
 
+/** Progress of an OpenStreetMap request: a try starting, or a wait after a busy reply. */
+export interface OsmStatus {
+  stage: "asking" | "busy";
+  /** This try (1-based) and the most there will be. */
+  attempt: number;
+  of: number;
+  /** After a busy reply: seconds until the next try. */
+  waitS?: number;
+}
+
+const OSM_TRIES_PER_SERVER = 3;
+
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((res, rej) => {
+    const t = setTimeout(res, ms);
+    signal?.addEventListener("abort", () => {
+      clearTimeout(t);
+      rej(new Error("cancelled"));
+    });
+  });
+}
+
 /** Fetch OpenStreetMap features; retries busy servers with back-off, then tries the second server. */
-export async function fetchOsm(query: string, onWait?: (msg: string) => void, signal?: AbortSignal): Promise<OsmElement[]> {
+export async function fetchOsm(query: string, onStatus?: (s: OsmStatus) => void, signal?: AbortSignal): Promise<OsmElement[]> {
   let last = "";
+  const of = OVERPASS.length * OSM_TRIES_PER_SERVER;
+  let n = 0;
   for (const server of OVERPASS) {
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < OSM_TRIES_PER_SERVER; attempt++) {
       if (signal?.aborted) throw new Error("cancelled");
+      n++;
+      onStatus?.({ stage: "asking", attempt: n, of });
       try {
         const r = await fetch(server, { method: "POST", body: new URLSearchParams({ data: query }), signal });
         if (r.ok) {
           const j = (await r.json()) as { elements?: OsmElement[]; remark?: string };
-          if (j.remark && /runtime error|timeout|out of memory/i.test(j.remark)) throw new Error("the area has too much data; zoom in or choose a smaller category");
+          if (j.remark && /runtime error|timeout|out of memory/i.test(j.remark)) throw new Error("this view has too much data for one request: zoom in, or choose a smaller layer");
           return j.elements ?? [];
         }
         last = `HTTP ${r.status}`;
-        if (r.status === 400) throw new Error("the data service could not read the request");
-        if (r.status !== 429 && r.status !== 502 && r.status !== 503 && r.status !== 504) break;
+        if (r.status === 400) throw new Error("OpenStreetMap could not read the request");
+        if (r.status !== 429 && r.status !== 502 && r.status !== 503 && r.status !== 504) {
+          n += OSM_TRIES_PER_SERVER - attempt - 1;
+          break;
+        }
       } catch (e) {
         if (signal?.aborted) throw e;
         if (e instanceof Error && /too much data|could not read/.test(e.message)) throw e;
         last = e instanceof Error ? e.message : String(e);
       }
+      if (n >= of) break;
       const wait = 2000 * 2 ** attempt;
-      onWait?.(`OpenStreetMap's data service is busy; trying again in ${Math.round(wait / 1000)} s…`);
-      await new Promise((res) => setTimeout(res, wait));
+      onStatus?.({ stage: "busy", attempt: n, of, waitS: Math.round(wait / 1000) });
+      await pause(wait, signal);
     }
   }
-  throw new Error(`OpenStreetMap's data service is busy or unreachable (${last}). Try again in a minute.`);
+  throw new Error(`OpenStreetMap's public server didn't answer after ${n} tries (${last}). Try again in a minute, or zoom in to ask for less data.`);
 }

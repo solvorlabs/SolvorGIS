@@ -6,7 +6,9 @@
 import { useEffect, useState } from "react";
 import { ONLINE_TERRAIN_ID, onlineAllowed, onlineProfile } from "../online";
 import { GuideLink } from "./Guides";
-import { addElevationForView, elevationTooBig } from "./OsmData";
+import { ELEVATION_EXPECT, ELEVATION_KEY, elevationTooBig, startElevation } from "./OsmData";
+import { isActive, useDownload } from "../downloads";
+import { DownloadStatus } from "./DownloadStatus";
 import { type ElevationSource, type Profile, errorText } from "../data";
 import type { LngLat } from "../geo";
 import { type Workspace, useWs } from "../store";
@@ -83,8 +85,8 @@ export function TerrainPanel({ ws }: { ws: Workspace }) {
   const [source, setSource] = useState("");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const [demBusy, setDemBusy] = useState(false);
-  const [demMsg, setDemMsg] = useState<string | null>(null);
+  const dem = useDownload(ws, ELEVATION_KEY);
+  const demBusy = isActive(dem);
   const terrainReadOnly = useWs(ws, (s) => s.readOnly);
   useWs(ws, (s) => s.doc.views[0]); // re-check the view size when the map moves
   const pid = projectId === "public" ? "" : projectId;
@@ -176,29 +178,18 @@ export function TerrainPanel({ ws }: { ws: Workspace }) {
         <div className="dem-get" data-testid="dem-get">
           <p className="muted small">
             For slope, aspect, hillshade, contours and watersheds anywhere, add the Copernicus DEM (30 m) for the current view to the project
-            {elevationTooBig(ws.getState().mapApi?.bounds()) ? " (zoom in to at most 1° on each side first)" : ""}.
+            {elevationTooBig(ws.getState().mapApi?.bounds()) ? " (zoom in to at most 1° on each side first)" : ""}. {ELEVATION_EXPECT}
           </p>
           <button
             type="button"
             className="btn"
             disabled={demBusy || elevationTooBig(ws.getState().mapApi?.bounds())}
             data-testid="dem-get-btn"
-            onClick={() => {
-              setDemBusy(true);
-              setDemMsg("Reading the elevation model…");
-              void addElevationForView(ws)
-                .then(() => setDemMsg(null))
-                .catch((e) => setDemMsg(errorText(e)))
-                .finally(() => setDemBusy(false));
-            }}
+            onClick={() => startElevation(ws, "terrain")}
           >
-            {demBusy ? "Working…" : "Get elevation for this view"}
+            {demBusy ? "Downloading…" : "Get elevation for this view"}
           </button>
-          {demMsg && (
-            <p className="service-message" role="status">
-              {demMsg}
-            </p>
-          )}
+          <DownloadStatus d={dem} testId="dem-status" />
         </div>
       )}
 

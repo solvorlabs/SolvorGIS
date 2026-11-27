@@ -85,7 +85,7 @@ export function ProjectPicker({
         <>
           <dl className="start-status">
             <div>
-              <dt>Region</dt>
+              <dt>Installed data</dt>
               <dd>{catalog.region.name}</dd>
             </div>
             <div>
@@ -107,15 +107,15 @@ export function ProjectPicker({
         <h1 className="start-title">Open a map</h1>
         <p className="start-lede">
           {local
-            ? `Work anywhere in the world. Ready-made data for ${catalog.region.name} is installed on this device; elsewhere, data comes from free online sources.`
-            : `Work anywhere in the world, with ready-made data for ${catalog.region.name}; elsewhere, data comes from free online sources.`}
+            ? "Work anywhere in the world. Maps and data come from free online sources, and anything you save or install works offline."
+            : "Work anywhere in the world, with maps and data from free online sources."}
         </p>
         <div className="start-actions">
           <button data-tip="Create a copy of the example map" type="button" className="start-action primary" disabled={busy} onClick={() => create("example")} data-testid="new-example">
             <ActionIcon kind="example" />
             <span className="start-action-text">
               <strong>Open the example project</strong>
-              <span>A small map of {catalog.region.name.split(",")[0]} with one task to try</span>
+              <span>A small ready-made map with one task to try</span>
             </span>
           </button>
           <button data-tip="Create an empty project" type="button" className="start-action" disabled={busy} onClick={() => setWhere((v) => !v)} aria-expanded={where} data-testid="new-blank">

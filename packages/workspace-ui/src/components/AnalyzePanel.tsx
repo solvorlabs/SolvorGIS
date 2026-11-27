@@ -5,7 +5,9 @@ import { onlineAllowed, outsideRegion } from "../online";
 import { chainMessage, needsOnline, onlineDescription, onlineHere, runOnline } from "../onlineAnalysis";
 import { type Workspace, useWs } from "../store";
 import { SeriesChart, type SeriesPoint } from "./Imagery";
-import { addElevationForView, elevationTooBig } from "./OsmData";
+import { ELEVATION_KEY, elevationTooBig, startElevation } from "./OsmData";
+import { isActive, startDownload, useDownload } from "../downloads";
+import { DownloadStatus } from "./DownloadStatus";
 
 function PanelHead({ ws, title }: { ws: Workspace; title: string }) {
   return (
@@ -92,14 +94,15 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
   const [recipes, setRecipes] = useState<RecipeRecord[]>([]);
   const [recipeName, setRecipeName] = useState<Record<string, string>>({});
   const [replay, setReplay] = useState<{ recipe: RecipeRecord; unresolved?: Unresolved[]; chain?: string; expected?: Array<string | null> } | null>(null);
-  const [demBusy, setDemBusy] = useState(false);
+  const dem = useDownload(ws, ELEVATION_KEY);
+  const demBusy = isActive(dem);
+  const onlineRun = useDownload(ws, `analyze:${tool?.tool ?? ""}`);
   const online = useWs(ws, (s) => onlineAllowed(s));
-  const regionName = catalog.region.name;
   useWs(ws, (s) => s.doc.views[0]); // re-check where the map is when it moves
   const vb = ws.getState().mapApi?.bounds();
   const away = !!vb && outsideRegion([(vb[0] + vb[2]) / 2, (vb[1] + vb[3]) / 2], catalog.region.bbox);
-  // Outside the region the installed (public) layers have nothing for the view: say so.
-  const tag = away ? `${regionName} only` : "public";
+  // Where the installed data does not reach, its layers have nothing for the view: say so.
+  const tag = away ? "installed, another area" : "public";
 
   useEffect(() => {
     if (!api) return;
@@ -226,8 +229,17 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
       if (online && !batch?.length && !draft.length) {
         const spec = buildSpec() as AnalysisSpec & { tool: string };
         if (needsOnline(ws, spec)) {
-          setMsg("Asking the online service…");
-          setMsg(await runOnline(ws, spec));
+          // Tracked like a download: the status stays while other panels are open.
+          const routing = ["isochrone", "serviceArea", "odMatrix"].includes(spec.tool);
+          setMsg(null);
+          startDownload(ws, {
+            key: `analyze:${spec.tool}`,
+            label: tool?.title ?? spec.tool,
+            panel: "analyze",
+            bbox: spec.tool === "populationMap" ? (spec.options?.aoi as [number, number, number, number] | undefined) : undefined,
+            text: routing ? "Asking the FOSSGIS route planner… (usually a few seconds)" : "Asking WorldPop… (usually 5–30 seconds)",
+            run: async () => ({ text: await runOnline(ws, spec) }),
+          });
           return;
         }
       }
@@ -237,7 +249,7 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
         const hit = specs.find((sp) => needsOnline(ws, sp as AnalysisSpec & { tool: string }));
         if (hit) {
           const title = tools.find((t) => t.tool === hit.tool)?.title ?? hit.tool;
-          setMsg(chainMessage(title, regionName));
+          setMsg(chainMessage(title));
           return;
         }
       }
@@ -298,7 +310,7 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
       {online && away && (
         <div className="banner info small analyze-away" data-testid="analyze-away">
           <p>
-            This view is outside {regionName}. Analyse the layers you add for this area (Browse Data → Data for this area). Drive-time areas, service areas, travel
+            For this area, analyse the layers you add (Browse Data → Data for this area). Drive-time areas, service areas, travel
             matrices and population tools use online services here; terrain tools need elevation in the project.
           </p>
           {!readOnly && (
@@ -306,17 +318,13 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
               type="button"
               className="link-btn"
               disabled={demBusy || elevationTooBig(ws.getState().mapApi?.bounds())}
-              onClick={() => {
-                setDemBusy(true);
-                void addElevationForView(ws)
-                  .catch((e) => setMsg(errorText(e)))
-                  .finally(() => setDemBusy(false));
-              }}
+              onClick={() => startElevation(ws, "analyze")}
               data-testid="analyze-get-dem"
             >
-              {demBusy ? "Getting elevation…" : elevationTooBig(ws.getState().mapApi?.bounds()) ? "Zoom in to get elevation for this view" : "Get elevation for this view"}
+              {demBusy ? "Downloading elevation…" : elevationTooBig(ws.getState().mapApi?.bounds()) ? "Zoom in to get elevation for this view" : "Get elevation for this view"}
             </button>
           )}
+          <DownloadStatus d={dem} testId="analyze-dem-status" />
         </div>
       )}
       {!tool && (
@@ -347,7 +355,7 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
             </button>
           </div>
           <p className="muted" data-testid="tool-description">
-            {(online && onlineHere(ws, tool.tool) && onlineDescription(tool.tool, regionName, away)) || tool.description}
+            {(online && onlineHere(ws, tool.tool) && onlineDescription(tool.tool, away)) || tool.description}
           </p>
           {draft.length > 0 && (
             <ol className="chain-draft" aria-label="Chain steps" data-testid="chain-draft">
@@ -396,7 +404,7 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
               )}
               {away && inputs[i.name]?.startsWith("pub:") && (
                 <p className="warning small" data-testid={`installed-${i.name}`}>
-                  This is ready-made data for {regionName} only: it has nothing for this view.
+                  This installed layer covers another area: it has nothing for this view.
                 </p>
               )}
               {i.geometry !== "raster" && (
@@ -461,7 +469,7 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
                   try {
                     const spec = buildSpec();
                     if (online && needsOnline(ws, spec as AnalysisSpec & { tool: string })) {
-                      setMsg(chainMessage(tool.title, regionName));
+                      setMsg(chainMessage(tool.title));
                       return;
                     }
                     setDraft([...draft, { spec, label: tool.title }]);
@@ -483,6 +491,7 @@ export function AnalyzePanel({ ws }: { ws: Workspace }) {
           </div>
         </form>
       )}
+      {tool && <DownloadStatus d={onlineRun} testId="analysis-online" />}
       {msg && (
         <p className="service-message" role="status" data-testid="analysis-message">
           {msg}

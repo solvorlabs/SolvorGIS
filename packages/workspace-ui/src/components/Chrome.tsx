@@ -9,6 +9,7 @@ import { redoAction, undoAction, useHistory } from "../history";
 import { openMenu } from "./ContextMenu";
 import { openDialog } from "./Dialogs";
 import { onlineAllowed, outsideRegion, searchPlaces } from "../online";
+import { useActiveDownloads } from "../downloads";
 
 const NAV: Array<{ id: Panel; label: string; key: string }> = [
   { id: "browse", label: "Browse Data", key: "1" },
@@ -274,6 +275,7 @@ export function TopBar({ ws, onExit, extra }: { ws: Workspace; onExit?: () => vo
   const saveMessage = useWs(ws, (s) => s.saveMessage);
   const offline = useWs(ws, (s) => s.transport.offline);
   const readOnly = useWs(ws, (s) => s.readOnly);
+  const downloads = useActiveDownloads(ws);
   return (
     <header className="topbar">
       {onExit && (
@@ -299,8 +301,9 @@ export function TopBar({ ws, onExit, extra }: { ws: Workspace; onExit?: () => vo
       <nav className="primary-nav" aria-label="Workspace" data-tour="nav">
         {NAV.map((n) => {
           const pressed = n.id === "layers" ? layersOpen : panel === n.id;
+          const running = downloads.filter((d) => d.panel === n.id).length;
           return (
-            <button data-tip={NAV_TIP[n.id]}
+            <button data-tip={running ? `${NAV_TIP[n.id]} · ${running === 1 ? "1 download" : `${running} downloads`} running` : NAV_TIP[n.id]}
               key={n.id}
               type="button"
               data-tour={`nav-${n.id}`}
@@ -310,6 +313,11 @@ export function TopBar({ ws, onExit, extra }: { ws: Workspace; onExit?: () => vo
               onClick={() => (n.id === "layers" ? ws.setState({ layersOpen: !layersOpen }) : ws.getState().togglePanel(n.id))}
             >
               {n.label}
+              {running > 0 && (
+                <span className="nav-busy" data-testid={`nav-busy-${n.id}`}>
+                  <span className="sr-only"> (downloading)</span>
+                </span>
+              )}
             </button>
           );
         })}

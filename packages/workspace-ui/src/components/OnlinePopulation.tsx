@@ -5,8 +5,7 @@
  * population column).
  */
 import { useState } from "react";
-import { errorText } from "../data";
-import { notify } from "../notify";
+import { isActive, startDownload, useDownload } from "../downloads";
 import { boxKm2 } from "../online";
 import {
   WORLDPOP_CITATION,
@@ -24,6 +23,7 @@ import {
 } from "../onlinePopulation";
 import { type Workspace, useWs } from "../store";
 import { importFeatures, importFile } from "../userdata";
+import { DownloadStatus } from "./DownloadStatus";
 import { GuideLink } from "./Guides";
 
 type Box = [number, number, number, number];
@@ -39,9 +39,10 @@ export function OnlinePopulation({ ws }: { ws: Workspace }) {
   const [year, setYear] = useState(defaultPopulationYear());
   const [resolution, setResolution] = useState<"100m" | "1km">("100m");
   const [zones, setZones] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [viewTotal, setViewTotal] = useState<string | null>(null);
+  const dlView = useDownload(ws, "pop:view");
+  const dlGrid = useDownload(ws, "pop:grid");
+  const dlZones = useDownload(ws, "pop:zones");
+  const busy = isActive(dlView) ? "view" : isActive(dlGrid) ? "grid" : isActive(dlZones) ? "zones" : null;
   const [zoneResult, setZoneResult] = useState<{ name: string; total: number | null; rows: Array<{ label: string; total: number | null }> } | null>(null);
   const data = transport.data;
   const view = ws.getState().mapApi?.bounds() as Box | undefined;
@@ -51,65 +52,86 @@ export function OnlinePopulation({ ws }: { ws: Workspace }) {
   const gridTooBig = tooBig || cells > WORLDPOP_MAX_CELLS;
   const polygons = Object.values(datasets).filter((d) => d.kind === "vector" && d.geometryType.toLowerCase().includes("polygon"));
 
-  const run = async (what: string, f: () => Promise<void>) => {
-    setBusy(what);
-    setMsg(null);
-    try {
-      await f();
-    } catch (e) {
-      setMsg(errorText(e));
-    } finally {
-      setBusy(null);
-    }
+  // Each request is tracked as a download, so its status stays while other panels are open.
+  const grid = () => {
+    if (!view) return;
+    const b = view;
+    startDownload(ws, {
+      key: "pop:grid",
+      label: "Population map",
+      bbox: b,
+      cancellable: true,
+      text: "Asking WorldPop for a population map of the view… (usually 5–30 seconds)",
+      run: async (step) => {
+        const g = await populationGrid(b, year, resolution, step.signal);
+        const name = `Population ${year} (WorldPop, ${resolution === "100m" ? "100 m" : "1 km"})`;
+        step.set("saving", "Received the population map. Saving to your project…");
+        // Tagged as population, so it is not offered as an elevation model.
+        const r = await importFile(ws, g.file, name, { style: { colormap: "viridis" } }, { provider: "WorldPop API v3", kind: "population", units: `people per ${resolution === "100m" ? "100 m" : "1 km"} cell`, year });
+        return { text: `Added ${name}: ${people(g.total)} people in the view.`, action: r.dataset.bbox ? { label: "Zoom to it", run: () => ws.getState().mapApi?.fitBounds(r.dataset.bbox as Box) } : undefined };
+      },
+    });
   };
 
-  const grid = () =>
-    run("grid", async () => {
-      if (!view) return;
-      const g = await populationGrid(view, year, resolution);
-      const name = `Population ${year} (WorldPop, ${resolution === "100m" ? "100 m" : "1 km"})`;
-      // Tagged as population, so it is not offered as an elevation model.
-      const r = await importFile(ws, g.file, name, { style: { colormap: "viridis" } }, { provider: "WorldPop API v3", kind: "population", units: `people per ${resolution === "100m" ? "100 m" : "1 km"} cell`, year });
-      notify(`Added ${name}: ${people(g.total)} people in the view`, { tone: "success", action: r.dataset.bbox ? { label: "Zoom to it", run: () => ws.getState().mapApi?.fitBounds(r.dataset.bbox as Box) } : undefined });
+  const inView = () => {
+    if (!view) return;
+    const b = view;
+    startDownload(ws, {
+      key: "pop:view",
+      label: "People in the view",
+      bbox: b,
+      cancellable: true,
+      text: "Counting people in the view with WorldPop… (usually a few seconds)",
+      run: async (step) => {
+        const r = await populationIn(boxPolygon(b), year, step.signal);
+        return { text: `${people(r.total)} people in the view (${Math.round(r.areaKm2).toLocaleString()} km², ${year}).` };
+      },
     });
+  };
 
-  const inView = () =>
-    run("view", async () => {
-      if (!view) return;
-      const r = await populationIn(boxPolygon(view), year);
-      setViewTotal(`${people(r.total)} people in the view (${Math.round(r.areaKm2).toLocaleString()} km², ${year})`);
+  const byZone = () => {
+    const rec = datasets[zones];
+    if (!rec || !data) return;
+    startDownload(ws, {
+      key: "pop:zones",
+      label: `People in ${rec.name}`,
+      bbox: (rec.bbox as Box | null) ?? undefined,
+      cancellable: true,
+      text: "Counting people in each area with WorldPop… (usually 5–30 seconds)",
+      run: (step) => countZones(rec, step.signal),
     });
+  };
 
-  const byZone = () =>
-    run("zones", async () => {
-      const rec = datasets[zones];
-      if (!rec || !data) return;
-      const fc = (await (await fetch(data.geojsonUrl(projectId, rec.id, rec.revision))).json()) as {
-        type: "FeatureCollection";
-        features: Array<{ type: "Feature"; geometry: unknown; properties: Record<string, unknown> | null }>;
-      };
-      const r = await populationByZone(fc, year);
-      const label = (i: number) => {
-        const p = fc.features[i]?.properties ?? {};
-        const n = p.name ?? p.NAME ?? p.title ?? p.minutes;
-        return n !== undefined && n !== null ? String(n) : `Area ${i + 1}`;
-      };
-      setZoneResult({ name: rec.name, total: r.total, rows: r.zones.map((z) => ({ label: label(z.index), total: z.total })) });
-      // A copy of the layer with the counts, for styling, tables and analysis.
-      const counted = new Map(r.zones.map((z) => [z.index, z]));
-      const out = {
-        type: "FeatureCollection" as const,
-        features: fc.features
-          .map((f, i) => ({ f, z: counted.get(i) }))
-          .filter(({ z }) => !!z)
-          .map(({ f, z }) => ({ ...f, properties: { ...(f.properties ?? {}), population: z?.total === null ? null : Math.round((z?.total ?? 0) * 10) / 10, density_km2: z?.density === null ? null : Math.round((z?.density ?? 0) * 10) / 10, pop_year: year } })),
-      };
-      if (!readOnly) {
-        const name = `${rec.name}: population ${year}`.slice(0, 120);
-        await importFeatures(ws, out, name, "population.geojson", { opacity: 0.6 });
-        notify(`Added ${name}, with a population column`, { tone: "success" });
-      }
-    });
+  const countZones = async (rec: (typeof datasets)[string], signal: AbortSignal): Promise<{ text: string }> => {
+    if (!data) throw new Error("the project's layers are not available here");
+    const fc = (await (await fetch(data.geojsonUrl(projectId, rec.id, rec.revision), { signal })).json()) as {
+      type: "FeatureCollection";
+      features: Array<{ type: "Feature"; geometry: unknown; properties: Record<string, unknown> | null }>;
+    };
+    const r = await populationByZone(fc, year, signal);
+    const label = (i: number) => {
+      const p = fc.features[i]?.properties ?? {};
+      const n = p.name ?? p.NAME ?? p.title ?? p.minutes;
+      return n !== undefined && n !== null ? String(n) : `Area ${i + 1}`;
+    };
+    setZoneResult({ name: rec.name, total: r.total, rows: r.zones.map((z) => ({ label: label(z.index), total: z.total })) });
+    // A copy of the layer with the counts, for styling, tables and analysis.
+    const counted = new Map(r.zones.map((z) => [z.index, z]));
+    const out = {
+      type: "FeatureCollection" as const,
+      features: fc.features
+        .map((f, i) => ({ f, z: counted.get(i) }))
+        .filter(({ z }) => !!z)
+        .map(({ f, z }) => ({ ...f, properties: { ...(f.properties ?? {}), population: z?.total === null ? null : Math.round((z?.total ?? 0) * 10) / 10, density_km2: z?.density === null ? null : Math.round((z?.density ?? 0) * 10) / 10, pop_year: year } })),
+    };
+    const total = `${people(r.total)} people summed over ${r.zones.length} areas of ${rec.name} (${year})`;
+    if (!readOnly && !signal.aborted) {
+      const name = `${rec.name}: population ${year}`.slice(0, 120);
+      await importFeatures(ws, out, name, "population.geojson", { opacity: 0.6 });
+      return { text: `${total}. Added ${name}, with a population column.` };
+    }
+    return { text: `${total}.` };
+  };
 
   return (
     <section className="osm-data" aria-labelledby="pop-online-h" data-testid="population-online">
@@ -137,11 +159,7 @@ export function OnlinePopulation({ ws }: { ws: Workspace }) {
           {busy === "view" ? "Counting…" : "Count people in the view"}
         </button>
       </div>
-      {viewTotal && (
-        <p className="small" data-testid="pop-online-view-total">
-          <strong>{viewTotal}</strong>
-        </p>
-      )}
+      <DownloadStatus d={dlView} testId="pop-online-view-total" />
       {!readOnly && data && (
         <>
           <label className="field">
@@ -154,9 +172,10 @@ export function OnlinePopulation({ ws }: { ws: Workspace }) {
           {gridTooBig && !tooBig && <p className="warning small">Too many cells for one grid: zoom in or choose 1 km cells.</p>}
           <div className="catalog-actions">
             <button type="button" className="btn primary" disabled={!!busy || gridTooBig || !view} onClick={() => void grid()} data-testid="pop-online-grid">
-              {busy === "grid" ? "Working…" : "Add population map of the view"}
+              {busy === "grid" ? "Downloading…" : "Add population map of the view"}
             </button>
           </div>
+          <DownloadStatus d={dlGrid} testId="pop-online-grid-status" />
           <h4>People in areas</h4>
           <label className="field">
             Areas
@@ -175,6 +194,7 @@ export function OnlinePopulation({ ws }: { ws: Workspace }) {
               {busy === "zones" ? "Counting…" : "Count people in each area"}
             </button>
           </div>
+          <DownloadStatus d={dlZones} testId="pop-online-zones-status" />
           <p className="muted small">A cell counts when its centre is inside the area. Up to 1,000 areas at a time.</p>
         </>
       )}
@@ -193,11 +213,6 @@ export function OnlinePopulation({ ws }: { ws: Workspace }) {
             {zoneResult.rows.length > 12 && <li className="muted">and {zoneResult.rows.length - 12} more in the new layer's table</li>}
           </ul>
         </div>
-      )}
-      {msg && (
-        <p className="service-message" role="status">
-          {msg}
-        </p>
       )}
       <GuideLink id="anywhere" />
     </section>

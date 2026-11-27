@@ -49,7 +49,7 @@ function usePackageRequest(ws: Workspace) {
     const basemap = withBasemap && online ? packageBasemap(doc, b, maxZoom, name.trim() || doc.name)?.request : undefined;
     return { name, bbox: b, minZoom, maxZoom, project: ws.getState().doc, userLayers: layers ? userIds : [], includeImagery: imagery, includeSearch: search, includeRouting: routing, includePopulation: population, ...(basemap ? { basemap } : {}) };
   };
-  const only = away ? ` (${region.name.split(",")[0]} only)` : "";
+  const only = away ? " (installed area only)" : "";
   const form = (
     <div className="pkg-form">
       <label className="field">

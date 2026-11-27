@@ -103,7 +103,7 @@ export function PopulationPanel({ ws }: { ws: Workspace }) {
     <section className="panel" aria-label="Population" data-testid="population-panel">
       <PanelHead ws={ws} title="Population" />
       {online && (away || (!pop && info)) && <OnlinePopulation ws={ws} />}
-      {away && pop && <h3>Installed population ({catalog.region.name} only)</h3>}
+      {away && pop && <h3>Installed population (covers another area)</h3>}
       {!pop && info && !online && <p className="banner warning">{info.missing.find((m) => m.product === "population")?.reason ?? "No population product on this device."}</p>}
       {pop && (
         <>

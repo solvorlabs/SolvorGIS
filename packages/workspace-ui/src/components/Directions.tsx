@@ -358,7 +358,7 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
       <PanelHead ws={ws} title="Directions" />
       {online && (viewAway || (!info?.routing && info)) && (
         <p className="banner info small" data-testid="route-online-note">
-          {info?.routing ? `Outside ${info.routing.region}, routes` : "Routes"} and drive-time areas come from the public {ONLINE_ROUTING_LABEL} server: fair use, no
+          {info?.routing ? "Where the installed roads do not reach, routes" : "Routes"} and drive-time areas come from the public {ONLINE_ROUTING_LABEL} server: fair use, no
           guarantee it is available.{" "}
           <a href={ONLINE_ROUTING_TERMS} target="_blank" rel="noreferrer">
             Terms
@@ -367,7 +367,7 @@ export function DirectionsPanel({ ws }: { ws: Workspace }) {
       )}
       {info?.routing ? (
         <p className="muted small" data-testid="route-data-age">
-          Roads: {info.routing.region} (+{(info.routing.bufferM / 1000).toFixed(0)} km edge buffer), OpenStreetMap {dateOnly(info.routing.osmTimestamp)} · {info.routing.timeModel}
+          Installed roads: {info.routing.region} (+{(info.routing.bufferM / 1000).toFixed(0)} km edge buffer), OpenStreetMap {dateOnly(info.routing.osmTimestamp)} · {info.routing.timeModel}
         </p>
       ) : (
         info && !online && <p className="banner warning">{info.missing.find((m) => m.product === "routing")?.reason ?? "No routing graph on this device."}</p>
