@@ -7,7 +7,7 @@ request merged. By taking part you agree to follow the [code of conduct](CODE_OF
 
 - Search the [existing issues](https://github.com/solvorlabs/SolvorGIS/issues) first.
 - For a bug, use the bug report template. Include the version (in the app: **About → Copy
-  version details**), your Windows version, what you did, what you expected and what happened,
+  version details**), your Windows version or Linux distribution, what you did, what you expected and what happened,
   and a screenshot if it helps. **? → Report a problem** in the app prepares a report you can
   review before attaching it.
 - For a feature, describe the task you are trying to do, not only the solution.
@@ -15,7 +15,7 @@ request merged. By taking part you agree to follow the [code of conduct](CODE_OF
 
 ## Setting up
 
-Follow [docs/setup.md](docs/setup.md). In short, on Windows 11:
+Follow [docs/setup.md](docs/setup.md). In short, on Windows 11 or Ubuntu 24.04:
 
 ```powershell
 pixi install
@@ -44,7 +44,8 @@ pins Rust, so everyone builds with the same versions.
 
 6. Update the documentation when behaviour changes: [docs/setup.md](docs/setup.md), the website
    docs in `apps/site/src/pages/docs`, and [CHANGELOG.md](CHANGELOG.md) under "Unreleased".
-7. Open a pull request and fill in the template. CI runs the same checks on Windows.
+7. Open a pull request and fill in the template. CI runs the same checks on Windows (and, as
+   experimental jobs, on Ubuntu).
 
 ## Code style
 

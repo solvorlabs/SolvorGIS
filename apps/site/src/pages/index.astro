@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import Contours from "../components/Contours.astro";
-import { SITE, installer, size } from "../data/site";
+import { SITE, deb, installer } from "../data/site";
 
 const legend = [
   { title: "Explore the map", sw: "fill", items: ["Layers and groups, street, satellite and terrain basemaps", "Identify, highlight and select by click, box, polygon or distance", "Bookmarks, coordinates, measurement, split view with linked panes"] },
@@ -13,7 +13,7 @@ const legend = [
   { title: "Print and publish", sw: "water", items: ["Styles, labels, legends and charts that filter the map", "Print layouts to PDF, SVG, PNG, JPEG and georeferenced GeoTIFF", "Publish a read-only web map with a link"] },
 ];
 ---
-<Base title={SITE.name} description="Solvor GIS is a desktop GIS for public data that works fully offline: maps, editing, analysis, imagery, terrain, routing and print, with a web app on the same projects. Free download for Windows.">
+<Base title={SITE.name} description="Solvor GIS is a desktop GIS for public data that works fully offline: maps, editing, analysis, imagery, terrain, routing and print, with a web app on the same projects. Free download for Windows and Linux.">
   <section class="hero">
     <Contours />
     <span class="coord" style="right: 3%; top: 14%">52.0116° N · 4.3571° E</span>
@@ -27,12 +27,12 @@ const legend = [
         </p>
         <div class="btn-row">
           <a class="btn primary" href="/download/">
-            Download for Windows
-            {installer && <span class="sub">{size(installer.bytes)} · v{SITE.version}</span>}
+            Download for Windows and Linux
+            {(installer || deb) && <span class="sub">.exe · .deb · AppImage</span>}
           </a>
           <a class="btn" href="/try/">Try it online</a>
         </div>
-        <p class="meta">Free · No account needed on the desktop · Windows 11 x64</p>
+        <p class="meta">Free · No account needed on the desktop · Windows 11 x64 and Ubuntu 24.04 x64</p>
       </div>
       <div class="shot">
         <img src="/screens/workspace.png" alt="The Solvor GIS workspace: a city map with buildings, roads and water, the layer list on the left and the Analyze panel on the right." width="1600" height="1000" />
@@ -63,7 +63,7 @@ const legend = [
         <h2>Offline is the normal case, not a fallback</h2>
         <p class="section-lede">Out in the field, on a ship or behind a strict firewall, Solvor GIS works with the data on your computer. Nothing quietly reaches for the internet.</p>
         <ol class="steps">
-          <li><h3>Install</h3>The installer carries everything: GDAL, PROJ, the routing engine and a small example region. No other software to add.</li>
+          <li><h3>Install</h3>The Windows installer and the Linux packages carry everything: GDAL, PROJ, the routing engine and a small example region. No other software to add.</li>
           <li><h3>Add a region pack</h3>Install a signed pack for a city or country from a link, a download or a USB stick. Choose only the parts you need.</li>
           <li><h3>Unplug</h3>Search, routing, population, terrain, imagery, editing, analysis and print all keep working.</li>
         </ol>
@@ -103,7 +103,7 @@ const legend = [
     <div class="wrap cta">
       <div>
         <h2>Get Solvor GIS {SITE.version}</h2>
-        <p class="section-lede" style="margin:0">For Windows 11 x64. Region packs, checksums and older versions are on the download page.</p>
+        <p class="section-lede" style="margin:0">For Windows 11 x64 and Linux x64 (a .deb for Ubuntu 24.04 and an AppImage). Region packs, checksums and older versions are on the download page.</p>
       </div>
       <div class="btn-row">
         <a class="btn primary" href="/download/">Download</a>

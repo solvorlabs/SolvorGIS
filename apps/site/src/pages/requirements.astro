@@ -10,22 +10,27 @@ import Base from "../layouts/Base.astro";
       <table>
         <thead><tr><th></th><th>Minimum</th><th>Recommended</th></tr></thead>
         <tbody>
-          <tr><td>Operating system</td><td>Windows 11 x64</td><td>Windows 11 x64, latest updates</td></tr>
+          <tr><td>Operating system</td><td>Windows 11 x64, or Ubuntu 24.04 x64 (glibc 2.39)</td><td>the latest updates of either</td></tr>
           <tr><td>Processor</td><td>4 cores, x64</td><td>8 cores or more (analysis and imagery use them)</td></tr>
           <tr><td>Memory</td><td>8 GB</td><td>16 GB or more; 3D scenes use about 1.5 GB</td></tr>
-          <tr><td>Graphics</td><td>DirectX 11 graphics (integrated is fine)</td><td>any current integrated or dedicated GPU</td></tr>
+          <tr><td>Graphics</td><td>DirectX 11 graphics on Windows; OpenGL (Mesa or the vendor driver) on Linux. Integrated is fine</td><td>any current integrated or dedicated GPU</td></tr>
           <tr><td>Disk</td><td>500 MB for the app, plus the regions you install</td><td>an SSD; a city pack is 50–150 MB, a country a few GB</td></tr>
           <tr><td>Display</td><td>1280 × 720</td><td>1920 × 1080 or larger; high-DPI screens supported</td></tr>
           <tr><td>Network</td><td>none (works offline)</td><td>a connection for online basemaps, data anywhere, updates and publishing</td></tr>
         </tbody>
       </table>
     </div>
-    <p><strong>Windows 10 x64 (22H2)</strong> is expected to work but is not tested for this release. <strong>macOS and Linux</strong> are not supported yet.</p>
+    <p><strong>Windows 10 x64 (22H2)</strong> is expected to work but is not tested for this release. Other Linux distributions with glibc 2.39 or later and WebKitGTK 4.1 are expected to work but are not tested; there is no ARM build yet. <strong>macOS</strong> is not supported yet.</p>
 
     <h3>Dependencies</h3>
     <ul>
       <li><strong>Microsoft Edge WebView2 Runtime</strong>, included with Windows 11. The standard installer downloads it if missing; the offline installer carries it.</li>
       <li>Nothing else to install. GDAL, PROJ, GEOS, Cairo and the routing engine are inside the installer, so there are no PATH entries and no separate runtimes.</li>
+    </ul>
+    <h3>Dependencies on Linux</h3>
+    <ul>
+      <li><strong>.deb</strong>: WebKitGTK 4.1 and GTK 3 from the distribution (<code>libwebkit2gtk-4.1-0</code>, <code>libgtk-3-0</code>), which apt installs with the package. GDAL, PROJ, GEOS and the routing engine are inside the package; Cairo, FreeType and the other desktop libraries come from the system.</li>
+      <li><strong>AppImage</strong>: carries its own WebKitGTK and GTK. It needs FUSE 2 to start (<code>sudo apt install libfuse2t64</code> on Ubuntu 24.04), or start it with <code>--appimage-extract-and-run</code>.</li>
     </ul>
 
     <h2>Web app</h2>

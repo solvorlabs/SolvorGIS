@@ -6,7 +6,7 @@ description: How to install Solvor GIS, get started, work offline with region pa
 
 # Documentation
 
-Solvor GIS is a desktop GIS for Windows that works fully offline once data is on the computer. A
+Solvor GIS is a desktop GIS for Windows and Linux that works fully offline once data is on the computer. A
 web app opens the same projects in a browser.
 
 - **[Install](/docs/install/):** the installer, the offline installer, updates and uninstalling.

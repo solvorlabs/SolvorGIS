@@ -1,7 +1,7 @@
 # 0008 — Desktop shell: Tauri 2 and the system webview
 
-**Status:** Accepted for Windows (WebView2). Linux (WebKitGTK) and macOS (WKWebView) are
-pending · 2026-11-19
+**Status:** Accepted for Windows (WebView2). Linux (WebKitGTK) is covered by
+[0026](0026-linux-desktop.md); macOS (WKWebView) is pending · 2026-11-19
 
 ## Decision
 

@@ -40,6 +40,7 @@ TARGETS = {
     "gate-location": "Location gate: products, search, routing oracles, catchment population vs WorldPop; offline desktop; parity",
     "gate-cartography": "Cartography gate: linked comparison, chart filter, styles, print and every export format; clean offline install; readers; parity",
     "gate-imagery": "Imagery gate: STAC online/offline, cloud-masked NDVI, change, stations, zonal vs oracles; web/desktop parity",
+    "gate-linux-desktop": "Linux desktop gate: installed .deb/AppImage, core workflow offline (network namespace) and online",
     "cargo": "Run cargo with the native GDAL/Cairo environment (e.g. `cargo build -p solvor-gis-engine`)",
 }
 
@@ -129,6 +130,8 @@ def main() -> None:
         sh([sys.executable, "scripts/release.py", *rest], env=native_env())
     elif target == "gate-imagery":
         sh([sys.executable, "tests/gates/imagery/gate.py", *rest], env=native_env())
+    elif target == "gate-linux-desktop":
+        sh([sys.executable, "tests/gates/core/linux_desktop.py", *rest], env=native_env())
     elif target == "gate-analysis":
         sh([sys.executable, "tests/gates/analysis/gate.py", *rest], env=native_env())
     elif target == "cargo":

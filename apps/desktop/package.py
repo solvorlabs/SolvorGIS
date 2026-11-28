@@ -9,6 +9,8 @@ silent install into a temporary directory and the online + offline shell proofs 
 The signed public data set is bundled as a resource, and the offline core-workspace workflow
 (tests/e2e/desktop.spec.ts, two sessions) runs against the installed app.
 Writes .build/evidence/proofs/installer.json and .build/evidence/core/installed-desktop.json.
+
+Linux: a .deb and an AppImage, installed and tested offline and online (package_linux.py).
 """
 
 from __future__ import annotations
@@ -129,8 +131,14 @@ def dir_size(p: Path) -> int:
 
 
 def main() -> int:
+    if sys.platform.startswith("linux"):
+        # .deb and AppImage, their install test and the Linux desktop gate (package_linux.py).
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import package_linux  # noqa: E402
+
+        return package_linux.main()
     if sys.platform != "win32":
-        raise SystemExit("Packaging is implemented and verified on Windows only (see docs/setup.md)")
+        raise SystemExit("Packaging is implemented for Windows and Linux; macOS is not done yet (see docs/setup.md)")
     ap = argparse.ArgumentParser()
     ap.add_argument("--skip-build", action="store_true")
     ap.add_argument("--no-install-test", action="store_true")

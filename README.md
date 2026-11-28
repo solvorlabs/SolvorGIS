@@ -1,12 +1,12 @@
 # Solvor GIS
 
 **A GIS that keeps working when the network doesn't.** Solvor GIS is a desktop GIS for Windows
-that works fully offline once a region is installed, plus a web app with the same workspace and
+and Linux that works fully offline once a region is installed, plus a web app with the same workspace and
 project format. Maps, editing, analysis, satellite imagery, terrain, search, routing, population
 and print all run on your own computer. Online, the same tools work anywhere in the world using
 free public data.
 
-[Website](https://gis.solvor.co.in) · [Download for Windows](https://gis.solvor.co.in/download/) ·
+[Website](https://gis.solvor.co.in) · [Download for Windows and Linux](https://gis.solvor.co.in/download/) ·
 [Try it online](https://trygis.solvor.co.in) · [Documentation](https://gis.solvor.co.in/docs/) ·
 [Changelog](CHANGELOG.md)
 
@@ -33,15 +33,24 @@ free public data.
 
 ## Install
 
-Download the installer from the [download page](https://gis.solvor.co.in/download/), check its
-SHA-256, and run it. It installs for your user only and needs no administrator rights. Windows 11
-x64 is the supported desktop platform; macOS and Linux desktop builds are not available yet. The
-[web app](https://trygis.solvor.co.in) works in Edge, Chrome and Safari on any platform.
+Download from the [download page](https://gis.solvor.co.in/download/) and check the SHA-256.
+
+- **Windows 11 x64:** run the installer. It installs for your user only and needs no
+  administrator rights.
+- **Linux x64 (Ubuntu 24.04 or later):** install the `.deb` with
+  `sudo apt install ./Solvor-GIS_0.2.0_amd64.deb`, or make the AppImage executable and run it
+  (it needs FUSE 2: `sudo apt install libfuse2t64`). The `.deb` uses the system's WebKitGTK 4.1;
+  the AppImage carries its own.
+
+macOS desktop builds are not available yet. The [web app](https://trygis.solvor.co.in) works in
+Edge, Chrome and Safari on any platform.
 
 ## Build from source
 
 The native toolchain (GDAL, PROJ, GEOS, Cairo, Node and pnpm) is pinned with
-[pixi](https://pixi.sh); Rust is pinned in `rust-toolchain.toml`.
+[pixi](https://pixi.sh); Rust is pinned in `rust-toolchain.toml`. The same commands work on
+Windows 11 and on Ubuntu 24.04 (install the WebKitGTK/Tauri prerequisites first, see
+[docs/setup.md](docs/setup.md)).
 
 ```powershell
 pixi install
@@ -51,7 +60,8 @@ pixi run dev-desktop     # the desktop app in development mode
 ```
 
 [docs/setup.md](docs/setup.md) covers prerequisites, the example data set, the hosted stack
-(`pixi run dev-api`, `pixi run dev-web`), the installer and troubleshooting.
+(`pixi run dev-api`, `pixi run dev-web`), the Windows installer, the Linux packages
+(`pixi run package-desktop` builds a `.deb` and an AppImage on Linux) and troubleshooting.
 [tests/README.md](tests/README.md) explains the test suites and end-to-end gates.
 To host the website and web app yourself, see [infra/vm/README.md](infra/vm/README.md).
 
@@ -60,7 +70,7 @@ To host the website and web app yourself, see [infra/vm/README.md](infra/vm/READ
 | Path | Contents |
 | --- | --- |
 | `apps/web` | Web app bootstrap and hosted transport (Vite) |
-| `apps/desktop` | Tauri desktop shell, local transport, installer packaging and signing |
+| `apps/desktop` | Tauri desktop shell, local transport, Windows installer and Linux packages, signing |
 | `apps/site` | The website, gis.solvor.co.in (Astro) |
 | `packages/workspace-ui` | The shared map workspace (React, MapLibre GL JS) used by web and desktop |
 | `packages/contracts` | JSON Schemas for projects and APIs, generated TypeScript types |

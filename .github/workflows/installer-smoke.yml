@@ -1,9 +1,12 @@
 # Installer smoke tests on fresh runner VMs (each GitHub-hosted job starts from a clean image).
 # Windows packaging is implemented: test-signed NSIS installer with the bundled public data set,
 # installed silently, online/offline shell proofs plus the core offline workflow run from the
-# installed app, then uninstalled. Linux packaging is not implemented yet; its job reports that
-# and is allowed to fail. macOS packaging is not implemented, and macOS runners are not available
-# to this repository's plan.
+# installed app, then uninstalled. Linux: the .deb and the AppImage are built, the .deb is
+# installed with apt, the Linux desktop gate runs on it and on the AppImage with networking
+# blocked (network namespace), and the package is removed (apps/desktop/package_linux.py). The
+# Linux job was written with the 0.2.0 release and has not run on GitHub yet (Actions are blocked
+# by billing); it was verified only by running the same command on an Ubuntu 24.04 machine.
+# macOS packaging is not implemented, and macOS runners are not available to this repository's plan.
 name: installer-smoke
 
 on:
@@ -39,8 +42,34 @@ jobs:
 
   linux:
     runs-on: ubuntu-24.04
-    continue-on-error: true
+    timeout-minutes: 150
     steps:
-      - run: |
-          echo "::warning::Linux packaging (AppImage/DEB) is not implemented yet"
-          exit 1
+      - uses: actions/checkout@v7
+      - name: Tauri, packaging and desktop-test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential file x11proto-dev libwebkit2gtk-4.1-dev libgtk-3-dev \
+            libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev patchelf libfuse2t64 \
+            xvfb xdotool imagemagick strace webkit2gtk-driver
+      - uses: ./.github/actions/setup
+        with:
+          environments: default routing
+      - uses: ./.github/actions/dataset
+        with:
+          signing-key: ${{ secrets.DATASET_SIGNING_KEY }}
+      - name: Routing worker
+        run: pixi run -e routing python workers/routing/build.py
+      - name: tauri-driver (WebDriver for the desktop gate)
+        run: cargo install tauri-driver --locked
+      # --no-online: the gate's online check depends on public map, search and routing services.
+      - name: Build .deb and AppImage, install, gate offline, remove
+        run: pixi run package-desktop --no-online
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: linux-packages
+          path: |
+            target/release/bundle/deb/*.deb
+            target/release/bundle/appimage/*.AppImage
+            .build/evidence/linux
+          if-no-files-found: warn

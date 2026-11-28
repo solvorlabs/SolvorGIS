@@ -1,3 +1,33 @@
+# Solvor GIS 0.2.0: release notes
+
+Solvor GIS (SGIS) for Linux. The features are those of 0.1.0 (below); this release adds the
+platform.
+
+## What's new
+
+- **Linux x64 desktop packages:** a `.deb` for Ubuntu 24.04 and later (installed with apt; uses
+  the system's WebKitGTK 4.1) and an AppImage (one file; carries its own WebKitGTK). Both include
+  GDAL, PROJ, GEOS, the JPEG2000 plugin, the routing engine and the signed example region, so the
+  first launch works offline. Projects and region packs live in
+  `~/.local/share/dev.solvor.desktop` and are kept when the package is removed.
+- **Updates on Linux:** the AppImage updates itself when you ask (signed with the updater key). A
+  `.deb` is updated by installing the next `.deb`; the app says so.
+- **A signed routing tool pack for Linux.**
+- **Tested like the Windows release:** the installed `.deb` and the AppImage run the core offline
+  workflow with networking blocked at the operating-system level (a network namespace) and the
+  build environment hidden, with every network connect logged; an online check covers the
+  online basemap, search and directions outside the installed region
+  ([decision 0026](../decisions/0026-linux-desktop.md)).
+- **Fixes found on Linux:** one SQLite per process (GeoPackage creation crashed), HTTPS for GDAL
+  in the installed app, and executable routing tool packs.
+
+## Before you install (0.2.0)
+
+- See [platform support](platform-support.md): Ubuntu 24.04 x64 is supported for 0.2.0. Windows
+  stays at 0.1.0 until its 0.2.0 installer is built. macOS is not available.
+- The AppImage needs FUSE 2 (`sudo apt install libfuse2t64`) or `--appimage-extract-and-run`.
+- See [known gaps](known-gaps.md) for what is not tested on Linux.
+
 # Solvor GIS 0.1.0: release notes
 
 The first release of Solvor GIS (SGIS): a desktop GIS workstation for Windows that works fully

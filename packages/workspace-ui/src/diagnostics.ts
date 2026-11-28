@@ -26,7 +26,7 @@ export interface HostInfo {
   };
 }
 
-let info: HostInfo = { app: "Solvor GIS", version: "0.1.0", host: "web", platform: browserName(), details: {} };
+let info: HostInfo = { app: "Solvor GIS", version: "0.2.0", host: "web", platform: browserName(), details: {} };
 
 export function setHostInfo(patch: Partial<HostInfo>): void {
   info = { ...info, ...patch, details: { ...info.details, ...(patch.details ?? {}) } };

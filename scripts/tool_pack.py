@@ -55,21 +55,29 @@ def routing_worker() -> tuple[dict, Path]:
     dist = ROOT / "workers" / "routing" / "dist" / triple
     info = json.loads((dist / "bundle-manifest.json").read_text(encoding="utf-8"))
     bin_dir = dist / "bin"
-    exe = "solvor-routing-worker.exe" if triple.endswith("windows-msvc") else "solvor-routing-worker"
+    windows = triple.endswith("windows-msvc")
+    exe = "solvor-routing-worker.exe" if windows else "solvor-routing-worker"
     files = sorted(p for p in bin_dir.iterdir() if p.is_file())
-    digest = hashlib.sha256("".join(f"{p.name}:{sha256(p)}" for p in files).encode()).hexdigest()[:8]
+    # Windows: the DLLs sit next to the executable in bin/. Linux/macOS: the worker finds its
+    # libraries in ../lib (its RUNPATH), so lib/ ships too.
+    libs = [] if windows or not (dist / "lib").is_dir() else sorted(p for p in (dist / "lib").iterdir() if p.is_file())
+    digest = hashlib.sha256("".join(f"{p.name}:{sha256(p)}" for p in files).encode()
+                            + "".join(f"lib/{p.name}:{sha256(p)}" for p in libs).encode()).hexdigest()[:8]
     version = f"{info['valhalla']['tag']}+{digest}"
+    runtime = ("Microsoft Visual C++ runtime redistributable" if windows
+               else "GCC runtime libraries (GCC Runtime Library Exception), Abseil, Protobuf, zlib and LZ4")
     manifest = {
         "schemaVersion": 1,
         "id": "routing-worker",
         "version": version,
         "platform": PLATFORM[triple],
         "title": f"Routing worker (Valhalla {info['valhalla']['tag']})",
-        "licence": f"Valhalla {info['valhalla']['licence']}; Microsoft Visual C++ runtime redistributable; see THIRD_PARTY_NOTICES",
+        "licence": f"Valhalla {info['valhalla']['licence']}; {runtime}; see THIRD_PARTY_NOTICES",
         "entry": f"bin/{exe}",
-        "files": [{"path": f"bin/{p.name}", "bytes": p.stat().st_size, "sha256": sha256(p)} for p in files],
+        "files": [{"path": f"bin/{p.name}", "bytes": p.stat().st_size, "sha256": sha256(p)} for p in files]
+        + [{"path": f"lib/{p.name}", "bytes": p.stat().st_size, "sha256": sha256(p)} for p in libs],
     }
-    return manifest, bin_dir
+    return manifest, dist
 
 
 def main() -> int:
@@ -84,7 +92,7 @@ def main() -> int:
     with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as z:
         z.writestr("toolpack.json", json.dumps(manifest, indent=1, ensure_ascii=False))
         for f in manifest["files"]:
-            z.write(src / Path(f["path"]).name, f["path"])
+            z.write(src / f["path"], f["path"])
     summary = {"pack": str(out), "bytes": out.stat().st_size, "sha256": sha256(out), "id": manifest["id"],
                "version": manifest["version"], "platform": manifest["platform"], "files": len(manifest["files"])}
     out.with_suffix(".json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")

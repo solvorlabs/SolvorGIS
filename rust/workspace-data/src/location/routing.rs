@@ -241,6 +241,15 @@ pub fn worker_exe() -> Option<PathBuf> {
             return Some(c);
         }
     }
+    // Linux packages (.deb, AppImage): usr/bin/<app> with the worker in the resource folder
+    // usr/lib/Solvor GIS/routing/bin (its libraries in routing/lib).
+    #[cfg(target_os = "linux")]
+    {
+        let c = dir.join("../lib/Solvor GIS/routing/bin").join(name);
+        if c.is_file() {
+            return Some(c);
+        }
+    }
     let triple = if cfg!(windows) {
         "x86_64-pc-windows-msvc"
     } else if cfg!(target_os = "macos") {

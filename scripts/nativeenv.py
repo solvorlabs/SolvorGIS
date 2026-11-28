@@ -46,6 +46,13 @@ def native_env(env_name: str = "default") -> dict[str, str]:
         # the pixi environment. The pixi .pc files come first, so GDAL/PROJ/GEOS stay pinned.
         pc_paths += [d for d in ("/usr/lib/x86_64-linux-gnu/pkgconfig", "/usr/lib/aarch64-linux-gnu/pkgconfig",
                                  "/usr/lib/pkgconfig", "/usr/share/pkgconfig") if Path(d).is_dir()]
+        # One SQLite per process. rusqlite's "bundled" SQLite is linked statically into each
+        # executable, and on Linux an executable exports the sqlite3_* symbols that libgdal and
+        # libproj reference, so GDAL ends up calling two different SQLite copies at once (spatialite
+        # crashes on GeoPackage create) and two copies on one file break POSIX locking. Windows DLLs
+        # bind imports to their own DLL, so the bundled copy stays there. Here rusqlite links the
+        # pixi libsqlite3 (3.54, FTS5 and R-tree enabled) that GDAL and PROJ already use.
+        env["LIBSQLITE3_SYS_USE_PKG_CONFIG"] = "1"
     env["PKG_CONFIG_PATH"] = os.pathsep.join(pc_paths)
     env["PKG_CONFIG_ALLOW_SYSTEM_CFLAGS"] = "1"
     # Link conda-forge shared libraries; never pull Libs.private (static) closures.

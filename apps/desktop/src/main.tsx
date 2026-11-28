@@ -154,7 +154,7 @@ setTestSession(info.testSession === true);
 const OS_NAME: Record<string, string> = { windows: "Windows", macos: "macOS", linux: "Linux" };
 setHostInfo({
   host: "desktop",
-  version: info.version ?? "0.1.0",
+  version: info.version ?? "0.2.0",
   platform: OS_NAME[info.platform] ?? info.platform,
   details: { ...(info.webview ? { WebView: info.webview } : {}), ...(info.arch ? { Architecture: info.arch } : {}) },
   saveFile: async (name, text) => `Saved ${(await call<{ path: string }>("save_export_file", { name, text, dir: null })).path}`,

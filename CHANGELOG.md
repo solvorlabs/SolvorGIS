@@ -7,10 +7,47 @@ All notable changes to Solvor GIS are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-29
+
+Solvor GIS for Linux.
+
+### Added
+
+- **Desktop app for Linux x64:** a `.deb` for Ubuntu 24.04 and later and an AppImage, with the
+  same features as on Windows and the example region (Delft) built in. GDAL, PROJ, GEOS, the
+  JPEG2000 plugin and the routing engine ship inside; the `.deb` uses the system's WebKitGTK 4.1
+  and the AppImage carries its own. See [decision 0026](docs/decisions/0026-linux-desktop.md).
+- **Signed updates for the AppImage,** checked only when you ask. A `.deb` install says that it is
+  updated by installing the next `.deb`.
+- **A signed routing tool pack for Linux** (`.sgistool`), with the worker's libraries.
+- **Linux desktop gate** (`pixi run gate-linux-desktop`): the installed `.deb` and AppImage run the
+  core offline workflow in a network namespace with the build environment hidden, every network
+  connect is logged, and an online check drives the app like a person. `pixi run package-desktop`
+  builds, installs, tests and removes the Linux packages.
+
 ### Changed
 
 - Released under the MIT License.
 - The web app is at trygis.solvor.co.in.
+- The website lists each download's own version: Windows stays at 0.1.0 until its 0.2.0 installer
+  is built.
+
+### Fixed
+
+These showed up while porting to Linux; Windows was not affected.
+
+- One SQLite per process on Linux: the statically linked SQLite of the project store no longer
+  takes over GDAL's calls (GeoPackage creation crashed in spatialite).
+- Online raster reads over HTTPS in the installed Linux app use the system's CA certificates and
+  the bundled GDAL plugins, not paths of the build machine.
+- An installed routing tool pack is executable on Linux, and the Linux pack carries the worker's
+  libraries.
+
+### Known limitations
+
+- Linux packages are tested on Ubuntu 24.04 x64 only, under Xvfb. No ARM, RPM or Flatpak.
+- GeoParquet import needs GDAL's Arrow/Parquet pack, which is not distributed yet.
+- See [docs/release/known-gaps.md](docs/release/known-gaps.md) for the full list.
 
 ## [0.1.0] - 2026-11-27
 
@@ -43,5 +80,6 @@ The first release.
 - Desktop memory use is above the target with large 3D scenes.
 - See [docs/release/known-gaps.md](docs/release/known-gaps.md) for the full list.
 
-[Unreleased]: https://github.com/solvorlabs/SolvorGIS/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/solvorlabs/SolvorGIS/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/solvorlabs/SolvorGIS/releases/tag/v0.2.0
 [0.1.0]: https://github.com/solvorlabs/SolvorGIS/releases/tag/v0.1.0

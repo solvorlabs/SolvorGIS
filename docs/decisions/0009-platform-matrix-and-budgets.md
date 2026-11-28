@@ -7,7 +7,7 @@
 | Platform | Floor | Webview | Phase 0 state |
 | --- | --- | --- | --- |
 | Windows 11 x64 | 22H2+ (tested: Pro 10.0.26200) | WebView2 Evergreen (tested 157.0.4341.60) | **all proofs pass** |
-| Ubuntu 24.04 LTS x64 | glibc 2.39 | WebKitGTK 4.1 | CI jobs written, not run |
+| Ubuntu 24.04 LTS x64 | glibc 2.39 | WebKitGTK 4.1 | packages and core gate pass (0026, 0.2.0); budgets not measured |
 | macOS 14+ Apple silicon | 14.0 | WKWebView | CI jobs written, not run |
 | macOS 14+ Intel | 14.0 | WKWebView | CI jobs written, not run |
 

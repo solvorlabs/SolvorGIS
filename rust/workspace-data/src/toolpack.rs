@@ -184,6 +184,12 @@ pub fn install_with_key(pack: &Path, root: &Path, trusted_key: &str) -> Result<I
             let mut w = std::fs::File::create(&out)?;
             std::io::copy(&mut e, &mut w)?;
             w.flush()?;
+            // Zip entries carry no Unix permissions here: the entry must be executable to run.
+            #[cfg(unix)]
+            if tf.path == m.entry {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(&out, std::fs::Permissions::from_mode(0o755))?;
+            }
         }
         verify_dir(&staging, &m)?;
         std::fs::write(staging.join(MANIFEST), serde_json::to_vec_pretty(&manifest)?)?;
@@ -314,6 +320,12 @@ mod tests {
         assert_eq!(a.version, "1.0.0");
         assert_eq!(std::fs::read(&a.entry).unwrap(), b"worker one");
         assert_eq!(a.previous, None);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&a.entry).unwrap().permissions().mode();
+            assert_eq!(mode & 0o111, 0o111, "the entry must be executable: {mode:o}");
+        }
         // A damaged v2 (a file changed after signing) is refused and v1 stays current.
         let bad = pack(
             &d,
@@ -351,6 +363,12 @@ mod tests {
         let root = tmp("real").join("tools");
         let t = install(&pack, &root).unwrap();
         assert!(t.entry.is_file(), "{}", t.entry.display());
+        // The installed worker starts: it is executable and finds its libraries in the pack.
+        #[cfg(unix)]
+        {
+            let out = std::process::Command::new(&t.entry).arg("--version").output().unwrap();
+            assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        }
         let again = installed(&root, "routing-worker").unwrap();
         assert_eq!(again.version, t.version);
         let _ = std::fs::remove_dir_all(root.parent().unwrap());

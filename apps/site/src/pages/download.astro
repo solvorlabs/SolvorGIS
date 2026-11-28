@@ -1,8 +1,9 @@
 ---
 import Base from "../layouts/Base.astro";
-import { SITE, file, installer, packs, size, toolPacks } from "../data/site";
+import { RELEASED, SITE, appimage, deb, file, installer, packs, size, toolPacks, versions } from "../data/site";
 
 const sig = file("desktop", ".exe.sig");
+const appimageSig = file("desktop", ".AppImage.sig");
 const offline = file("desktop", "-offline-setup.exe");
 const planned = [
   { name: "Netherlands", parts: "Map, Buildings, Search, Routing, Population, Imagery and Elevation (around Utrecht)", est: "~4–6.5 GB (all parts, compressed)" },
@@ -10,11 +11,11 @@ const planned = [
   { name: "India", parts: "Map, Buildings, Search, Routing, Population, Imagery and Elevation (around Delhi)", est: "~4.5–8 GB" },
 ];
 ---
-<Base title="Download" description={`Download Solvor GIS ${SITE.version} for Windows, region packs for offline work, and tool packs. Checksums and older versions included.`}>
+<Base title="Download" description={`Download Solvor GIS ${SITE.version} for Linux (.deb and AppImage) and Windows, region packs for offline work, and tool packs. Checksums and older versions included.`}>
   <div class="wrap">
     <header class="page-head">
       <h1>Download Solvor GIS {SITE.version}</h1>
-      <p>Released {SITE.released}. Free to use. Read <a href="/requirements/">system requirements</a> and the <a href="/changelog/">changelog</a>.</p>
+      <p>Released {SITE.released}. Free to use. Read <a href="/requirements/">system requirements</a> and the <a href="/changelog/">changelog</a>. Each row shows the version of its file: Linux is on {deb?.version ?? SITE.version}{installer && installer.version !== SITE.version ? <>, and Windows stays on {installer.version} until its {SITE.version} installer is ready</> : ""}.</p>
     </header>
 
     <h2 id="desktop">Desktop</h2>
@@ -23,7 +24,7 @@ const planned = [
         <thead><tr><th>Platform</th><th>Download</th><th>Size</th><th>SHA-256</th></tr></thead>
         <tbody>
           <tr>
-            <td><strong>Windows 11 x64</strong><br /><span class="tag ok">Supported</span></td>
+            <td><strong>Windows 11 x64</strong><br /><span class="tag ok">Supported</span>{installer && <><br /><small class="mono">Version {installer.version}</small></>}</td>
             <td>{installer ? <a class="btn primary" href={installer.url}>Installer (.exe)</a> : "—"}<br /><small>Per user, no administrator rights needed. Downloads WebView2 if missing.</small></td>
             <td>{installer ? size(installer.bytes) : ""}</td>
             <td><span class="sha">{installer?.sha256}</span></td>
@@ -39,14 +40,31 @@ const planned = [
             <td><span class="tag">Not available yet</span></td><td></td><td></td>
           </tr>
           <tr>
-            <td><strong>Linux</strong> (AppImage, DEB)</td>
-            <td><span class="tag">Not available yet</span></td><td></td><td></td>
+            <td><strong>Ubuntu 24.04 x64</strong> or later<br /><span class="tag ok">Supported</span>{deb && <><br /><small class="mono">Version {deb.version}</small></>}</td>
+            <td>{deb ? <a class="btn primary" href={deb.url}>Debian package (.deb)</a> : <span class="tag">Not available yet</span>}<br /><small>Installs with apt (needs sudo). Uses the system's WebKitGTK. <a href="#linux">How to install</a></small></td>
+            <td>{deb ? size(deb.bytes) : ""}</td>
+            <td><span class="sha">{deb?.sha256 ?? ""}</span></td>
+          </tr>
+          <tr>
+            <td><strong>Linux x64, AppImage</strong>{appimage && <><br /><small class="mono">Version {appimage.version}</small></>}</td>
+            <td>{appimage ? <a class="btn" href={appimage.url}>AppImage</a> : <span class="tag">Not available yet</span>}<br /><small>One file, no installation and no sudo. Updates itself when you ask. <a href="#linux">How to run it</a></small></td>
+            <td>{appimage ? size(appimage.bytes) : ""}</td>
+            <td><span class="sha">{appimage?.sha256 ?? ""}</span></td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p class="note warn">This build is signed with a test certificate, so Windows SmartScreen may say the publisher is unknown. Choose <em>More info → Run anyway</em> after checking the SHA-256 below. A trusted certificate comes with a later release.</p>
-    <p>Updates are signed too{sig ? <> (<a href={sig.url}>update signature</a>)</> : ""}; the app checks for them only when you ask (About → Check for updates).</p>
+    <p class="note warn">The Windows installer is signed with a test certificate, so Windows SmartScreen may say the publisher is unknown. Choose <em>More info → Run anyway</em> after checking the SHA-256 below. A trusted certificate comes with a later release.</p>
+    <p>Updates are signed too{sig ? <> (<a href={sig.url}>Windows update signature</a>{appimageSig ? <>, <a href={appimageSig.url}>AppImage update signature</a></> : ""})</> : ""}; the app checks for them only when you ask (About → Check for updates). On Linux the AppImage updates itself; a .deb is updated by installing the next .deb.</p>
+
+    <h2 id="linux">Install on Linux</h2>
+    <p><strong>Debian package</strong> for Ubuntu 24.04 or later. Other Debian-based systems with glibc 2.39 or later and WebKitGTK 4.1 are expected to work but are not tested. apt installs the WebKitGTK and GTK packages it needs:</p>
+    <pre><code>sudo apt install ./{deb?.name ?? `Solvor-GIS_${SITE.version}_amd64.deb`}</code></pre>
+    <p>Then start <strong>Solvor GIS</strong> from the applications menu, or run <code>solvor-desktop</code>. To remove it: <code>sudo apt remove solvor-gis</code>. Your projects in <code>~/.local/share/dev.solvor.desktop</code> are kept.</p>
+    <p><strong>AppImage</strong> (carries its own WebKitGTK; tested on Ubuntu 24.04). Make it executable and run it:</p>
+    <pre><code>chmod +x {appimage?.name ?? `Solvor-GIS_${SITE.version}_amd64.AppImage`}
+./{appimage?.name ?? `Solvor-GIS_${SITE.version}_amd64.AppImage`}</code></pre>
+    <p>AppImages need FUSE 2. On Ubuntu 24.04 install it once with <code>sudo apt install libfuse2t64</code>, or start the file with <code>--appimage-extract-and-run</code>.</p>
 
     <h2 id="regions">Region packs</h2>
     <p>A region pack makes an area fully offline: map, search, directions, drive-time areas, population, elevation and imagery. Install it in the app with <strong>Offline → Package file → Import .sgispack</strong>, or see <a href="/docs/offline/">all the ways to install a region</a>.</p>
@@ -83,21 +101,23 @@ const planned = [
         <thead><tr><th>Tool</th><th>Download</th><th>Size</th><th>SHA-256</th></tr></thead>
         <tbody>
           {toolPacks.map((t) => (
-            <tr><td><strong>Routing worker</strong><br /><small class="mono">{t.title}</small></td><td><a class="btn" href={t.url}>.sgistool</a></td><td>{size(t.bytes)}</td><td><span class="sha">{t.sha256}</span></td></tr>
+            <tr><td><strong>Routing worker for {t.platform === "linux-x86_64" ? "Linux x64" : "Windows x64"}</strong><br /><small class="mono">{t.title}</small></td><td><a class="btn" href={t.url}>.sgistool</a></td><td>{size(t.bytes)}</td><td><span class="sha">{t.sha256}</span></td></tr>
           ))}
         </tbody>
       </table>
     </div>
 
     <h2 id="verify">Check a download</h2>
-    <p>In PowerShell, compare the result with the SHA-256 in the table:</p>
-    <pre><code>Get-FileHash .\Solvor-GIS_{SITE.version}_x64-setup.exe -Algorithm SHA256</code></pre>
-    <p>All checksums: <a href={`${SITE.downloads}/${SITE.version}/SHA256SUMS.txt`}>SHA256SUMS.txt</a> · Software components: <a href={`${SITE.downloads}/${SITE.version}/sbom.json`}>sbom.json</a> (CycloneDX)</p>
+    <p>Compare the result with the SHA-256 in the table. On Linux:</p>
+    <pre><code>sha256sum {deb?.name ?? `Solvor-GIS_${SITE.version}_amd64.deb`}</code></pre>
+    <p>In PowerShell on Windows:</p>
+    <pre><code>Get-FileHash .\{installer?.name ?? `Solvor-GIS_${SITE.version}_x64-setup.exe`} -Algorithm SHA256</code></pre>
+    <p>All checksums: {versions.map((v, i) => <>{i > 0 && " · "}<a href={`${SITE.downloads}/${v}/SHA256SUMS.txt`}>{v} SHA256SUMS.txt</a></>)} · Software components: <a href={`${SITE.downloads}/${SITE.version}/sbom.json`}>sbom.json</a> (CycloneDX)</p>
 
     <h2 id="previous">Previous versions</h2>
-    <p>{SITE.version} is the first release. Older installers will be listed here, so you can always go back; a project saved by a newer version opens read-only in an older one and is never overwritten.</p>
+    <p>{versions.filter((v) => v !== SITE.version).map((v) => <>Version {v} ({RELEASED[v] ?? "earlier"}): <a href={`${SITE.downloads}/${v}/SHA256SUMS.txt`}>its files and checksums</a>. </>)}Older installers stay available, so you can always go back; a project saved by a newer version opens read-only in an older one and is never overwritten.</p>
 
     <h2 id="server">Self-hosting the web app</h2>
-    <p>The hosted server (API and web app) is published for administrators: <a href={file("server", ".zip")?.url}>server bundle for Windows x64</a> and <a href={file("web", ".zip")?.url}>web app files</a>. See the deployment guide in the <a href={SITE.github} rel="noopener">source repository</a> (<code>infra/vm/README.md</code>).</p>
+    <p>The hosted server (API and web app) is published for administrators: <a href={file("server", ".zip")?.url}>server bundle for Windows x64</a> and <a href={file("web", ".zip")?.url}>web app files</a>. On Linux, build the server from source with the deployment guide in the <a href={SITE.github} rel="noopener">source repository</a> (<code>infra/vm/README.md</code>).</p>
   </div>
 </Base>

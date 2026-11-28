@@ -59,6 +59,17 @@ pub async fn update_install(app: AppHandle) -> Result<(), CommandError> {
     if let Some(why) = blocked() {
         return Err(err("offline_coverage", why));
     }
+    // On Linux the app replaces itself only when it runs as an AppImage (APPIMAGE is set by the
+    // AppImage runtime). A .deb install belongs to the package manager.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("APPIMAGE").is_none() {
+        return Err(err(
+            "invalid_input",
+            "this copy was installed from the .deb package, so it is not updated from inside the app. \
+             Download the new .deb from https://gis.solvor.co.in/download/ and install it with \
+             `sudo apt install ./<file>.deb`; your projects are kept",
+        ));
+    }
     let Some(u) = updater(&app)?
         .check()
         .await

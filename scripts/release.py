@@ -2,15 +2,19 @@
 
     pixi run python scripts/release.py [--offline-installer] [--repro] [--base-url URL]
 
-Collects what is already built and verified, never rebuilds silently:
-  desktop/   signed NSIS installer + updater signature (.sig); with --offline-installer also the
-             installer that carries the WebView2 runtime (built here with apps/desktop/package.py)
-             latest.json  the signed update manifest the in-app updater reads
+Collects what is already built and verified, never rebuilds silently. Run it on the platform
+whose desktop packages it should collect (each platform's release folder is assembled there):
+  desktop/   Windows: signed NSIS installer + updater signature (.sig); with --offline-installer
+             also the installer that carries the WebView2 runtime (built here with
+             apps/desktop/package.py). Linux: the .deb and the AppImage + the AppImage's updater
+             signature (only the AppImage updates itself).
+             latest.json  the signed update manifest the in-app updater reads (this platform only)
   tool-packs/  signed .sgistool packs (scripts/tool_pack.py)
   data/      region packs (.sgispack) built by pipelines/public-data (pack_region.py)
   web/       the hosted web app build (immutable; deployable as one versioned folder)
   server/    solvor-web-api for Windows x64 with its native libraries, configs, migrations
-             (embedded), staging scripts and the alert rules
+             (embedded), staging scripts and the alert rules (not built on Linux: the self-hosting
+             guide builds the server from source)
   docs/      release notes, platform support, data provenance, offline workflow, known gaps,
              acceptance record, third-party notices
   sbom.json  every Rust crate and npm package with its version (CycloneDX 1.5 JSON)
@@ -91,6 +95,33 @@ def sbom() -> dict:
             "components": sorted(comps, key=lambda c: (c["purl"]))}
 
 
+BUNDLE = ROOT / "target" / "release" / "bundle"
+
+
+def desktop_linux(out: Path, base_url: str, record: dict) -> None:
+    """The .deb and the AppImage built by apps/desktop/package.py on Linux, and the update manifest.
+
+    Only the AppImage updates itself (the Tauri updater replaces the AppImage file); a .deb is
+    updated by installing the next .deb. latest.json therefore lists linux-x86_64 -> the AppImage.
+    """
+    deb = sorted((BUNDLE / "deb").glob(f"*_{VERSION}_*.deb"))
+    app = sorted((BUNDLE / "appimage").glob(f"*_{VERSION}_*.AppImage"))
+    if not deb or not app:
+        raise SystemExit(f"no .deb or AppImage for {VERSION} under {BUNDLE}: run pixi run package-desktop")
+    d = copy(deb[-1], out / "desktop", deb[-1].name.replace(" ", "-"))
+    ai = copy(app[-1], out / "desktop", app[-1].name.replace(" ", "-"))
+    ai.chmod(0o755)
+    sig = app[-1].with_name(app[-1].name + ".sig")
+    if sig.exists():
+        copy(sig, out / "desktop", ai.name + ".sig")
+        (out / "desktop" / "latest.json").write_text(json.dumps({
+            "version": VERSION, "notes": f"Solvor GIS {VERSION}. See release-notes.md.", "pub_date": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "platforms": {"linux-x86_64": {"signature": sig.read_text(encoding="utf-8").strip(), "url": f"{base_url}/{ai.name}"}},
+        }, indent=1) + "\n", encoding="utf-8")
+    record["desktop"] = {"deb": d.name, "appimage": ai.name, "updateSigned": sig.exists(),
+                         "updates": "AppImage: in-app, signed; .deb: install the next package"}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--offline-installer", action="store_true")
@@ -104,38 +135,43 @@ def main() -> int:
     record: dict = {"version": VERSION, "generated": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
 
     # Desktop installers and the update manifest.
-    inst = NSIS / f"Solvor GIS_{VERSION}_x64-setup.exe"
-    if not inst.exists():
-        raise SystemExit(f"no installer at {inst}: run pixi run package-desktop")
-    d = copy(inst, out / "desktop", f"Solvor-GIS_{VERSION}_x64-setup.exe")
-    sig = inst.with_name(inst.name + ".sig")
-    if sig.exists():
-        copy(sig, out / "desktop", d.name + ".sig")
-        (out / "desktop" / "latest.json").write_text(json.dumps({
-            "version": VERSION, "notes": f"Solvor GIS {VERSION}. See release-notes.md.", "pub_date": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "platforms": {"windows-x86_64": {"signature": sig.read_text(encoding="utf-8").strip(), "url": f"{a.base_url}/{d.name}"}},
-        }, indent=1) + "\n", encoding="utf-8")
-    record["desktop"] = {"installer": d.name, "updateSigned": sig.exists()}
-    if a.offline_installer:
-        env = None
-        r = subprocess.run([sys.executable, str(ROOT / "scripts" / "solvor.py"), "package-desktop", "--offline-installer", "--no-install-test"],
-                           cwd=ROOT, env=env)
-        if r.returncode == 0:
-            copy(inst, out / "desktop", f"Solvor-GIS_{VERSION}_x64-offline-setup.exe")
-            record["desktop"]["offlineInstaller"] = True
-    if a.repro:
-        exe = ROOT / "target" / "release" / "solvor-desktop.exe"
-        before = pe_digest_without_signature(exe)
-        subprocess.run([sys.executable, str(ROOT / "scripts" / "solvor.py"), "cargo", "clean", "--release", "-p", "solvor-desktop"], cwd=ROOT, check=True)
-        import shutil as sh
-        from nativeenv import native_env  # type: ignore
+    if sys.platform.startswith("linux"):
+        if a.offline_installer or a.repro:
+            raise SystemExit("--offline-installer and --repro apply to the Windows installer")
+        desktop_linux(out, a.base_url, record)
+    else:
+        inst = NSIS / f"Solvor GIS_{VERSION}_x64-setup.exe"
+        if not inst.exists():
+            raise SystemExit(f"no installer at {inst}: run pixi run package-desktop")
+        d = copy(inst, out / "desktop", f"Solvor-GIS_{VERSION}_x64-setup.exe")
+        sig = inst.with_name(inst.name + ".sig")
+        if sig.exists():
+            copy(sig, out / "desktop", d.name + ".sig")
+            (out / "desktop" / "latest.json").write_text(json.dumps({
+                "version": VERSION, "notes": f"Solvor GIS {VERSION}. See release-notes.md.", "pub_date": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "platforms": {"windows-x86_64": {"signature": sig.read_text(encoding="utf-8").strip(), "url": f"{a.base_url}/{d.name}"}},
+            }, indent=1) + "\n", encoding="utf-8")
+        record["desktop"] = {"installer": d.name, "updateSigned": sig.exists()}
+        if a.offline_installer:
+            env = None
+            r = subprocess.run([sys.executable, str(ROOT / "scripts" / "solvor.py"), "package-desktop", "--offline-installer", "--no-install-test"],
+                               cwd=ROOT, env=env)
+            if r.returncode == 0:
+                copy(inst, out / "desktop", f"Solvor-GIS_{VERSION}_x64-offline-setup.exe")
+                record["desktop"]["offlineInstaller"] = True
+        if a.repro:
+            exe = ROOT / "target" / "release" / "solvor-desktop.exe"
+            before = pe_digest_without_signature(exe)
+            subprocess.run([sys.executable, str(ROOT / "scripts" / "solvor.py"), "cargo", "clean", "--release", "-p", "solvor-desktop"], cwd=ROOT, check=True)
+            import shutil as sh
+            from nativeenv import native_env  # type: ignore
 
-        env = native_env()
-        subprocess.run([sh.which("pnpm", path=env["PATH"]), "--filter", "@solvor/desktop", "run", "tauri", "build", "--no-bundle"], cwd=ROOT, env=env,
-                       check=True, capture_output=True)
-        after = pe_digest_without_signature(exe)
-        record["reproducible"] = {"desktopExe": {"first": before, "rebuilt": after, "identical": before == after,
-                                                  "method": "clean rebuild of solvor-desktop; PE checksum and Authenticode table excluded"}}
+            env = native_env()
+            subprocess.run([sh.which("pnpm", path=env["PATH"]), "--filter", "@solvor/desktop", "run", "tauri", "build", "--no-bundle"], cwd=ROOT, env=env,
+                           check=True, capture_output=True)
+            after = pe_digest_without_signature(exe)
+            record["reproducible"] = {"desktopExe": {"first": before, "rebuilt": after, "identical": before == after,
+                                                      "method": "clean rebuild of solvor-desktop; PE checksum and Authenticode table excluded"}}
 
     # Tool packs and region packs.
     for p in sorted((ROOT / ".build" / "tool-packs").glob("*.sgistool")):
@@ -149,22 +185,27 @@ def main() -> int:
 
     # Web app and server.
     zip_dir(ROOT / "apps" / "web" / "dist", out / "web" / f"solvor-web-{VERSION}.zip")
-    api = ROOT / "target" / "release" / "solvor-web-api.exe"
-    native = ROOT / "apps" / "desktop" / "src-tauri" / "native"
-    srv = out / "server" / f"solvor-web-api-{VERSION}-windows-x86_64.zip"
-    srv.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(srv, "w", compression=zipfile.ZIP_DEFLATED) as z:
-        z.write(api, "solvor-web-api.exe")
-        for p in sorted(native.rglob("*")):
-            if p.is_file() and p.name != "bundle-manifest.json":
-                rel = p.relative_to(native).as_posix()
-                z.write(p, rel if p.suffix.lower() == ".dll" else f"native/{rel}")
-        for p in sorted((ROOT / "config").glob("*.toml")):
-            z.write(p, f"config/{p.name}")
-        for p in sorted((ROOT / "infra" / "staging").glob("*")):
-            z.write(p, f"infra/staging/{p.name}")
-        z.write(ROOT / "scripts" / "staging.py", "scripts/staging.py")
-    record["server"] = srv.name
+    if sys.platform.startswith("linux"):
+        # Not built for Linux yet: the self-hosting guide (infra/vm/README.md) builds the server
+        # from source on Ubuntu, and a binary bundle needs a database-backed smoke test first.
+        record["server"] = None
+    else:
+        api = ROOT / "target" / "release" / "solvor-web-api.exe"
+        native = ROOT / "apps" / "desktop" / "src-tauri" / "native"
+        srv = out / "server" / f"solvor-web-api-{VERSION}-windows-x86_64.zip"
+        srv.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(srv, "w", compression=zipfile.ZIP_DEFLATED) as z:
+            z.write(api, "solvor-web-api.exe")
+            for p in sorted(native.rglob("*")):
+                if p.is_file() and p.name != "bundle-manifest.json":
+                    rel = p.relative_to(native).as_posix()
+                    z.write(p, rel if p.suffix.lower() == ".dll" else f"native/{rel}")
+            for p in sorted((ROOT / "config").glob("*.toml")):
+                z.write(p, f"config/{p.name}")
+            for p in sorted((ROOT / "infra" / "staging").glob("*")):
+                z.write(p, f"infra/staging/{p.name}")
+            z.write(ROOT / "scripts" / "staging.py", "scripts/staging.py")
+        record["server"] = srv.name
 
     # Documents.
     docs = out / "docs"

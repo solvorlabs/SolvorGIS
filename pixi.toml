@@ -154,3 +154,7 @@ description = "Cartography gate: linked imagery comparison, chart filter, styles
 [tasks.gate-data]
 cmd = "python scripts/solvor.py gate-data"
 description = "Data gate: one import per driver, services, editing, offline package download/resume/edit"
+
+[tasks.gate-linux-desktop]
+cmd = "python scripts/solvor.py gate-linux-desktop"
+description = "Linux desktop gate: the installed .deb (and an AppImage) offline in a network namespace and online, over tauri-driver"

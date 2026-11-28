@@ -1,4 +1,4 @@
-# Known gaps (0.1.0)
+# Known gaps (0.2.0)
 
 What this release does not yet do or prove, so nobody has to find out the hard way. Each item
 names what would close it.
@@ -13,7 +13,25 @@ names what would close it.
 
 ## Not tested in this release
 
-- **Linux and macOS.** No supported packages (see [platform support](platform-support.md)).
+- **macOS.** No supported packages (see [platform support](platform-support.md)).
+- **Linux beyond Ubuntu 24.04 x64.** Other distributions, ARM, Wayland sessions and real GPUs are
+  not tested: the Linux desktop gate ran under Xvfb with Mesa software rendering. There is no RPM,
+  Flatpak or apt repository, and the packages carry no distribution signature (check the SHA-256).
+- **Most area gates on Linux.** Only the core workflow has a Linux desktop gate
+  (`pixi run gate-linux-desktop`: example project, layers, identify, box selection against the
+  engine, search, directions, drive-time area, measurement, DEM sample, 3D terrain, PDF/PNG
+  export, JPEG2000, save and reopen, offline in a network namespace; an online check). The data,
+  analysis, imagery, terrain, location, cartography and release gates attach to WebView2 and run
+  on Windows only; porting them to WebDriver would close this.
+- **Linux performance budgets.** Start-up, frame times and memory were not measured on Linux.
+- **The Linux packages in CI.** The `installer-smoke` Linux job was written but has not run on
+  GitHub (Actions are blocked by billing). The packages were built and tested on one Ubuntu 24.04
+  machine.
+- **A Linux in-app update.** The AppImage's update file is signed, but updating from 0.2.0 to a
+  later AppImage cannot be tested until a later release exists. A `.deb` is never updated from
+  inside the app; it says so and points to the download page.
+- **The Windows 0.2.0 installer.** Windows stays at 0.1.0 until the 0.2.0 installer is built and
+  tested on Windows.
 - **Firefox.** Playwright's Firefox build does not start on the reference machine, because Windows
   reports that a Visual C++ runtime is missing. Installing it needs an administrator, then
   `--project matrix-firefox` can run.
@@ -47,3 +65,14 @@ names what would close it.
   open.
 - **Copernicus Data Space asset downloads** need the user's own account (refused with a message);
   search works without one.
+- **GeoParquet in the desktop packages.** GDAL's Arrow/Parquet plugin is an optional pack
+  (decision 0002) that is not distributed yet, so the Linux packages cannot import GeoParquet
+  (JPEG2000 works: its plugin is bundled). The Windows installer's plugin set was not re-checked
+  for this release.
+- **The Linux AppImage is large** (about 190 MB): it carries WebKitGTK and GTK, and the AppImage
+  tool copies the GIS libraries next to it a second time.
+- **Linux print output uses the system Cairo** (1.18.0 on Ubuntu 24.04) rather than the pinned
+  1.18.6 used by the tests and the hosted server. Exports are read back by the Linux gate, but
+  pixel parity of PNG exports between Linux desktop and hosted is not tested.
+- **No Linux server bundle.** The self-hosting guide builds the server from source on Ubuntu; a
+  binary bundle needs a database-backed smoke test first.

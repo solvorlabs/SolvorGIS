@@ -230,7 +230,7 @@ function App() {
 }
 
 declare const __APP_VERSION__: string;
-setHostInfo({ host: "web", version: typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "0.1.0" });
+setHostInfo({ host: "web", version: typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "0.2.0" });
 
 const rootEl = document.getElementById("root");
 if (!rootEl) throw new Error("missing #root element");

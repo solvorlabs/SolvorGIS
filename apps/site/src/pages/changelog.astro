@@ -7,7 +7,28 @@ import { SITE } from "../data/site";
     <h1>Changelog</h1>
     <p>Each version lists what's new, what was fixed and any change that needs your attention. Versions follow <a href="https://semver.org/">semantic versioning</a>.</p>
 
-    <h2 id="v0-1-0">{SITE.version} <span class="tag ok">Latest</span> <small class="mono">{SITE.released}</small></h2>
+    <h2 id="v0-2-0">{SITE.version} <span class="tag ok">Latest</span> <small class="mono">{SITE.released}</small></h2>
+    <p>Solvor GIS for Linux.</p>
+    <h3>New</h3>
+    <ul>
+      <li><strong>Desktop app for Linux x64</strong>: a <strong>.deb</strong> for Ubuntu 24.04 and later and an <strong>AppImage</strong>, with the same features as on Windows and the example region built in. The core offline workflow (example project, layers, search, identify, selection, measurement, directions, drive-time areas, 3D terrain, PDF and PNG export, save and reopen) is tested on the installed app with networking blocked.</li>
+      <li><strong>Signed updates for the AppImage</strong>, checked only when you ask. A .deb is updated by installing the next .deb.</li>
+      <li><strong>Routing tool pack for Linux</strong>, to update or repair the routing engine from a file.</li>
+    </ul>
+    <h3>Changes to note</h3>
+    <ul>
+      <li>Released under the MIT License, with the source on <a href="https://github.com/solvorlabs/SolvorGIS">GitHub</a>.</li>
+      <li>The web app moved to <a href="https://trygis.solvor.co.in">trygis.solvor.co.in</a>.</li>
+      <li>The Windows installer stays at 0.1.0 until its 0.2.0 build; the download page shows each file's version.</li>
+    </ul>
+    <h3>Known limitations</h3>
+    <ul>
+      <li>Linux packages are tested on Ubuntu 24.04 only. No ARM build, RPM or Flatpak yet. macOS is not available yet.</li>
+      <li>The Windows installer is signed with a test certificate (SmartScreen may warn).</li>
+      <li>Desktop memory use is above the target with large 3D scenes.</li>
+    </ul>
+
+    <h2 id="v0-1-0">0.1.0 <small class="mono">2026-11-27</small></h2>
     <p>The first release.</p>
     <h3>New</h3>
     <ul>

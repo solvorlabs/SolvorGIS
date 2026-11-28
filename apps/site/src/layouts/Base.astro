@@ -1,7 +1,7 @@
 ---
 import "../styles/site.css";
 import BrandMark from "../components/BrandMark.astro";
-import { NAV, SITE, installer, size } from "../data/site";
+import { NAV, SITE, deb, installer } from "../data/site";
 
 interface Props { title: string; description: string }
 const { title, description } = Astro.props;
@@ -49,7 +49,7 @@ const canonical = new URL(path, SITE.url).toString();
           <a class="brand" href="/"><BrandMark size={24} /><span>{SITE.name}</span></a>
           <p>Desktop GIS for public data that keeps working offline, with a web app on the same project format.</p>
           <p>Built by <a class="inline" href={SITE.companyUrl}>{SITE.company}</a>.</p>
-          <p>Version {SITE.version}{installer ? ` · Windows installer ${size(installer.bytes)}` : ""}</p>
+          <p>Version {SITE.version}{deb ? ` · Linux .deb and AppImage ${deb.version}` : ""}{installer ? ` · Windows installer ${installer.version}` : ""}</p>
         </div>
         <div>
           <h4>Product</h4>

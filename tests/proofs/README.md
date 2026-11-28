@@ -7,11 +7,11 @@ its result to `.build/evidence/proofs/` (gitignored). `pixi run bench` runs them
 | Proof | Command | What it checks |
 | --- | --- | --- |
 | `selftest` | `pixi run python scripts/solvor.py cargo run --release -p solvor-gis-engine --bin solvor-gis-selftest -- --fixtures fixtures --out .build/evidence/proofs/gis-selftest.json` | GDAL/PROJ/GEOS drivers; JPEG2000, COG, GeoParquet, XLSX, zipped Shapefile, KML/KMZ and GeoPackage decoding; offline CRS grids; raster round-trips |
-| `sizes` | `pixi run python scripts/native_bundle.py` | size of the native core bundle and the optional pack increments |
+| `sizes` | `pixi run python scripts/native_bundle.py` | size of the native core bundle and the optional pack increments (on Linux, the closure of the built desktop binary against the system WebKitGTK stack) |
 | `routing` | `pixi run python tests/proofs/routing_proof.py` | the Valhalla worker against fixture answers: route, optimised order, matrix, isochrones, restricted turns, distance vs time (needs the worker and graphs) |
 | `print` | `pixi run python tests/proofs/print_proof.py` | Cairo PDF/SVG with vector paths, embedded text, clipped rasters and a north arrow; PNG/JPEG memory at A3 and one large export |
 | `shell` | `pixi run python tests/proofs/shell_proof.py --build --runs 3` | the Tauri shell in the real webview, online and offline: PMTiles/COG over the network and from verified local bytes, terrain with extrusions, split view; startup, frame and memory figures (opens windows) |
-| `installer` | `pixi run package-desktop` | the test-signed NSIS installer: install, open online and offline projects from the installed app, uninstall (opens windows) |
+| `installer` | `pixi run package-desktop` | Windows: the test-signed NSIS installer: install, open online and offline projects from the installed app, uninstall (opens windows). Linux: the `.deb` and the AppImage, installed and tested with the Linux desktop gate, removed (`.build/evidence/linux/package.json`) |
 
 Other files here:
 
@@ -28,7 +28,9 @@ The findings that shaped the design are recorded in the decision records, for ex
 
 ## Not yet verified
 
-- Linux and macOS: the proofs above, their webviews (WebKitGTK, WKWebView), packaging
-  (AppImage/DEB, notarized .app/.dmg) and the routing worker build. The hosted server builds on
-  Ubuntu (see `infra/vm/README.md`).
+- Linux (Ubuntu 24.04): `selftest`, `routing`, `print` and `sizes` pass, and the packages pass the
+  Linux desktop gate (`tests/README.md`). The `shell` proof is not run on Linux: it attaches to
+  WebView2 and measures Windows budgets.
+- macOS: the proofs above, WKWebView, packaging (notarized .app/.dmg) and the routing worker
+  build.
 - A clean-machine install outside CI (the `installer-smoke` workflow installs on a fresh runner).

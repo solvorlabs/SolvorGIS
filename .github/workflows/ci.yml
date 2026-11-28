@@ -43,7 +43,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf x11proto-dev
       - uses: ./.github/actions/setup
       - name: Test (lint, types, contracts, Rust, fixtures, toolchain, proofs; networking not required)
         run: pixi run test
@@ -375,8 +375,9 @@ jobs:
           name: routing-worker-${{ matrix.os }}
           path: workers/routing/dist
 
-  # The size proof measures Windows packaging (native bundle); Linux packaging is not
-  # implemented yet, so this job is Windows-only.
+  # The size proof measures the native bundle. On Linux the bundle is computed from the built
+  # desktop binary and the WebKitGTK stack, so it is measured by the Linux installer-smoke job
+  # (package-desktop) instead; this job stays Windows-only.
   proofs:
     name: toolchain proofs (${{ matrix.os }})
     needs: test

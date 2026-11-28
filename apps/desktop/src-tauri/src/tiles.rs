@@ -54,10 +54,14 @@ pub fn configure_gdal(offline: bool) {
         set("GDAL_HTTP_TIMEOUT", "1");
         set("CPL_VSIL_CURL_ALLOWED_EXTENSIONS", "{noext}-offline-blocked");
     }
-    // Packaged builds carry GDAL/PROJ data next to the executable.
+    // Packaged builds carry GDAL/PROJ data next to the executable (Windows) or in the resource
+    // folder usr/lib/<productName>/native (Linux .deb and AppImage).
     if let Ok(exe) = std::env::current_exe()
         && let Some(dir) = exe.parent()
     {
+        #[cfg(target_os = "linux")]
+        let dir =
+            &if dir.join("native").is_dir() { dir.to_path_buf() } else { dir.join("../lib/Solvor GIS") };
         let gd = dir.join("native").join("share").join("gdal");
         let pd = dir.join("native").join("share").join("proj");
         if gd.is_dir() {
@@ -67,6 +71,21 @@ pub fn configure_gdal(offline: bool) {
             set("PROJ_DATA", &pd.to_string_lossy());
             // SAFETY: called before any worker thread touches PROJ.
             unsafe { std::env::set_var("PROJ_DATA", &pd) };
+        }
+        // The bundled conda-forge libraries were built with paths inside the build machine's pixi
+        // environment: GDAL's plugin folder and libcurl's CA certificates. Point both at this
+        // install, so plugins come only from the package and HTTPS uses the system certificates.
+        #[cfg(target_os = "linux")]
+        if gd.is_dir() {
+            set("GDAL_DRIVER_PATH", &dir.join("native").join("lib").join("gdalplugins").to_string_lossy());
+            let ca = [
+                "/etc/ssl/certs/ca-certificates.crt",
+                "/etc/pki/tls/certs/ca-bundle.crt",
+                "/etc/ssl/cert.pem",
+            ];
+            if let Some(ca) = ca.iter().find(|p| std::path::Path::new(p).is_file()) {
+                set("CURL_CA_BUNDLE", ca);
+            }
         }
     }
 }

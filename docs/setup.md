@@ -1,8 +1,10 @@
 # Developer setup
 
 This walkthrough takes a clean machine to a passing `pixi run test`. It is verified on
-Windows 11 Pro x64 (build 26200). The macOS and Linux steps are written but not yet verified;
-the Linux server build is covered by the self-hosting guide in `infra/vm/README.md`.
+Windows 11 Pro x64 (build 26200) and on Ubuntu 24.04.5 LTS x64 (the test suite, the toolchain
+proofs that apply, and the Linux desktop packages: section 4a). The macOS steps are written but
+not yet verified. The Linux server build is covered by the self-hosting guide in
+`infra/vm/README.md`.
 
 ## 1. Prerequisites
 
@@ -12,11 +14,24 @@ the Linux server build is covered by the self-hosting guide in `infra/vm/README.
 | C/C++ compiler | Visual Studio 2022+ Build Tools with **Desktop development with C++** and a Windows 10/11 SDK | Xcode Command Line Tools (`xcode-select --install`) / `build-essential` | Rust native crates, routing worker |
 | Rust (rustup) | `winget install Rustlang.Rustup`, or run `rustup-init.exe -y` per user | `curl https://sh.rustup.rs -sSf \| sh -s -- -y` | Rust is pinned by `rust-toolchain.toml` (1.100.0) |
 | pixi | `iwr -useb https://pixi.sh/install.ps1 \| iex` | `curl -fsSL https://pixi.sh/install.sh \| sh` | pins GDAL/PROJ/GEOS, Cairo, GRASS, CMake, Ninja, Node and pnpm in `pixi.lock` |
-| WebView2 runtime | preinstalled on Windows 11 (check: `Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' pv`) | macOS: WKWebView (built in). Linux: `libwebkit2gtk-4.1-dev` and the [Tauri Linux prerequisites](https://v2.tauri.app/start/prerequisites/) | desktop shell |
+| WebView2 runtime | preinstalled on Windows 11 (check: `Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' pv`) | macOS: WKWebView (built in). Linux: WebKitGTK 4.1 and the [Tauri Linux prerequisites](https://v2.tauri.app/start/prerequisites/), see the apt line below | desktop shell |
 | Docker | Docker Desktop (WSL 2 backend) | Docker Engine | builds Valhalla graph tiles in the pinned Linux container. Only needed for `build_graphs.py` |
 
 None of these need admin rights except Visual Studio Build Tools and Docker Desktop. On a
 clean Windows machine, install those two first.
+
+On Ubuntu 24.04, the system packages for building, packaging and testing the desktop app
+(`x11proto-dev` is needed by the Cairo build; the last line is only for the Linux desktop gate):
+
+```sh
+sudo apt install build-essential curl wget file pkg-config x11proto-dev \
+  libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev libssl-dev librsvg2-dev \
+  libayatana-appindicator3-dev patchelf libfuse2t64 \
+  xvfb xdotool imagemagick strace webkit2gtk-driver
+curl -fsSL https://pixi.sh/install.sh | bash
+curl https://sh.rustup.rs -sSf | sh -s -- -y --default-toolchain none   # rust-toolchain.toml pins the version
+cargo install tauri-driver --locked                                       # only for the Linux desktop gate
+```
 
 > **Paths with spaces.** The checkout may live in a path with spaces (this one is
 > `C:\Users\pc\Desktop\Solvor GIS`). Native builds still work: `scripts/nativeenv.py` exposes
@@ -123,6 +138,54 @@ verifies against that key.
 
 Results go to `.build/evidence/core/gate.json`. Playwright reports go to
 `tests/proof-output/`.
+
+## 4a. Linux desktop packages (.deb and AppImage)
+
+Decision [0026](decisions/0026-linux-desktop.md) explains the choices. On Ubuntu 24.04, after
+`pixi run test` passes:
+
+```sh
+pixi install -e routing
+pixi run -e routing python workers/routing/build.py     # the routing worker (Valhalla), once
+pixi run package-desktop                                 # build, package, install, gate, remove
+```
+
+The example data set must be in `.build/datasets/solvor-delft/<version>/` with `current` naming
+the version (build it with `pixi run dataset`, which needs the data set signing key, or copy a
+signed build there). `package-desktop` on Linux:
+
+1. builds the release binary (`tauri build --no-bundle`); its RUNPATH points at
+   `usr/lib/Solvor GIS/native/lib`;
+2. collects the native libraries (`scripts/native_bundle.py`): the pixi GDAL/PROJ/GEOS closure
+   ships, and libraries the system WebKitGTK/GTK stack already loads come from the system when
+   they provide every symbol needed; two newer ones are loaded first (pinned) and four are
+   isolated by renaming their symbols (see 0026);
+3. bundles a `.deb` and an AppImage (`tauri bundle`) with the native folder, the signed data set
+   and the routing worker, in `target/release/bundle/{deb,appimage}/`. With
+   `~/.solvor-build/keys/updater.key` the AppImage gets a signed update file (`.sig`);
+4. checks the packages, installs the `.deb` with `sudo apt-get install`, runs the Linux desktop
+   gate on the installed app and on the AppImage, then `sudo apt-get remove`s it and checks that
+   no file is left and that `~/.local/share/dev.solvor.desktop` (projects) is kept.
+
+Options: `--skip-build` reuses the last packages, `--no-install-test` only builds and checks
+them, `--no-online` skips the online part of the gate, `--no-appimage-test` tests the `.deb` only.
+The steps need passwordless `sudo` (apt and the gate's namespaces).
+
+**Linux desktop gate.** `pixi run gate-linux-desktop [--app /usr/bin/solvor-desktop]
+[--appimage <file>]` runs on an installed app. WebKitGTK has no remote debugging port, so the
+gate drives the app through `tauri-driver` and WebKitWebDriver (`tests/gates/core/linux_sessions.py`,
+standard-library Python). It starts its own Xvfb display (1600 × 900). Offline, the app runs in a
+network namespace with only loopback (`sudo unshare --net --mount`), with this checkout's `.pixi`
+hidden under an empty tmpfs, and under `strace`: no connect() may reach a non-loopback address or
+a DNS server. Online, the app is started normally (automated sessions never use online services)
+and driven with `xdotool`; the host names it looked up are decoded from its own DNS queries, and
+its `--proof` mode reads public COGs over HTTPS through GDAL.
+Results and screenshots go to `.build/evidence/linux/` (`gate.json`, `gate-<label>.json`,
+`package.json`).
+
+**Running the release binary directly** (`target/release/solvor-desktop`) needs the pixi
+libraries: use `pixi run dev-desktop`, or set `LD_LIBRARY_PATH` to
+`apps/desktop/src-tauri/native/lib` after a package build.
 
 ## 5. Own data, services, editing and offline packages
 
@@ -379,8 +442,10 @@ pixi run -e routing python workers/routing/build.py
 
 The hosts look for the worker in this order:
 1. `SOLVOR_ROUTING_WORKER`;
-2. next to the executable, or in its `routing/` folder (installed desktop);
-3. `workers/routing/dist/<target>/bin` (development).
+2. a routing tool pack installed in the app (Offline → Tools);
+3. next to the executable, or in its `routing/` folder (installed Windows desktop);
+4. `../lib/Solvor GIS/routing/bin` from the executable (Linux `.deb` and AppImage);
+5. `workers/routing/dist/<target>/bin` (development).
 
 **Using it.**
 - The top search box finds places, addresses, streets, categories and coordinates.
@@ -559,10 +624,11 @@ with details.
 | `pixi run test` | All static checks and offline tests (see above) |
 | `pixi run fixture-sync` | Verify small fixtures; download and verify large ones from the signed manifest |
 | `pixi run bench` | All toolchain proofs; writes `.build/evidence/proofs/*.json` |
-| `pixi run package-desktop` | Build, test-sign, install, smoke-test and uninstall the desktop installer, including the bundled data set and the core offline workflow from the installed app |
+| `pixi run package-desktop` | Windows: build, test-sign, install, smoke-test and uninstall the desktop installer, including the bundled data set and the core offline workflow from the installed app. Linux: build the `.deb` and the AppImage, install, run the Linux desktop gate, remove (section 4a) |
 | `pixi run dataset` | Build the signed public example data set |
 | `pixi run dev-api` | PostGIS (Docker) plus the hosted API on port 8787 |
 | `pixi run gate-core` | Core gate (hosted web, offline desktop, parity) |
+| `pixi run gate-linux-desktop` | Linux desktop gate (installed `.deb` and AppImage: core workflow offline in a network namespace, online check) |
 | `pixi run gate-data` | Data gate (imports per driver, services, editing, package download/resume/offline edit) |
 | `pixi run gate-analysis` | Analysis gate (reference analysis chain vs an independent oracle on web and desktop, cancel/retry trial, interrupted-job recovery) |
 | `pixi run gate-terrain` | Terrain gate (contours, profile, hillshade/slope and drainage vs oracles; 3D terrain and buildings offline; parity) |
@@ -594,3 +660,8 @@ with details.
 | Desktop window is blank (CSP `unsafe-eval` error) | The desktop CSP forbids `eval`. UI code must import `@solvor/contracts/constants`, not `@solvor/contracts` (Ajv compiles validators with `new Function`) |
 | `LNK2019` unresolved GDAL symbols in `tauri build` | Run it with the native environment (`pixi run dev-desktop` / `package-desktop` / `gate-core` do this) |
 | Running an installer from Git Bash opens the GUI | MSYS rewrites `/S` into a path. Run installers from PowerShell or Python |
+| Linux: a test crashes in `findElementWithHash` (libsqlite3) when GDAL creates a GeoPackage | Build through `scripts/solvor.py cargo …`. On Linux it sets `LIBSQLITE3_SYS_USE_PKG_CONFIG=1`, so rusqlite uses the same SQLite as GDAL instead of a second, statically linked copy |
+| Linux: `libgdal.so.38: cannot open shared object file` when starting `target/release/solvor-desktop` | Use `pixi run dev-desktop`, or `LD_LIBRARY_PATH=apps/desktop/src-tauri/native/lib` after a package build (section 4a) |
+| Linux: the AppImage step fails in linuxdeploy's GTK plugin (`realpath: …/.pixi/…/gio/modules`) | Bundle outside the pixi environment; `package-desktop` does this (system pkg-config first on PATH) |
+| Linux: `fusermount: mount failed` when an AppImage starts | FUSE 2 is missing (`sudo apt install libfuse2t64`) or not allowed (a container or namespace): set `APPIMAGE_EXTRACT_AND_RUN=1` |
+| Linux: `pnpm` refuses to run (`Expected version: >=24.11`) | A system Node.js comes before pixi's on PATH; run through `pixi run` |

@@ -14,7 +14,8 @@ const faqs: Array<{ q: string; a: string }> = [
   { q: "Where are my projects stored? How do I move them to another computer?", a: "In <code>%APPDATA%\\dev.solvor.desktop\\workspace</code>. To move one, use <strong>Offline → Build from this device</strong> to save it as a package file, then import it on the other computer." },
   { q: "How much disk does a region need?", a: "A city is 50–150 MB. A whole country with every part is several gigabytes; you can leave out parts such as buildings or imagery to save space." },
   { q: "Can I use Solvor GIS for my work, and what about the data's licences?", a: "What the software licence allows is set out in the <a href=\"/terms/\">terms of use</a>. The data has its own licences: OpenStreetMap (ODbL), for example, needs attribution, which the app adds to exports and printed maps automatically." },
-  { q: "Is there a macOS or Linux version?", a: "Not yet. The web app works on any platform: <a href=\"/try/\">try it online</a>." },
+  { q: "Is there a macOS or Linux version?", a: "Linux, yes: from version 0.2.0 there is a <strong>.deb</strong> for Ubuntu 24.04 and later and an <strong>AppImage</strong>, both for x64, on the <a href=\"/download/#desktop\">download page</a>. macOS is not available yet. The web app works on any platform: <a href=\"/try/\">try it online</a>." },
+  { q: "The Linux AppImage does not start", a: "AppImages need FUSE 2. On Ubuntu 24.04 install it with <code>sudo apt install libfuse2t64</code>, or start the file with <code>--appimage-extract-and-run</code>. Make sure the file is executable (<code>chmod +x</code>). The .deb does not need FUSE." },
 ];
 ---
 <Base title="FAQ and troubleshooting" description="Answers to common questions and fixes for installation problems and errors in Solvor GIS.">
