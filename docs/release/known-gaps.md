@@ -1,0 +1,49 @@
+# Known gaps (0.1.0)
+
+What this release does not yet do or prove, so nobody has to find out the hard way. Each item
+names what would close it.
+
+## Release blockers for a public release
+
+| Gap | Effect | To close |
+| --- | --- | --- |
+| Test code-signing certificate | Windows SmartScreen warns on install; the publisher shows as "Solvor GIS Test Signing" | A trusted Authenticode certificate (OV/EV, or Azure Trusted Signing) and a re-signed installer |
+| Desktop memory above the provisional budget | About 715 MiB with the example project in 2D (budget 650 MiB), about 1.6 GiB in 3D (budget 1.2 GiB), without a debugger attached. Roughly 300 MiB is the WebView2 GPU process | Reduce resident tiles and textures further, or record a reasoned change to the provisional budget (decision 0025) |
+| No cloud staging | Staging runs on the reference machine (`scripts/staging.py`) | A cloud account and DNS name; the same `migrate` step, service account, cache rules and alerts |
+
+## Not tested in this release
+
+- **Linux and macOS.** No supported packages (see [platform support](platform-support.md)).
+- **Firefox.** Playwright's Firefox build does not start on the reference machine, because Windows
+  reports that a Visual C++ runtime is missing. Installing it needs an administrator, then
+  `--project matrix-firefox` can run.
+- **Real Safari and iOS devices.** WebKit and iPhone emulation pass the release matrix; real devices
+  were not available.
+- **Screen readers.** Automated accessibility scans (axe, WCAG 2.1 A/AA) pass and keyboard use is
+  tested, but no person has tested with NVDA, Narrator or VoiceOver.
+- **The 5-person navigation test** from the plan (`docs/evidence/phase7/navigation-test.md`).
+- **The offline walkthrough with an OS-level network block.** It passes with the app's offline
+  switch and a dead proxy. The run with Windows Firewall rules needs an administrator prompt.
+- **Upgrade across a project-format change between released versions.** This is the first release,
+  so there is no earlier installer to upgrade from. Migrations (formats 1 to 5, with a backup copy)
+  and newer-format read-only opening are tested in the project store and the hosted API.
+  Re-installing over an existing installation is tested.
+
+## Coverage and behaviour gaps
+
+- **Region packs are built by a maintainer**, not inside the app. Users install them from a file;
+  outside installed regions the app uses online services (decision 0024). A region must fit in one
+  Geofabrik extract, or the extract is named explicitly.
+- **The country pack** (the Netherlands) carries imagery and elevation only for an area around
+  Utrecht, as the plan's benchmark workspace describes. The basemap, search, routing and population
+  are country-wide.
+- **Online services have fair-use limits** (FOSSGIS routing, Overpass, Photon, WorldPop). The app
+  queues requests and says when a service is busy, but it cannot guarantee availability.
+- **Population detail online** (outside installed regions) is the total only. Female, male, age
+  groups and density need an installed region pack.
+- **Chains and batches with online steps** run one step at a time outside installed regions.
+- **WMS/XYZ service layers are not printed** (they are skipped with a note on the layout).
+- **GML-only WFS** services are refused. **Scheduled service refresh** runs only while a project is
+  open.
+- **Copernicus Data Space asset downloads** need the user's own account (refused with a message);
+  search works without one.

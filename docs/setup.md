@@ -504,6 +504,49 @@ pixi run exit-gate-phase7    # --skip-build reuses the last build; --web-only; -
 Results go to `docs/evidence/phase7/exit-gate.json`. The final navigation test needs human
 participants; its protocol is in `docs/evidence/phase7/navigation-test.md`.
 
+## 10a. Phase 8: release hardening
+
+The release gate and the release folder. Commands run from the repository root.
+
+```powershell
+pixi run exit-gate-phase8              # everything below, then gates 1-7 again
+pixi run release                       # dist/release/<version>/ with checksums and an SBOM
+```
+
+**Region packs for any area.** These need Docker Desktop for the routing graph, and download the
+OpenStreetMap extract, one Sentinel-2 scene, the DEM tiles and WorldPop:
+
+```powershell
+pixi run python pipelines/public-data/make_region.py --name "Luxembourg City" --bbox 6.08,49.57,6.19,49.65
+pixi run python pipelines/public-data/build_dataset.py --pin pipelines/public-data/regions/solvor-luxembourg-city.pin.json
+pixi run python pipelines/public-data/pack_region.py --id solvor-luxembourg-city   # .build/packs/*.sgispack
+```
+
+For a country, name the extract and the countries, and limit imagery and elevation to an area:
+`--extract netherlands --countries NLD --aoi 4.95,51.98,5.25,52.15`.
+
+**Signed tool pack** (routing worker): `pixi run python scripts/tool_pack.py routing-worker`. The
+signing key is `~/.solvor-build/keys/toolpack-signing.ed25519`; the public key is built into the app.
+
+**App updates.** The installer build signs update artifacts when
+`~/.solvor-build/keys/updater.key` exists. The public key is in `tauri.conf.json`.
+`pixi run package-desktop --offline-installer` builds the installer that carries WebView2.
+
+**Production-like staging** (`infra/staging/README.md`):
+`pixi run python scripts/staging.py all` brings up a separate database, the API with a
+least-privilege account, versioned web builds and the TLS edge. It then runs the checks and the
+backup/restore drill.
+
+**Separate steps**
+
+| Command | Writes |
+| --- | --- |
+| `pixi run python tests/phase8/traceability.py` | `docs/release/acceptance.{md,json}` |
+| `pnpm exec playwright test -c tests/e2e/playwright.config.ts --project matrix-edge` (and `matrix-chrome`, `-firefox`, `-webkit`, `-android`, `-ios`, `-hidpi`) | browser matrix (needs the hosted API on 8787) |
+| `pixi run python tests/phase8/walkthrough.py [--os-block]` | `docs/evidence/phase8/walkthrough.json` (`--os-block` needs an administrator prompt) |
+| `pixi run python tests/phase8/budgets.py` | `docs/evidence/phase8/budgets.json` |
+| `cargo test -p solvor-workspace-data --test outages` | outage simulations |
+
 ## 11. Root targets
 
 `pixi task list` prints them. `pixi run python scripts/solvor.py help` gives the same list
@@ -525,6 +568,8 @@ with details.
 | `pixi run exit-gate-phase3` | Phase 3 exit gate (reference analysis chain vs an independent oracle on web and desktop, cancel/retry trial, interrupted-job recovery) |
 | `pixi run exit-gate-phase5` | Phase 5 exit gate (contours, profile, hillshade/slope and drainage vs oracles; 3D terrain and buildings offline; parity) |
 | `pixi run exit-gate-phase4` | Phase 4 exit gate (STAC online/offline, cloud-masked NDVI, change, stations and zonal vs oracles; web/desktop parity) |
+| `pixi run exit-gate-phase8` | Phase 8 release gate (acceptance record, browser matrix, staging and restore drill, offline walkthrough, budgets, gates 1-7) |
+| `pixi run release` | Assemble `dist/release/<version>/` |
 | `pixi run python scripts/solvor.py cargo …` | cargo with the native GDAL/Cairo environment |
 
 ## 12. Environments and configuration

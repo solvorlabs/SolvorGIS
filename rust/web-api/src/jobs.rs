@@ -225,6 +225,22 @@ pub async fn submit(
     Json(body): Json<SubmitBody>,
 ) -> ApiResult<(StatusCode, Json<Value>)> {
     owned(&state, &user, &pid).await?;
+    // Per-user limit on queued and running jobs (the shared workers stay available to everyone).
+    let (active,): (i64,) = sqlx::query_as(
+        "SELECT count(*) FROM jobs WHERE owner_id = $1 AND state IN ('queued', 'running', 'cancel_requested')",
+    )
+    .bind(&user.id)
+    .fetch_one(&state.db)
+    .await?;
+    let max = state.config.quotas.active_jobs_per_user;
+    if active + body.steps.len() as i64 > max {
+        return Err(ApiError::new(
+            StatusCode::TOO_MANY_REQUESTS,
+            "quota_exceeded",
+            format!("you have {active} analysis jobs waiting or running; the limit is {max} at a time"),
+        )
+        .action("Wait for running jobs to finish, or cancel some, then submit again."));
+    }
     let (db, ds, jobs) = (state.db.clone(), state.dataset.clone(), state.jobs.store.clone());
     let rt = tokio::runtime::Handle::current();
     let (owner, p) = (user.id.clone(), pid.clone());

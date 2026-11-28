@@ -1,0 +1,29 @@
+---
+import Base from "../layouts/Base.astro";
+import { SITE } from "../data/site";
+---
+<Base title="Contact and support" description="Get help with Solvor GIS: email support, report an issue on GitHub, or send a problem report from the app.">
+  <div class="wrap page prose">
+    <h1>Contact and support</h1>
+    <p>First, check the <a href="/faq/">FAQ and troubleshooting</a> and the <a href="/docs/">documentation</a>.</p>
+
+    <h2>Email</h2>
+    <p><a class="btn primary" href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+    <p>For questions, problems, region-pack requests and anything else. We usually reply within a few working days.</p>
+
+    <h2>Report an issue</h2>
+    <p>Report bugs and suggest features on GitHub: <a href={`${SITE.github}/issues`} rel="noopener">{SITE.github.replace("https://", "")}/issues</a>. The repository becomes public shortly; until then, use email.</p>
+    <p>A helpful report includes:</p>
+    <ul>
+      <li>what you did, what you expected and what happened;</li>
+      <li>the version (<strong>About → Copy version details</strong>) and Windows version;</li>
+      <li>a screenshot, and the region or file involved if you can share it.</li>
+    </ul>
+
+    <h2>From inside the app</h2>
+    <p><strong>? → Report a problem</strong> builds a report with the version, recent errors and system details. You see all of it before anything is sent, and you can save it to a file instead of sending it.</p>
+
+    <h2>Security issues</h2>
+    <p>Please email <a href={`mailto:${SITE.email}?subject=Security`}>{SITE.email}</a> with “Security” in the subject instead of opening a public issue.</p>
+  </div>
+</Base>

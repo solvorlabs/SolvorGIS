@@ -143,6 +143,14 @@ cmd = "python scripts/solvor.py exit-gate-phase5"
 cmd = "python scripts/solvor.py exit-gate-phase6"
 description = "Phase 6 exit gate: products, search, routing oracles, catchment population vs WorldPop; offline desktop; parity"
 
+[tasks.exit-gate-phase8]
+cmd = "python scripts/solvor.py exit-gate-phase8"
+description = "Phase 8 exit gate: acceptance record, browser matrix, staging with backup/restore, offline walkthrough on the installed app, budgets, Phase 1-7 gates again"
+
+[tasks.release]
+cmd = "python scripts/solvor.py release"
+description = "Assemble dist/release/<version>/: installers, update manifest, tool and region packs, web and server bundles, SBOM, checksums"
+
 [tasks.exit-gate-phase7]
 cmd = "python scripts/solvor.py exit-gate-phase7"
 description = "Phase 7 exit gate: linked imagery comparison, chart filter, styles, print and every export format; clean offline install; independent readers; parity"

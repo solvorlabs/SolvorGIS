@@ -1,0 +1,57 @@
+# Alert rules for the hosted service (Prometheus rule format). The metrics come from
+# GET /api/v1/metrics (rust/web-api/src/metrics.rs, monitoring token required).
+# scripts/staging.py check evaluates the same thresholds against two scrapes.
+groups:
+  - name: solvor-hosted
+    rules:
+      - alert: ApiErrorRateHigh
+        # More than 2 % of responses are server errors over 5 minutes.
+        expr: sum(rate(solvor_http_responses_total{class="5xx"}[5m])) / sum(rate(solvor_http_responses_total[5m])) > 0.02
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "API server errors above 2 %"
+          runbook: "infra/staging/README.md#api-errors"
+      - alert: StaleJobLeases
+        # A running job whose worker stopped renewing its lease (lost worker or stuck job).
+        expr: solvor_jobs_stale_leases > 0
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: "Jobs with expired leases"
+          runbook: "infra/staging/README.md#stuck-jobs"
+      - alert: JobQueueOld
+        # The oldest queued job has waited more than 10 minutes.
+        expr: solvor_jobs_oldest_queued_seconds > 600
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "Analysis queue is backing up"
+          runbook: "infra/staging/README.md#stuck-jobs"
+      - alert: UpstreamThrottling
+        # Public data services refusing or throttling more than 20 requests in 15 minutes.
+        expr: increase(solvor_upstream_throttled_total[15m]) > 20
+        labels: { severity: warn }
+        annotations:
+          summary: "Upstream services are throttling"
+          runbook: "infra/staging/README.md#provider-degradation"
+      - alert: DownloadErrors
+        # More than 10 failed package/file downloads or URL imports in 15 minutes.
+        expr: increase(solvor_download_errors_total[15m]) > 10
+        labels: { severity: warn }
+        annotations:
+          summary: "Downloads are failing"
+          runbook: "infra/staging/README.md#download-errors"
+      - alert: StorageGrowthFast
+        # Object store growing by more than 5 GB in an hour.
+        expr: delta(solvor_storage_bytes[1h]) > 5e9
+        labels: { severity: warn }
+        annotations:
+          summary: "Storage is growing fast"
+          runbook: "infra/staging/README.md#storage-growth"
+      - alert: DatabaseLarge
+        expr: solvor_database_bytes > 50e9
+        labels: { severity: warn }
+        annotations:
+          summary: "Project database above 50 GB"
+          runbook: "infra/staging/README.md#storage-growth"

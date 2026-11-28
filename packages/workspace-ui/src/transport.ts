@@ -12,6 +12,8 @@ export interface StoredProject {
   document: ProjectDocument;
   recoveredFromRevision?: number | null;
   migratedFrom?: number[];
+  /** Saved by a newer app (its project format): opens read-only, saves are refused. */
+  newerSchema?: number | null;
   /** Desktop: the catalog this project resolves against (an installed offline package). */
   catalog?: DataSetCatalog;
   dataSetTrust?: "signed" | "package";

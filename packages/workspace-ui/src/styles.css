@@ -749,3 +749,5 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 @media (prefers-reduced-motion: reduce) { .dl-spinner { border-color: var(--accent); } }
 .nav-btn { position: relative; }
 .nav-busy { position: absolute; top: 4px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); }
+.about-update { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 10px 0; }
+.about-update p { flex-basis: 100%; margin: 0; }

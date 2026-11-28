@@ -1,0 +1,319 @@
+{
+ "generated": "2026-11-27T22:19:07+0530",
+ "machine": {
+  "cpu": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+  "logicalCpus": 16
+ },
+ "gates": [
+  {
+   "measure": "Desktop cold start to the start screen (p95)",
+   "value": 483,
+   "budget": 5000,
+   "unit": "ms",
+   "passed": true
+  },
+  {
+   "measure": "Desktop memory, project open in 2D (no debugger attached)",
+   "value": 699.3,
+   "budget": 650,
+   "unit": "MiB",
+   "passed": false
+  },
+  {
+   "measure": "Desktop memory, 3D (no debugger attached)",
+   "value": 1522.2,
+   "budget": 1228.8,
+   "unit": "MiB",
+   "passed": false
+  },
+  {
+   "measure": "Memory back towards the 2D baseline after leaving 3D (excess over 2D)",
+   "value": 104.9,
+   "budget": 150,
+   "unit": "MiB",
+   "passed": true
+  },
+  {
+   "measure": "Frame duration, 2D pan/zoom (p95)",
+   "value": 8.4,
+   "budget": 25,
+   "unit": "ms",
+   "passed": true
+  },
+  {
+   "measure": "Main-thread stalls over 150 ms, 2D trace",
+   "value": 0,
+   "budget": 0,
+   "unit": "count",
+   "passed": true
+  },
+  {
+   "measure": "Frame duration, 3D (p95)",
+   "value": 8.4,
+   "budget": 40,
+   "unit": "ms",
+   "passed": true
+  },
+  {
+   "measure": "Desktop identify (p95)",
+   "value": 25,
+   "budget": 250,
+   "unit": "ms",
+   "passed": true
+  },
+  {
+   "measure": "Desktop warm place lookup (p95)",
+   "value": 24,
+   "budget": 250,
+   "unit": "ms",
+   "passed": true
+  },
+  {
+   "measure": "Hosted first use, map interactive on 50 Mbps / 50 ms (p95)",
+   "value": 2187,
+   "budget": 4000,
+   "unit": "ms",
+   "passed": true
+  },
+  {
+   "measure": "Start-up transfer (p95)",
+   "value": 3.5,
+   "budget": 8,
+   "unit": "MiB",
+   "passed": true
+  },
+  {
+   "measure": "Initial compressed web code",
+   "value": 532.5,
+   "budget": 800,
+   "unit": "KiB",
+   "passed": true
+  },
+  {
+   "measure": "Hosted identify (p95, end to end)",
+   "value": 9,
+   "budget": 600,
+   "unit": "ms",
+   "passed": true
+  },
+  {
+   "measure": "Hosted place lookup (p95, end to end)",
+   "value": 21,
+   "budget": 600,
+   "unit": "ms",
+   "passed": true
+  },
+  {
+   "measure": "Installer size",
+   "value": 72.6,
+   "budget": 150,
+   "unit": "MiB",
+   "passed": true
+  },
+  {
+   "measure": "Installed files",
+   "value": 282.0,
+   "budget": 350,
+   "unit": "MiB",
+   "passed": true
+  }
+ ],
+ "results": {
+  "startup": {
+   "runs": 20,
+   "completed": 20,
+   "ms": {
+    "p50": 463.7543,
+    "p95": 482.8954,
+    "max": 493.3431
+   },
+   "memoryAtStartScreenMiB": {
+    "p50": 245.3125,
+    "max": 315.38671875
+   }
+  },
+  "size": {
+   "installer": "Solvor GIS_0.1.0_x64-setup.exe",
+   "installerMiB": 72.6,
+   "installedMiB": 282.0,
+   "installedWithoutBuiltInDataMiB": 166.6,
+   "builtInDataMiB": 115.4
+  },
+  "desktop": {
+   "playwright": {
+    "exit": 0,
+    "expected": 3,
+    "unexpected": 0
+   },
+   "memoryPickerMiB": 549.3,
+   "openExampleMs": 1344,
+   "memory2dMiB": 748.9,
+   "frames2d": {
+    "n": 583,
+    "p50": 8.300000000001091,
+    "p95": 8.400000000001455,
+    "max": 8.5,
+    "longTasksOver150": 0
+   },
+   "identifyMs": {
+    "n": 20,
+    "p50": 16,
+    "p95": 25,
+    "max": 25
+   },
+   "lookupMs": {
+    "n": 20,
+    "p50": 7,
+    "p95": 24,
+    "max": 25
+   },
+   "frames3d": {
+    "n": 388,
+    "p50": 8.30000000000291,
+    "p95": 8.400000000001455,
+    "max": 8.5,
+    "longTasksOver150": 0
+   },
+   "memory_project2d_MiB": 699.3,
+   "memory_project2d_processes": [
+    [
+     "msedgewebview2.exe",
+     306.2
+    ],
+    [
+     "msedgewebview2.exe",
+     296.0
+    ],
+    [
+     "msedgewebview2.exe",
+     42.8
+    ],
+    [
+     "solvor-desktop.exe",
+     31.3
+    ],
+    [
+     "msedgewebview2.exe",
+     12.5
+    ],
+    [
+     "msedgewebview2.exe",
+     7.8
+    ],
+    [
+     "msedgewebview2.exe",
+     2.7
+    ]
+   ],
+   "memory_project3d_MiB": 1522.2,
+   "memory_project3d_processes": [
+    [
+     "msedgewebview2.exe",
+     1075.8
+    ],
+    [
+     "msedgewebview2.exe",
+     341.2
+    ],
+    [
+     "msedgewebview2.exe",
+     44.9
+    ],
+    [
+     "solvor-desktop.exe",
+     36.7
+    ],
+    [
+     "msedgewebview2.exe",
+     12.4
+    ],
+    [
+     "msedgewebview2.exe",
+     7.8
+    ],
+    [
+     "msedgewebview2.exe",
+     3.6
+    ]
+   ],
+   "memory_after3d_MiB": 804.2,
+   "memory_after3d_processes": [
+    [
+     "msedgewebview2.exe",
+     503.4
+    ],
+    [
+     "msedgewebview2.exe",
+     201.1
+    ],
+    [
+     "msedgewebview2.exe",
+     41.1
+    ],
+    [
+     "solvor-desktop.exe",
+     35.0
+    ],
+    [
+     "msedgewebview2.exe",
+     12.4
+    ],
+    [
+     "msedgewebview2.exe",
+     7.8
+    ],
+    [
+     "msedgewebview2.exe",
+     3.6
+    ]
+   ]
+  },
+  "web": {
+   "playwright": {
+    "exit": 0,
+    "expected": 1,
+    "unexpected": 0
+   },
+   "firstUseMs": {
+    "n": 20,
+    "p50": 2175,
+    "p95": 2187,
+    "max": 2207
+   },
+   "transferBytes": {
+    "n": 20,
+    "p50": 3669248,
+    "p95": 3669248,
+    "max": 3669248,
+    "mib": 3.5
+   },
+   "network": {
+    "downMbps": 50,
+    "upMbps": 50,
+    "rttMs": 50,
+    "cache": "disabled (cold)"
+   },
+   "hostedIdentifyMs": {
+    "n": 20,
+    "p50": 2.800000000745058,
+    "p95": 9.100000001490116,
+    "max": 9.400000000372529
+   },
+   "hostedLookupMs": {
+    "n": 20,
+    "p50": 6.599999999627471,
+    "p95": 21.40000000037253,
+    "max": 21.5
+   },
+   "baseURL": "http://127.0.0.1:8787",
+   "code": {
+    "files": {
+     "/assets/index-BmPAMUwR.js": 525289,
+     "/assets/index-iRG9Aq5m.css": 19969
+    },
+    "gzipKiB": 532.5
+   }
+  }
+ },
+ "passed": false
+}

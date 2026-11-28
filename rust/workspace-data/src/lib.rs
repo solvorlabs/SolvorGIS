@@ -22,6 +22,7 @@ pub mod location;
 pub mod model;
 pub mod net;
 pub mod package;
+pub mod toolpack;
 pub mod pmtiles;
 pub mod probe;
 pub mod query;

@@ -7,7 +7,7 @@
 import type { Comparison, LayerNode, ProjectDocument } from "@solvor/contracts";
 import { AttributionControl, Map as MlMap, NavigationControl, ScaleControl } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
-import { ensureMapLibre } from "../maplibre";
+import { TILE_CACHE_TILES, ensureMapLibre } from "../maplibre";
 import { drawOrder } from "../project";
 import { type Workspace, useWs } from "../store";
 import { compileStyle } from "../style";
@@ -131,6 +131,8 @@ export function ComparePane({ ws }: { ws: Workspace }) {
       attributionControl: false,
       boxZoom: false,
       maxPitch: 0,
+      maxTileCacheSize: TILE_CACHE_TILES,
+      maxTileCacheZoomLevels: 3,
     });
     mapRef.current = map;
     panes.right = map;

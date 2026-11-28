@@ -1,0 +1,25 @@
+---
+import Base from "./Base.astro";
+import { DOCS } from "../data/site";
+
+interface Props { title: string; description: string; frontmatter?: { title: string; description: string } }
+const fm = Astro.props.frontmatter;
+const title = fm?.title ?? Astro.props.title;
+const description = fm?.description ?? Astro.props.description;
+const path = Astro.url.pathname;
+---
+<Base title={title} description={description}>
+  <div class="wrap doc">
+    <nav aria-label="Documentation">
+      {DOCS.map((g) => (
+        <>
+          <h4>{g.group}</h4>
+          {g.items.map((i) => <a href={i.href} aria-current={path === i.href ? "page" : undefined}>{i.label}</a>)}
+        </>
+      ))}
+    </nav>
+    <article class="prose">
+      <slot />
+    </article>
+  </div>
+</Base>

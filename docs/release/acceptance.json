@@ -1,0 +1,2385 @@
+{
+ "summary": {
+  "features": 181,
+  "p0": 106,
+  "p1": 75,
+  "cases": 44,
+  "named": 181,
+  "case-only": 0,
+  "missing-case": 0,
+  "gate-failed": 0,
+  "bad-pointer": 0
+ },
+ "features": [
+  {
+   "feature": "2D Map Canvas",
+   "priority": "P0",
+   "case": "MAP-01",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Open 2D data; add, remove and reorder layers and nested groups; group and layer visibility; opacity on overlaps; switch street/satellite/terrain without moving the map | `web.spec.ts` *MAP-01*: add and remove (tree and map style), group visibility that leaves child toggles alone, opacity as compiled paint, layer order in the style, nesting into a new group, and the camera unchanged across a basemap switch. Desktop session 1 repeats add, reorder, opacity and basemap",
+   "assertion": {
+    "where": "Playwright: the example project's map renders the basemap and public fill layers",
+    "file": "tests/e2e/web.spec.ts",
+    "contains": "first use: example project, map renders public layers"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Layer Management",
+   "priority": "P0",
+   "case": "MAP-01",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Open 2D data; add, remove and reorder layers and nested groups; group and layer visibility; opacity on overlaps; switch street/satellite/terrain without moving the map | `web.spec.ts` *MAP-01*: add and remove (tree and map style), group visibility that leaves child toggles alone, opacity as compiled paint, layer order in the style, nesting into a new group, and the camera unchanged across a basemap switch. Desktop session 1 repeats add, reorder, opacity and basemap",
+   "assertion": {
+    "where": "Playwright MAP-01: add, remove, reorder layers and nest them into a new group (tree and map style)",
+    "file": "tests/e2e/web.spec.ts",
+    "contains": "MAP-01: add and remove public layers, groups, visibility, opacity, order, basemaps"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Layer Groups",
+   "priority": "P0",
+   "case": "MAP-01",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Open 2D data; add, remove and reorder layers and nested groups; group and layer visibility; opacity on overlaps; switch street/satellite/terrain without moving the map | `web.spec.ts` *MAP-01*: add and remove (tree and map style), group visibility that leaves child toggles alone, opacity as compiled paint, layer order in the style, nesting into a new group, and the camera unchanged across a basemap switch. Desktop session 1 repeats add, reorder, opacity and basemap",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Layer Visibility",
+   "priority": "P0",
+   "case": "MAP-01",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Open 2D data; add, remove and reorder layers and nested groups; group and layer visibility; opacity on overlaps; switch street/satellite/terrain without moving the map | `web.spec.ts` *MAP-01*: add and remove (tree and map style), group visibility that leaves child toggles alone, opacity as compiled paint, layer order in the style, nesting into a new group, and the camera unchanged across a basemap switch. Desktop session 1 repeats add, reorder, opacity and basemap",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Layer Transparency",
+   "priority": "P0",
+   "case": "MAP-01",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Open 2D data; add, remove and reorder layers and nested groups; group and layer visibility; opacity on overlaps; switch street/satellite/terrain without moving the map | `web.spec.ts` *MAP-01*: add and remove (tree and map style), group visibility that leaves child toggles alone, opacity as compiled paint, layer order in the style, nesting into a new group, and the camera unchanged across a basemap switch. Desktop session 1 repeats add, reorder, opacity and basemap",
+   "assertion": {
+    "where": "Playwright MAP-01: a 40 % opacity slider gives the compiled fill-opacity on overlapping layers",
+    "file": "tests/e2e/web.spec.ts",
+    "contains": "Opacity on overlapping layers"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Basemap Gallery",
+   "priority": "P0",
+   "case": "MAP-01",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Open 2D data; add, remove and reorder layers and nested groups; group and layer visibility; opacity on overlaps; switch street/satellite/terrain without moving the map | `web.spec.ts` *MAP-01*: add and remove (tree and map style), group visibility that leaves child toggles alone, opacity as compiled paint, layer order in the style, nesting into a new group, and the camera unchanged across a basemap switch. Desktop session 1 repeats add, reorder, opacity and basemap",
+   "assertion": {
+    "where": "Playwright MAP-01: switching Street/Satellite/Terrain basemaps swaps style layers, camera unchanged",
+    "file": "tests/e2e/web.spec.ts",
+    "contains": "Basemap switch keeps the camera"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Bookmarks",
+   "priority": "P0",
+   "case": "MAP-02",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Restore a saved extent after restart; navigate by coordinates and bounding box; cursor, scale and north at different zooms and bearings; distance, area, bearing and elevation vs known values | `web.spec.ts` *MAP-02* (bookmark survives a reload; desktop: survives an app relaunch); `geo.test.ts` (Vincenty/GeographicLib reference values, DMS parsing); desktop elevation vs numpy",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Spatial Extent Navigation",
+   "priority": "P0",
+   "case": "MAP-02",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Restore a saved extent after restart; navigate by coordinates and bounding box; cursor, scale and north at different zooms and bearings; distance, area, bearing and elevation vs known values | `web.spec.ts` *MAP-02* (bookmark survives a reload; desktop: survives an app relaunch); `geo.test.ts` (Vincenty/GeographicLib reference values, DMS parsing); desktop elevation vs numpy",
+   "assertion": {
+    "where": "Playwright MAP-02: go to a coordinate and zoom to a bounding box; map centre checked",
+    "file": "tests/e2e/web.spec.ts",
+    "contains": "Navigate by coordinates and by bounding box from the search field"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Coordinate Cursor",
+   "priority": "P0",
+   "case": "MAP-02",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Restore a saved extent after restart; navigate by coordinates and bounding box; cursor, scale and north at different zooms and bearings; distance, area, bearing and elevation vs known values | `web.spec.ts` *MAP-02* (bookmark survives a reload; desktop: survives an app relaunch); `geo.test.ts` (Vincenty/GeographicLib reference values, DMS parsing); desktop elevation vs numpy",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Scale Bar",
+   "priority": "P0",
+   "case": "MAP-02",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Restore a saved extent after restart; navigate by coordinates and bounding box; cursor, scale and north at different zooms and bearings; distance, area, bearing and elevation vs known values | `web.spec.ts` *MAP-02* (bookmark survives a reload; desktop: survives an app relaunch); `geo.test.ts` (Vincenty/GeographicLib reference values, DMS parsing); desktop elevation vs numpy",
+   "assertion": {
+    "where": "Playwright MAP-02: the map scale control is visible",
+    "file": "tests/e2e/web.spec.ts",
+    "contains": ".maplibregl-ctrl-scale"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "North Arrow",
+   "priority": "P0",
+   "case": "MAP-02",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Restore a saved extent after restart; navigate by coordinates and bounding box; cursor, scale and north at different zooms and bearings; distance, area, bearing and elevation vs known values | `web.spec.ts` *MAP-02* (bookmark survives a reload; desktop: survives an app relaunch); `geo.test.ts` (Vincenty/GeographicLib reference values, DMS parsing); desktop elevation vs numpy",
+   "assertion": {
+    "where": "Playwright MAP-02: the compass (north arrow) control is visible",
+    "file": "tests/e2e/web.spec.ts",
+    "contains": ".maplibregl-ctrl-compass"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Measurement Overlay",
+   "priority": "P0",
+   "case": "MAP-02",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Restore a saved extent after restart; navigate by coordinates and bounding box; cursor, scale and north at different zooms and bearings; distance, area, bearing and elevation vs known values | `web.spec.ts` *MAP-02* (bookmark survives a reload; desktop: survives an app relaunch); `geo.test.ts` (Vincenty/GeographicLib reference values, DMS parsing); desktop elevation vs numpy",
+   "assertion": {
+    "where": "Playwright MAP-02: drawn distance within 0.2 % of the geodesic; area, bearing and elevation readouts",
+    "file": "tests/e2e/web.spec.ts",
+    "contains": "getByTestId(\"tool-measure-distance\")"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Feature Popups",
+   "priority": "P0",
+   "case": "MAP-03",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Identify and attribute details; matching highlight; click, box, polygon and freehand selection; exact intersection, containment and proximity; IDs vs fixture oracle | `web.spec.ts` *MAP-03*, desktop session 1, `query.rs` unit oracles, `rust/gis-engine/tests/dataset.rs`",
+   "assertion": {
+    "where": "Playwright MAP-03: clicking a building opens a popup with its ID and a Details view",
+    "file": "tests/e2e/web.spec.ts",
+    "contains": "Identify a building: popup + matching highlight"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Feature Highlighting",
+   "priority": "P0",
+   "case": "MAP-03",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Identify and attribute details; matching highlight; click, box, polygon and freehand selection; exact intersection, containment and proximity; IDs vs fixture oracle | `web.spec.ts` *MAP-03*, desktop session 1, `query.rs` unit oracles, `rust/gis-engine/tests/dataset.rs`",
+   "assertion": {
+    "where": "Style compiler emits user fill layers with a feature-state highlight expression",
+    "file": "packages/workspace-ui/test/project.test.ts",
+    "contains": "emits basemap and user layers with feature-state highlight and visibility"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Selection Tools",
+   "priority": "P0",
+   "case": "MAP-03",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Identify and attribute details; matching highlight; click, box, polygon and freehand selection; exact intersection, containment and proximity; IDs vs fixture oracle | `web.spec.ts` *MAP-03*, desktop session 1, `query.rs` unit oracles, `rust/gis-engine/tests/dataset.rs`",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Spatial Selection",
+   "priority": "P0",
+   "case": "MAP-03",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Identify and attribute details; matching highlight; click, box, polygon and freehand selection; exact intersection, containment and proximity; IDs vs fixture oracle | `web.spec.ts` *MAP-03*, desktop session 1, `query.rs` unit oracles, `rust/gis-engine/tests/dataset.rs`",
+   "assertion": {
+    "where": "Playwright MAP-03: box selection count equals the API oracle; within, polygon, freehand, proximity",
+    "file": "tests/e2e/web.spec.ts",
+    "contains": "Box selection (render preselection, then exact query) compared with the API oracle"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Identify Tool",
+   "priority": "P0",
+   "case": "MAP-03",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Identify and attribute details; matching highlight; click, box, polygon and freehand selection; exact intersection, containment and proximity; IDs vs fixture oracle | `web.spec.ts` *MAP-03*, desktop session 1, `query.rs` unit oracles, `rust/gis-engine/tests/dataset.rs`",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Split Map View",
+   "priority": "P1",
+   "case": "MAP-04",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Compare two layers or dates side by side, linked and unlinked, restored with the project | Gate comparison checks (both hosts)",
+   "assertion": {
+    "where": "Phase 7 gate flow: two Sentinel-2 dates side by side, each pane shows only its own layer",
+    "file": "tests/e2e/phase7-shared.ts",
+    "contains": "Linked imagery comparison: two Sentinel-2 dates, one per pane."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Synchronized Navigation",
+   "priority": "P1",
+   "case": "MAP-04",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Compare two layers or dates side by side, linked and unlinked, restored with the project | Gate comparison checks (both hosts)",
+   "assertion": {
+    "where": "Phase 7 gate flow: a move of one pane is followed once by the other (no echo); unlinked restored",
+    "file": "tests/e2e/phase7-shared.ts",
+    "contains": "// Linked: a move of either pane is followed by the other"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Single Symbol Rendering",
+   "priority": "P0",
+   "case": "MAP-05",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Style by category, class, rate and density; rules; labels by scale; legend from the same classes; sampling disclosed | Shared cases (TS + Rust), summary tests, gate style step",
+   "assertion": {
+    "where": "Every feature gets the layer colour, map and print (shared case) and compiled style",
+    "file": "packages/workspace-ui/test/project.test.ts",
+    "contains": "single symbol: every feature gets the layer colour",
+    "also": [
+     {
+      "file": "tests/cartography/cases.json",
+      "contains": "single symbol: every feature, with or without values"
+     }
+    ]
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Categorized Rendering",
+   "priority": "P0",
+   "case": "MAP-05",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Style by category, class, rate and density; rules; labels by scale; legend from the same classes; sampling disclosed | Shared cases (TS + Rust), summary tests, gate style step",
+   "assertion": {
+    "where": "Shared renderer case (TS + MapLibre + Rust): categories, other and missing values, legend",
+    "file": "tests/cartography/cases.json",
+    "contains": "categorized with other, missing values and a numeric category"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Graduated Rendering",
+   "priority": "P0",
+   "case": "MAP-05",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Style by category, class, rate and density; rules; labels by scale; legend from the same classes; sampling disclosed | Shared cases (TS + Rust), summary tests, gate style step",
+   "assertion": {
+    "where": "Shared renderer case: a value equal to a break falls in the upper class, legend entries match",
+    "file": "tests/cartography/cases.json",
+    "contains": "graduated: a value equal to a break belongs to the upper class"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Heatmap Styling",
+   "priority": "P0",
+   "case": "MAP-05",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Style by category, class, rate and density; rules; labels by scale; legend from the same classes; sampling disclosed | Shared cases (TS + Rust), summary tests, gate style step",
+   "assertion": {
+    "where": "Heatmap layer: count density or weight-field sum, radius, intensity and colour ramp",
+    "file": "packages/workspace-ui/test/project.test.ts",
+    "contains": "heatmap: one heatmap layer, count density or the sum of a weight field"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Choropleth Mapping",
+   "priority": "P0",
+   "case": "MAP-05",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Style by category, class, rate and density; rules; labels by scale; legend from the same classes; sampling disclosed | Shared cases (TS + Rust), summary tests, gate style step",
+   "assertion": {
+    "where": "Shared renderer case: normalized choropleth (rate) including a zero denominator",
+    "file": "tests/cartography/cases.json",
+    "contains": "normalized choropleth with a zero denominator"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Advanced Label Placement",
+   "priority": "P0",
+   "case": "MAP-05",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Style by category, class, rate and density; rules; labels by scale; legend from the same classes; sampling disclosed | Shared cases (TS + Rust), summary tests, gate style step",
+   "assertion": {
+    "where": "Print scene: overlapping labels placed by priority, labels outside the frame skipped",
+    "file": "rust/workspace-data/tests/cartography.rs",
+    "contains": "fn labels_never_overlap_and_stay_in_the_frame"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Label Expressions",
+   "priority": "P0",
+   "case": "MAP-05",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Style by category, class, rate and density; rules; labels by scale; legend from the same classes; sampling disclosed | Shared cases (TS + Rust), summary tests, gate style step",
+   "assertion": {
+    "where": "Label templates evaluated in TS and as compiled MapLibre expressions give the expected text",
+    "file": "packages/workspace-ui/test/cartography.test.ts",
+    "contains": "describe(\"label templates\""
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Dynamic Legends",
+   "priority": "P0",
+   "case": "MAP-05",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Style by category, class, rate and density; rules; labels by scale; legend from the same classes; sampling disclosed | Shared cases (TS + Rust), summary tests, gate style step",
+   "assertion": {
+    "where": "Legend derived from the same classes as the map, top layer first, visible layers only",
+    "file": "packages/workspace-ui/test/handoff.test.ts",
+    "contains": "derives the legend from the same classes as the map, top layer first, visible only"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Rule-based Styling",
+   "priority": "P1",
+   "case": "MAP-06",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Charts linked to the map with a visible, resettable filter and an accessible data view; saved dashboard | Gate chart step; `Dashboard.tsx` narrow order",
+   "assertion": {
+    "where": "Shared renderer case: rules, first match wins, else colour (TS and Rust)",
+    "file": "tests/cartography/cases.json",
+    "contains": "rules: first match wins, else colour"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Scale-dependent Labels",
+   "priority": "P1",
+   "case": "MAP-06",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Charts linked to the map with a visible, resettable filter and an accessible data view; saved dashboard | Gate chart step; `Dashboard.tsx` narrow order",
+   "assertion": {
+    "where": "Label layer limited to its zoom range (min/max zoom); unlimited without one",
+    "file": "packages/workspace-ui/test/project.test.ts",
+    "contains": "scale-dependent labels appear only between their zoom levels"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Shapefile Support",
+   "priority": "P0",
+   "case": "ING-01",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Import pinned format examples and compare counts, coordinates, fields and raster values; round trips; CSV and XLSX coordinate mapping | Sweep table above. `ingest.rs` (`geojson_gpkg_shapefile_kml_kmz`, `csv_and_xlsx_coordinate_mapping`, `geotiff_jpeg2000_cog_and_parquet`). Export round trips in `editing.rs`: GPKG, GeoJSON, Shapefile, CSV, KML, GeoParquet, FlatGeobuf and XLSX are exported and re-imported with equal counts",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "GeoJSON Support",
+   "priority": "P0",
+   "case": "ING-01",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Import pinned format examples and compare counts, coordinates, fields and raster values; round trips; CSV and XLSX coordinate mapping | Sweep table above. `ingest.rs` (`geojson_gpkg_shapefile_kml_kmz`, `csv_and_xlsx_coordinate_mapping`, `geotiff_jpeg2000_cog_and_parquet`). Export round trips in `editing.rs`: GPKG, GeoJSON, Shapefile, CSV, KML, GeoParquet, FlatGeobuf and XLSX are exported and re-imported with equal counts",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "GeoPackage Support",
+   "priority": "P0",
+   "case": "ING-01",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Import pinned format examples and compare counts, coordinates, fields and raster values; round trips; CSV and XLSX coordinate mapping | Sweep table above. `ingest.rs` (`geojson_gpkg_shapefile_kml_kmz`, `csv_and_xlsx_coordinate_mapping`, `geotiff_jpeg2000_cog_and_parquet`). Export round trips in `editing.rs`: GPKG, GeoJSON, Shapefile, CSV, KML, GeoParquet, FlatGeobuf and XLSX are exported and re-imported with equal counts",
+   "assertion": {
+    "where": "GeoPackage probe and import: layer feature counts and the EPSG:28992 layer",
+    "file": "rust/workspace-data/tests/ingest.rs",
+    "contains": "counts.contains(&(\"roads\".into(), Some(1570)))"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "GeoTIFF Support",
+   "priority": "P0",
+   "case": "ING-01",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Import pinned format examples and compare counts, coordinates, fields and raster values; round trips; CSV and XLSX coordinate mapping | Sweep table above. `ingest.rs` (`geojson_gpkg_shapefile_kml_kmz`, `csv_and_xlsx_coordinate_mapping`, `geotiff_jpeg2000_cog_and_parquet`). Export round trips in `editing.rs`: GPKG, GeoJSON, Shapefile, CSV, KML, GeoParquet, FlatGeobuf and XLSX are exported and re-imported with equal counts",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "KML/KMZ Support",
+   "priority": "P0",
+   "case": "ING-01",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Import pinned format examples and compare counts, coordinates, fields and raster values; round trips; CSV and XLSX coordinate mapping | Sweep table above. `ingest.rs` (`geojson_gpkg_shapefile_kml_kmz`, `csv_and_xlsx_coordinate_mapping`, `geotiff_jpeg2000_cog_and_parquet`). Export round trips in `editing.rs`: GPKG, GeoJSON, Shapefile, CSV, KML, GeoParquet, FlatGeobuf and XLSX are exported and re-imported with equal counts",
+   "assertion": {
+    "where": "KML and KMZ import: 4 features with mixed point, line and polygon geometry",
+    "file": "rust/workspace-data/tests/ingest.rs",
+    "contains": "for kml in [\"places.kml\", \"places.kmz\"]"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "CSV/Excel Import",
+   "priority": "P0",
+   "case": "ING-01",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Import pinned format examples and compare counts, coordinates, fields and raster values; round trips; CSV and XLSX coordinate mapping | Sweep table above. `ingest.rs` (`geojson_gpkg_shapefile_kml_kmz`, `csv_and_xlsx_coordinate_mapping`, `geotiff_jpeg2000_cog_and_parquet`). Export round trips in `editing.rs`: GPKG, GeoJSON, Shapefile, CSV, KML, GeoParquet, FlatGeobuf and XLSX are exported and re-imported with equal counts",
+   "assertion": {
+    "where": "CSV and XLSX coordinate columns mapped: 4 of 5 rows imported, lon/lat mapping recorded",
+    "file": "rust/workspace-data/tests/ingest.rs",
+    "contains": "fn csv_and_xlsx_coordinate_mapping"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Batch Import",
+   "priority": "P0",
+   "case": "ING-02",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Several files including a bad one; independent results; CRS from authoritative metadata; target schema and CRS | `bad_files_fail_independently_with_readable_errors`. e2e *ING-01*: CSV, an unsupported file, and a missing `.prj` with recovery. The RD New Shapefile keeps EPSG:28992",
+   "assertion": {
+    "where": "A bad file fails with a readable error while a good file in the same batch still imports",
+    "file": "rust/workspace-data/tests/ingest.rs",
+    "contains": "// A good file in the same batch still imports."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Drag-and-drop Import",
+   "priority": "P0",
+   "case": "ING-02",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Several files including a bad one; independent results; CRS from authoritative metadata; target schema and CRS | `bad_files_fail_independently_with_readable_errors`. e2e *ING-01*: CSV, an unsupported file, and a missing `.prj` with recovery. The RD New Shapefile keeps EPSG:28992",
+   "assertion": {
+    "where": "Playwright: a GeoJSON file dropped on Add data is probed and imported (2 of 2), layer added",
+    "file": "tests/e2e/phase2-web.spec.ts",
+    "contains": "ING-02: drag-and-drop import"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Automatic CRS Detection",
+   "priority": "P0",
+   "case": "ING-02",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Several files including a bad one; independent results; CRS from authoritative metadata; target schema and CRS | `bad_files_fail_independently_with_readable_errors`. e2e *ING-01*: CSV, an unsupported file, and a missing `.prj` with recovery. The RD New Shapefile keeps EPSG:28992",
+   "assertion": {
+    "where": "GeoPackage import detects EPSG:28992 from the file's own metadata",
+    "file": "rust/workspace-data/tests/ingest.rs",
+    "contains": "assert_eq!((rd.dataset.feature_count, rd.dataset.epsg), (11, Some(28992)));"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Data Format Conversion",
+   "priority": "P0",
+   "case": "ING-02",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Several files including a bad one; independent results; CRS from authoritative metadata; target schema and CRS | `bad_files_fail_independently_with_readable_errors`. e2e *ING-01*: CSV, an unsupported file, and a missing `.prj` with recovery. The RD New Shapefile keeps EPSG:28992",
+   "assertion": {
+    "where": "Export to every writable format and re-import with the same feature count",
+    "file": "rust/workspace-data/tests/editing.rs",
+    "contains": "// Export to every writable format and import again with the same feature count."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Import Validation",
+   "priority": "P1",
+   "case": "ING-03",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Field and geometry failures with row details; bounds, CRS, resolution and dates compared with metadata, including missing metadata | Row-level issue table (e2e: \"1 issue(s)\"). `ingest.rs` checks CRS method, NoData and bounds. A missing `.prj` gives \"unknown\"",
+   "assertion": {
+    "where": "Invalid geometries are kept and reported as row issues, not dropped",
+    "file": "rust/workspace-data/tests/ingest.rs",
+    "contains": "// The invalid geometries are kept and reported, not dropped."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Metadata Extraction",
+   "priority": "P1",
+   "case": "ING-03",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Field and geometry failures with row details; bounds, CRS, resolution and dates compared with metadata, including missing metadata | Row-level issue table (e2e: \"1 issue(s)\"). `ingest.rs` checks CRS method, NoData and bounds. A missing `.prj` gives \"unknown\"",
+   "assertion": {
+    "where": "GeoTIFF import records kind, width, height, band count and EPSG from the file",
+    "file": "rust/workspace-data/tests/ingest.rs",
+    "contains": "(DatasetKind::Raster, 288, 231, 5, Some(32632))"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Cloud Optimized GeoTIFF",
+   "priority": "P1",
+   "case": "ING-04",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "COG windows read through verified ranges; Sentinel JPEG2000; partitioned and AOI-filtered GeoParquet; the same from local packs offline | `services.rs`: a remote COG window, where only the AOI is stored. JP2 sample. GeoParquet AOI in `ingest.rs`. Offline reopen of a package (desktop `@offline-edit`)",
+   "assertion": {
+    "where": "Remote COG: byte ranges verified, then only the AOI window is read and stored",
+    "file": "rust/workspace-data/tests/services.rs",
+    "contains": "// Remote COG: verified byte ranges, then only a window is read and stored."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "JPEG2000 Support",
+   "priority": "P1",
+   "case": "ING-04",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "COG windows read through verified ranges; Sentinel JPEG2000; partitioned and AOI-filtered GeoParquet; the same from local packs offline | `services.rs`: a remote COG window, where only the AOI is stored. JP2 sample. GeoParquet AOI in `ingest.rs`. Offline reopen of a package (desktop `@offline-edit`)",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "GeoParquet Support",
+   "priority": "P1",
+   "case": "ING-04",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "COG windows read through verified ranges; Sentinel JPEG2000; partitioned and AOI-filtered GeoParquet; the same from local packs offline | `services.rs`: a remote COG window, where only the AOI is stored. JP2 sample. GeoParquet AOI in `ingest.rs`. Offline reopen of a package (desktop `@offline-edit`)",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Raster Tile Support",
+   "priority": "P0",
+   "case": "ING-05",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Raster and vector tile sets; WMS GetMap projection; WFS paging; OGC API paging with complete IDs | `services.rs`; the sweep; e2e *ING-02..05*: a WMS layer on the map, WFS 2,500 features, OGC API 2,500 features",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "WMS Integration",
+   "priority": "P0",
+   "case": "ING-05",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Raster and vector tile sets; WMS GetMap projection; WFS paging; OGC API paging with complete IDs | `services.rs`; the sweep; e2e *ING-02..05*: a WMS layer on the map, WFS 2,500 features, OGC API 2,500 features",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "WFS Integration",
+   "priority": "P0",
+   "case": "ING-05",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Raster and vector tile sets; WMS GetMap projection; WFS paging; OGC API paging with complete IDs | `services.rs`; the sweep; e2e *ING-02..05*: a WMS layer on the map, WFS 2,500 features, OGC API 2,500 features",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Vector Tile Support",
+   "priority": "P1",
+   "case": "ING-05",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Raster and vector tile sets; WMS GetMap projection; WFS paging; OGC API paging with complete IDs | `services.rs`; the sweep; e2e *ING-02..05*: a WMS layer on the map, WFS 2,500 features, OGC API 2,500 features",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "OGC API Integration",
+   "priority": "P1",
+   "case": "ING-05",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Raster and vector tile sets; WMS GetMap projection; WFS paging; OGC API paging with complete IDs | `services.rs`; the sweep; e2e *ING-02..05*: a WMS layer on the map, WFS 2,500 features, OGC API 2,500 features",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "REST API Import",
+   "priority": "P0",
+   "case": "ING-06",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "REST payload mapped to a layer; an upstream change refreshes URL and feed; STAC by bounds and date; packaged records | e2e: a REST snapshot of 3 stations, then an upstream change gives \"2 features\" and a new revision. `services.rs`: ETag gives `not_modified`, and `packaged_query` answers the same as the live search",
+   "assertion": {
+    "where": "REST payload mapping preview (items path, lat, id) and a 3-feature snapshot",
+    "file": "rust/workspace-data/tests/services.rs",
+    "contains": "// REST: mapping preview, snapshot, conditional refresh, upstream change, failure keeps data."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Live URL Data Sources",
+   "priority": "P1",
+   "case": "ING-06",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "REST payload mapped to a layer; an upstream change refreshes URL and feed; STAC by bounds and date; packaged records | e2e: a REST snapshot of 3 stations, then an upstream change gives \"2 features\" and a new revision. `services.rs`: ETag gives `not_modified`, and `packaged_query` answers the same as the live search",
+   "assertion": {
+    "where": "Playwright: refreshing a URL source after an upstream change gives 2 features and a newer revision",
+    "file": "tests/e2e/phase2-web.spec.ts",
+    "contains": "details.getByTestId(\"refresh-now\").click()"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "API-based Data Feeds",
+   "priority": "P1",
+   "case": "ING-06",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "REST payload mapped to a layer; an upstream change refreshes URL and feed; STAC by bounds and date; packaged records | e2e: a REST snapshot of 3 stations, then an upstream change gives \"2 features\" and a new revision. `services.rs`: ETag gives `not_modified`, and `packaged_query` answers the same as the live search",
+   "assertion": {
+    "where": "Feed refresh: ETag not_modified, rate limit, upstream change updates features and adds a field",
+    "file": "rust/workspace-data/tests/services.rs",
+    "contains": "\"new upstream property becomes a field\""
+   },
+   "status": "named"
+  },
+  {
+   "feature": "STAC Catalogue Integration",
+   "priority": "P1",
+   "case": "ING-06",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "REST payload mapped to a layer; an upstream change refreshes URL and feed; STAC by bounds and date; packaged records | e2e: a REST snapshot of 3 stations, then an upstream change gives \"2 features\" and a new revision. `services.rs`: ETag gives `not_modified`, and `packaged_query` answers the same as the live search",
+   "assertion": {
+    "where": "STAC bounds and date search stored as footprints; offline packaged query answers the same",
+    "file": "rust/workspace-data/tests/services.rs",
+    "contains": "// STAC: bounds + date search, stored as footprints; the same query offline gives the same ids."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Attribute Table",
+   "priority": "P0",
+   "case": "EDIT-01",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Page and sort; change one and several typed values; add a field; calculate for selected records; edits persist; the source revision stays intact | e2e *EDIT-01..05*: inline edit, calculator into a new `area_ha` field. After a reload the layer is at revision 6 with the edit kept, and public \"Water bodies\" stays at `osm-zh-261118` with the same query count. Bulk edits in `editing.rs`",
+   "assertion": {
+    "where": "Keyset pages over a sorted column visit all 5,813 rows exactly once",
+    "file": "rust/workspace-data/tests/editing.rs",
+    "contains": "// Keyset pages over a sorted column visit every row exactly once."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Attribute Editing",
+   "priority": "P0",
+   "case": "EDIT-01",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Page and sort; change one and several typed values; add a field; calculate for selected records; edits persist; the source revision stays intact | e2e *EDIT-01..05*: inline edit, calculator into a new `area_ha` field. After a reload the layer is at revision 6 with the edit kept, and public \"Water bodies\" stays at `osm-zh-261118` with the same query count. Bulk edits in `editing.rs`",
+   "assertion": {
+    "where": "Playwright: inline edit of a table cell, new revision, undo and redo",
+    "file": "tests/e2e/phase2-web.spec.ts",
+    "contains": "// Inline edit of the first row's \"name\" (EDIT-01), then undo / redo (EDIT-05)."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Bulk Attribute Editing",
+   "priority": "P0",
+   "case": "EDIT-01",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Page and sort; change one and several typed values; add a field; calculate for selected records; edits persist; the source revision stays intact | e2e *EDIT-01..05*: inline edit, calculator into a new `area_ha` field. After a reload the layer is at revision 6 with the edit kept, and public \"Water bodies\" stays at `osm-zh-261118` with the same query count. Bulk edits in `editing.rs`",
+   "assertion": {
+    "where": "Typed values set on three records at once; a wrong type is rejected",
+    "file": "rust/workspace-data/tests/editing.rs",
+    "contains": "// Typed single and bulk edits; a wrong type is rejected."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Field Calculator",
+   "priority": "P0",
+   "case": "EDIT-01",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Page and sort; change one and several typed values; add a field; calculate for selected records; edits persist; the source revision stays intact | e2e *EDIT-01..05*: inline edit, calculator into a new `area_ha` field. After a reload the layer is at revision 6 with the edit kept, and public \"Water bodies\" stays at `osm-zh-261118` with the same query count. Bulk edits in `editing.rs`",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Custom Field Creation",
+   "priority": "P0",
+   "case": "EDIT-01",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Page and sort; change one and several typed values; add a field; calculate for selected records; edits persist; the source revision stays intact | e2e *EDIT-01..05*: inline edit, calculator into a new `area_ha` field. After a reload the layer is at revision 6 with the edit kept, and public \"Water bodies\" stays at `osm-zh-261118` with the same query count. Bulk edits in `editing.rs`",
+   "assertion": {
+    "where": "Playwright: field calculator creates a new real field area_ha shown in the table",
+    "file": "tests/e2e/phase2-web.spec.ts",
+    "contains": "calc.getByLabel(\"New field name\").fill(\"area_ha\")"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Feature Creation",
+   "priority": "P0",
+   "case": "EDIT-02",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Create, delete, reshape, split, merge, move; shift a vertex; snapping; flag self-intersections; undo and redo; tile invalidation | `geometry_editing_validation_undo_redo`. e2e: a polygon drawn with the edit toolbar, and undo/redo in the table. Tile URLs carry `?rev=`",
+   "assertion": {
+    "where": "Create a valid polygon: the layer gains one feature",
+    "file": "rust/workspace-data/tests/editing.rs",
+    "contains": "assert_eq!(rec.feature_count, n0 + 1);"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Feature Deletion",
+   "priority": "P0",
+   "case": "EDIT-02",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Create, delete, reshape, split, merge, move; shift a vertex; snapping; flag self-intersections; undo and redo; tile invalidation | `geometry_editing_validation_undo_redo`. e2e: a polygon drawn with the edit toolbar, and undo/redo in the table. Tile URLs carry `?rev=`",
+   "assertion": {
+    "where": "Delete a feature, then undo restores the same fid and attributes",
+    "file": "rust/workspace-data/tests/editing.rs",
+    "contains": "// Delete then undo restores the same fid and attributes."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Feature Modification",
+   "priority": "P0",
+   "case": "EDIT-02",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Create, delete, reshape, split, merge, move; shift a vertex; snapping; flag self-intersections; undo and redo; tile invalidation | `geometry_editing_validation_undo_redo`. e2e: a polygon drawn with the edit toolbar, and undo/redo in the table. Tile URLs carry `?rev=`",
+   "assertion": {
+    "where": "Split a polygon into two parts, then merge them back",
+    "file": "rust/workspace-data/tests/editing.rs",
+    "contains": "// Split it, then merge the parts back."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Vertex Editing",
+   "priority": "P0",
+   "case": "EDIT-02",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Create, delete, reshape, split, merge, move; shift a vertex; snapping; flag self-intersections; undo and redo; tile invalidation | `geometry_editing_validation_undo_redo`. e2e: a polygon drawn with the edit toolbar, and undo/redo in the table. Tile URLs carry `?rev=`",
+   "assertion": {
+    "where": "Move one vertex and translate by metres; undo restores exact positions",
+    "file": "rust/workspace-data/tests/editing.rs",
+    "contains": "// Vertex edit: move one corner; then translate by metres."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Snapping",
+   "priority": "P0",
+   "case": "EDIT-02",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Create, delete, reshape, split, merge, move; shift a vertex; snapping; flag self-intersections; undo and redo; tile invalidation | `geometry_editing_validation_undo_redo`. e2e: a polygon drawn with the edit toolbar, and undo/redo in the table. Tile URLs carry `?rev=`",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Geometry Validation",
+   "priority": "P0",
+   "case": "EDIT-02",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Create, delete, reshape, split, merge, move; shift a vertex; snapping; flag self-intersections; undo and redo; tile invalidation | `geometry_editing_validation_undo_redo`. e2e: a polygon drawn with the edit toolbar, and undo/redo in the table. Tile URLs carry `?rev=`",
+   "assertion": {
+    "where": "A self-intersecting polygon is rejected as an invalid geometry on create",
+    "file": "rust/workspace-data/tests/editing.rs",
+    "contains": "// Create: a self-intersecting polygon is rejected; a valid one is added."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Undo/Redo",
+   "priority": "P0",
+   "case": "EDIT-02",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Create, delete, reshape, split, merge, move; shift a vertex; snapping; flag self-intersections; undo and redo; tile invalidation | `geometry_editing_validation_undo_redo`. e2e: a polygon drawn with the edit toolbar, and undo/redo in the table. Tile URLs carry `?rev=`",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Geometry Repair",
+   "priority": "P1",
+   "case": "EDIT-03",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Repair a self-intersection; keep multipart parts; simplify to a tolerance | `repair_multipart_and_simplify`",
+   "assertion": {
+    "where": "Repair fixes every invalid geometry and records a repair lineage step",
+    "file": "rust/workspace-data/tests/editing.rs",
+    "contains": "\"all geometries valid after repair\""
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Multipart Geometry Support",
+   "priority": "P1",
+   "case": "EDIT-03",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Repair a self-intersection; keep multipart parts; simplify to a tolerance | `repair_multipart_and_simplify`",
+   "assertion": {
+    "where": "A multipart feature keeps its parts unless exploded into separate features",
+    "file": "rust/workspace-data/tests/editing.rs",
+    "contains": "// A multipart feature keeps its parts unless exploded."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Geometry Simplification",
+   "priority": "P1",
+   "case": "EDIT-03",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Repair a self-intersection; keep multipart parts; simplify to a tolerance | `repair_multipart_and_simplify`",
+   "assertion": {
+    "where": "Simplify to a 50 m tolerance keeps the bounds and records the tolerance",
+    "file": "rust/workspace-data/tests/editing.rs",
+    "contains": "// Simplify to a 50 m tolerance keeps the overall bounds."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Visual Query Builder",
+   "priority": "P0",
+   "case": "EDIT-04",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "UI query with spatial and attribute conditions; stable IDs; reproject with expected coordinates and metadata | `spatial_and_attribute_filters_reprojection_lineage_export`; hosted and GeoPackage IDs are identical (`userdata.rs`); e2e attribute filter",
+   "assertion": {
+    "where": "Playwright: field/operator/value controls build \"area_ha\" > 1 and give the same rows as the typed filter",
+    "file": "tests/e2e/phase2-web.spec.ts",
+    "contains": "Visual query builder (EDIT-04)"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Spatial Filtering",
+   "priority": "P0",
+   "case": "EDIT-04",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "UI query with spatial and attribute conditions; stable IDs; reproject with expected coordinates and metadata | `spatial_and_attribute_filters_reprojection_lineage_export`; hosted and GeoPackage IDs are identical (`userdata.rs`); e2e attribute filter",
+   "assertion": {
+    "where": "Spatial filters within/intersects/dwithin return nested ID sets",
+    "file": "rust/workspace-data/tests/editing.rs",
+    "contains": "let within = query::select(&e.store, &rec, &sp(SpatialPredicate::Within)).unwrap();"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Attribute Filtering",
+   "priority": "P0",
+   "case": "EDIT-04",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "UI query with spatial and attribute conditions; stable IDs; reproject with expected coordinates and metadata | `spatial_and_attribute_filters_reprojection_lineage_export`; hosted and GeoPackage IDs are identical (`userdata.rs`); e2e attribute filter",
+   "assertion": {
+    "where": "Playwright: an attribute filter expression on the table returns matching rows",
+    "file": "tests/e2e/phase2-web.spec.ts",
+    "contains": "// Attribute filter (EDIT-03): the expression language, same rows as the API query."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Coordinate Transformation Pipelines",
+   "priority": "P0",
+   "case": "EDIT-04",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "UI query with spatial and attribute conditions; stable IDs; reproject with expected coordinates and metadata | `spatial_and_attribute_filters_reprojection_lineage_export`; hosted and GeoPackage IDs are identical (`userdata.rs`); e2e attribute filter",
+   "assertion": {
+    "where": "Reproject to RD New: coordinates match PROJ and the sterea pipeline is recorded",
+    "file": "rust/workspace-data/tests/editing.rs",
+    "contains": "// Reproject to RD New: coordinates match an independent PROJ result and the pipeline is recorded."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Data Lineage",
+   "priority": "P1",
+   "case": "EDIT-05",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Provider, version, source and the chain of transformations after reprojecting, deriving and reopening | Lineage panel (e2e: `copy` then `export` steps); `editing.rs` lineage chain with the PROJ pipeline",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Buffer Analysis",
+   "priority": "P0",
+   "case": "ANALYSIS-01",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Buffer distance and area, dissolve groups, clip extent, intersect geometry, difference holes, overlay attributes, boundary point inclusion against small answers | `analysis.rs` (table above); the gate's clipped buffer against the oracle",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Dissolve",
+   "priority": "P0",
+   "case": "ANALYSIS-01",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Buffer distance and area, dissolve groups, clip extent, intersect geometry, difference holes, overlay attributes, boundary point inclusion against small answers | `analysis.rs` (table above); the gate's clipped buffer against the oracle",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Clip",
+   "priority": "P0",
+   "case": "ANALYSIS-01",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Buffer distance and area, dissolve groups, clip extent, intersect geometry, difference holes, overlay attributes, boundary point inclusion against small answers | `analysis.rs` (table above); the gate's clipped buffer against the oracle",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Intersect",
+   "priority": "P0",
+   "case": "ANALYSIS-01",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Buffer distance and area, dissolve groups, clip extent, intersect geometry, difference holes, overlay attributes, boundary point inclusion against small answers | `analysis.rs` (table above); the gate's clipped buffer against the oracle",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Difference",
+   "priority": "P0",
+   "case": "ANALYSIS-01",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Buffer distance and area, dissolve groups, clip extent, intersect geometry, difference holes, overlay attributes, boundary point inclusion against small answers | `analysis.rs` (table above); the gate's clipped buffer against the oracle",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Point-in-Polygon",
+   "priority": "P0",
+   "case": "ANALYSIS-01",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Buffer distance and area, dissolve groups, clip extent, intersect geometry, difference holes, overlay attributes, boundary point inclusion against small answers | `analysis.rs` (table above); the gate's clipped buffer against the oracle",
+   "assertion": {
+    "where": "Points assigned to zones with the boundary rule; per-zone counts",
+    "file": "rust/workspace-data/tests/analysis.rs",
+    "contains": "fn point_in_polygon_boundary_rule_and_summary"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Polygon Overlay",
+   "priority": "P0",
+   "case": "ANALYSIS-01",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Buffer distance and area, dissolve groups, clip extent, intersect geometry, difference holes, overlay attributes, boundary point inclusion against small answers | `analysis.rs` (table above); the gate's clipped buffer against the oracle",
+   "assertion": {
+    "where": "Intersection, difference with holes and union overlay areas and attributes",
+    "file": "rust/workspace-data/tests/analysis.rs",
+    "contains": "fn intersection_difference_holes_and_overlay_union"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Spatial Join",
+   "priority": "P0",
+   "case": "ANALYSIS-02",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Spatial and attribute join keys and cardinality; nearest and centroid coordinates; proximity distance and units, including a high-latitude case | `analysis.rs` join, nearest (80° N, geodesic), proximity and centroid cases; the gate's boundary join",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Attribute Join",
+   "priority": "P0",
+   "case": "ANALYSIS-02",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Spatial and attribute join keys and cardinality; nearest and centroid coordinates; proximity distance and units, including a high-latitude case | `analysis.rs` join, nearest (80° N, geodesic), proximity and centroid cases; the gate's boundary join",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Nearest Neighbor",
+   "priority": "P0",
+   "case": "ANALYSIS-02",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Spatial and attribute join keys and cardinality; nearest and centroid coordinates; proximity distance and units, including a high-latitude case | `analysis.rs` join, nearest (80° N, geodesic), proximity and centroid cases; the gate's boundary join",
+   "assertion": {
+    "where": "Nearest feature is geodesic at 80 N, distance vs independent arc formula",
+    "file": "rust/workspace-data/tests/analysis.rs",
+    "contains": "fn nearest_is_geodesic_at_high_latitude_and_proximity_counts"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Centroid Calculation",
+   "priority": "P0",
+   "case": "ANALYSIS-02",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Spatial and attribute join keys and cardinality; nearest and centroid coordinates; proximity distance and units, including a high-latitude case | `analysis.rs` join, nearest (80° N, geodesic), proximity and centroid cases; the gate's boundary join",
+   "assertion": {
+    "where": "Centroid coordinates of a square; L-shape centroid outside vs point on surface inside",
+    "file": "rust/workspace-data/tests/analysis.rs",
+    "contains": "fn centroids_and_point_on_surface"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Proximity Analysis",
+   "priority": "P0",
+   "case": "ANALYSIS-02",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Spatial and attribute join keys and cardinality; nearest and centroid coordinates; proximity distance and units, including a high-latitude case | `analysis.rs` join, nearest (80° N, geodesic), proximity and centroid cases; the gate's boundary join",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Spatial Clustering",
+   "priority": "P0",
+   "case": "ANALYSIS-03",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Clusters against marked cluster ids and DBSCAN noise, including a partition boundary; kernel density samples and masking against a known surface | `cluster.rs` unit test (tiled equals untiled, noise -1); `analysis.rs` kernel peak, integral and mask",
+   "assertion": {
+    "where": "Known clusters, noise and a partition boundary: tiled result equals untiled",
+    "file": "rust/workspace-data/src/analysis/cluster.rs",
+    "contains": "fn known_clusters_noise_and_partition_boundary"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "DBSCAN Clustering",
+   "priority": "P1",
+   "case": "ANALYSIS-03",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Clusters against marked cluster ids and DBSCAN noise, including a partition boundary; kernel density samples and masking against a known surface | `cluster.rs` unit test (tiled equals untiled, noise -1); `analysis.rs` kernel peak, integral and mask",
+   "assertion": {
+    "where": "DBSCAN through the engine: 2 clusters, 1 noise point across partitions",
+    "file": "rust/workspace-data/tests/analysis.rs",
+    "contains": "fn dbscan_labels_through_the_engine"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Kernel Density Estimation",
+   "priority": "P1",
+   "case": "ANALYSIS-03",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Clusters against marked cluster ids and DBSCAN noise, including a partition boundary; kernel density samples and masking against a known surface | `cluster.rs` unit test (tiled equals untiled, noise -1); `analysis.rs` kernel peak, integral and mask",
+   "assertion": {
+    "where": "Kernel density peak and integral against the analytic kernel, with a mask",
+    "file": "rust/workspace-data/tests/analysis.rs",
+    "contains": "fn kernel_density_peak_integral_and_mask"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Raster Calculator",
+   "priority": "P0",
+   "case": "ANALYSIS-04",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Raster arithmetic with NoData and division by zero, weighted sum, class thresholds, zonal aggregates and a WorldPop fractional-boundary total against hand calculations | `raster.rs` (calculator, weighted sum, reclassify, zonal rules, WorldPop box and halves); gate: Delft total against the OGR oracle",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Weighted Overlay",
+   "priority": "P1",
+   "case": "ANALYSIS-04",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Raster arithmetic with NoData and division by zero, weighted sum, class thresholds, zonal aggregates and a WorldPop fractional-boundary total against hand calculations | `raster.rs` (calculator, weighted sum, reclassify, zonal rules, WorldPop box and halves); gate: Delft total against the OGR oracle",
+   "assertion": {
+    "where": "Weighted overlay of two rasters equals the hand-computed weighted sum, NoData kept",
+    "file": "rust/workspace-data/tests/raster.rs",
+    "contains": "\"weights\": [0.25, 0.75]"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Reclassification",
+   "priority": "P1",
+   "case": "ANALYSIS-04",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Raster arithmetic with NoData and division by zero, weighted sum, class thresholds, zonal aggregates and a WorldPop fractional-boundary total against hand calculations | `raster.rs` (calculator, weighted sum, reclassify, zonal rules, WorldPop box and halves); gate: Delft total against the OGR oracle",
+   "assertion": {
+    "where": "Reclassify by thresholds: lower bounds inclusive, class counts, overlaps refused",
+    "file": "rust/workspace-data/tests/raster.rs",
+    "contains": "\"lower bounds are inclusive, upper bounds exclusive\""
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Zonal Statistics",
+   "priority": "P1",
+   "case": "ANALYSIS-04",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Raster arithmetic with NoData and division by zero, weighted sum, class thresholds, zonal aggregates and a WorldPop fractional-boundary total against hand calculations | `raster.rs` (calculator, weighted sum, reclassify, zonal rules, WorldPop box and halves); gate: Delft total against the OGR oracle",
+   "assertion": {
+    "where": "Zonal sum, count and max against hand sums for overlapping zones",
+    "file": "rust/workspace-data/tests/raster.rs",
+    "contains": "fn zonal_rules_against_hand_sums"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Batch Geoprocessing",
+   "priority": "P0",
+   "case": "ANALYSIS-05",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Itemised batch and dependent chain; recorded history; rerun pinned inputs and parameters and compare outputs; interrupt a chain, then completed results and a clean retry | e2e batch (2 centroid jobs), chain (3 steps), recipe replay showing \"identical results (same digests)\"; `jobs.rs` failed step cancelling dependents while the completed output stays usable; desktop interrupted-job retry",
+   "assertion": {
+    "where": "Playwright: centroid batch over two layers starts and completes two jobs",
+    "file": "tests/e2e/phase3-web.spec.ts",
+    "contains": "toHaveText(\"Run batch (2)\")"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Chained Geoprocessing",
+   "priority": "P0",
+   "case": "ANALYSIS-05",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Itemised batch and dependent chain; recorded history; rerun pinned inputs and parameters and compare outputs; interrupt a chain, then completed results and a clean retry | e2e batch (2 centroid jobs), chain (3 steps), recipe replay showing \"identical results (same digests)\"; `jobs.rs` failed step cancelling dependents while the completed output stays usable; desktop interrupted-job retry",
+   "assertion": {
+    "where": "Playwright: buffer, clip, join built as a 3-step chain; all steps succeed",
+    "file": "tests/e2e/phase3-web.spec.ts",
+    "contains": "toHaveText(\"Run chain (3 steps)\")"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Geoprocessing History",
+   "priority": "P1",
+   "case": "ANALYSIS-05",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Itemised batch and dependent chain; recorded history; rerun pinned inputs and parameters and compare outputs; interrupt a chain, then completed results and a clean retry | e2e batch (2 centroid jobs), chain (3 steps), recipe replay showing \"identical results (same digests)\"; `jobs.rs` failed step cancelling dependents while the completed output stays usable; desktop interrupted-job retry",
+   "assertion": {
+    "where": "Hosted job history lists the chain; another account cannot see it",
+    "file": "rust/web-api/tests/jobs.rs",
+    "contains": "// History lists the chain; another account cannot see it."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Reproducible Analysis",
+   "priority": "P1",
+   "case": "ANALYSIS-05",
+   "phase": 3,
+   "gatePassed": true,
+   "caseEvidence": "Itemised batch and dependent chain; recorded history; rerun pinned inputs and parameters and compare outputs; interrupt a chain, then completed results and a clean retry | e2e batch (2 centroid jobs), chain (3 steps), recipe replay showing \"identical results (same digests)\"; `jobs.rs` failed step cancelling dependents while the completed output stays usable; desktop interrupted-job retry",
+   "assertion": {
+    "where": "Playwright: chain saved as a recipe and replayed gives identical digests",
+    "file": "tests/e2e/phase3-web.spec.ts",
+    "contains": "Replayed: identical results (same digests)."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Satellite Catalogue Search",
+   "priority": "P0",
+   "case": "EO-01",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Search by area, date and cloud; acquisition details, sensor and asset links; offline lookup | `services.rs`, `eo.rs`; e2e EO-01 (web) and @online/@offline (desktop)",
+   "assertion": {
+    "where": "Playwright EO-01: STAC search by area, date and cloud limit returns the expected scenes",
+    "file": "tests/e2e/phase4-web.spec.ts",
+    "contains": "EO-01: STAC search online (area, date, cloud)"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Satellite Acquisition Metadata",
+   "priority": "P1",
+   "case": "EO-01",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Search by area, date and cloud; acquisition details, sensor and asset links; offline lookup | `services.rs`, `eo.rs`; e2e EO-01 (web) and @online/@offline (desktop)",
+   "assertion": {
+    "where": "STAC items keep acquisition datetime, instrument, tile and asset links",
+    "file": "rust/workspace-data/tests/services.rs",
+    "contains": "// Acquisition details, sensor and asset links survive as footprint properties."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Raster Layer Management",
+   "priority": "P0",
+   "case": "EO-02",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Two raster layers, band select and reorder, RGB and false colour, contrast changes while analysis values stay stable | e2e EO-02: false-colour preset and stretch in the tile URL; identify before and after is identical; `bands` tool",
+   "assertion": {
+    "where": "Playwright: three scene rasters added as layers with their acquisition times and band names",
+    "file": "tests/e2e/phase4-web.spec.ts",
+    "contains": "Add the \"bands\" asset of all three scenes"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Raster Band Management",
+   "priority": "P0",
+   "case": "EO-02",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Two raster layers, band select and reorder, RGB and false colour, contrast changes while analysis values stay stable | e2e EO-02: false-colour preset and stretch in the tile URL; identify before and after is identical; `bands` tool",
+   "assertion": {
+    "where": "Raster calculator selects bands by number and name; a missing band is refused readably",
+    "file": "rust/workspace-data/tests/raster.rs",
+    "contains": "// Conditional and band selection."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Band Combinations",
+   "priority": "P0",
+   "case": "EO-02",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Two raster layers, band select and reorder, RGB and false colour, contrast changes while analysis values stay stable | e2e EO-02: false-colour preset and stretch in the tile URL; identify before and after is identical; `bands` tool",
+   "assertion": {
+    "where": "Playwright EO-02: band assignment 4,3,2 reaches the tile URL; pixel values unchanged",
+    "file": "tests/e2e/phase4-web.spec.ts",
+    "contains": "t.includes(\"b=4,3,2\")"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "True Colour Composite",
+   "priority": "P0",
+   "case": "EO-02",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Two raster layers, band select and reorder, RGB and false colour, contrast changes while analysis values stay stable | e2e EO-02: false-colour preset and stretch in the tile URL; identify before and after is identical; `bands` tool",
+   "assertion": {
+    "where": "Playwright: True colour preset picks B04, B03, B02 of a Sentinel-2 scene as red, green, blue",
+    "file": "tests/e2e/phase4-web.spec.ts",
+    "contains": "True colour (red, green, blue)"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Contrast Enhancement",
+   "priority": "P0",
+   "case": "EO-02",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Two raster layers, band select and reorder, RGB and false colour, contrast changes while analysis values stay stable | e2e EO-02: false-colour preset and stretch in the tile URL; identify before and after is identical; `bands` tool",
+   "assertion": {
+    "where": "Playwright EO-02: a stretch maximum of 4000 reaches the tile URL; identify values unchanged",
+    "file": "tests/e2e/phase4-web.spec.ts",
+    "contains": "getByLabel(\"Stretch maximum 1\").fill(\"4000\")"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "False Colour Composite",
+   "priority": "P1",
+   "case": "EO-02",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Two raster layers, band select and reorder, RGB and false colour, contrast changes while analysis values stay stable | e2e EO-02: false-colour preset and stretch in the tile URL; identify before and after is identical; `bands` tool",
+   "assertion": {
+    "where": "Playwright EO-02: the false colour preset sets NIR as the red band",
+    "file": "tests/e2e/phase4-web.spec.ts",
+    "contains": "selectOption({ label: \"False colour (NIR, red, green)\" })"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Image Resampling",
+   "priority": "P0",
+   "case": "EO-03",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Resample, mosaic, clip, AOI mask, cloud/NoData through outputs, geotransform at seams | `raster.rs` (mosaic halves, clip and NoData, 20 m average)",
+   "assertion": {
+    "where": "Resample to 20 m by averaging: a block equals the mean of its valid pixels",
+    "file": "rust/workspace-data/tests/raster.rs",
+    "contains": "// Resample to 20 m by averaging"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Image Mosaicking",
+   "priority": "P0",
+   "case": "EO-03",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Resample, mosaic, clip, AOI mask, cloud/NoData through outputs, geotransform at seams | `raster.rs` (mosaic halves, clip and NoData, 20 m average)",
+   "assertion": {
+    "where": "Mosaic of two halves equals the original grid and values at the seam",
+    "file": "rust/workspace-data/tests/raster.rs",
+    "contains": "// Mosaic of the left and right halves equals the original, grid and values."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Image Clipping",
+   "priority": "P0",
+   "case": "EO-03",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Resample, mosaic, clip, AOI mask, cloud/NoData through outputs, geotransform at seams | `raster.rs` (mosaic halves, clip and NoData, 20 m average)",
+   "assertion": {
+    "where": "Clip to a polygon: grid stays on source pixels, inside values unchanged",
+    "file": "rust/workspace-data/tests/raster.rs",
+    "contains": "\"clipped grid stays on the source pixels\""
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Raster Masking",
+   "priority": "P0",
+   "case": "EO-03",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Resample, mosaic, clip, AOI mask, cloud/NoData through outputs, geotransform at seams | `raster.rs` (mosaic halves, clip and NoData, 20 m average)",
+   "assertion": {
+    "where": "Polygon mask: pixels outside the AOI become NoData, inside pixels unchanged",
+    "file": "rust/workspace-data/tests/raster.rs",
+    "contains": "\"inside pixel changed at {r},{c}: {g} vs {s}\""
+   },
+   "status": "named"
+  },
+  {
+   "feature": "NoData Management",
+   "priority": "P1",
+   "case": "EO-03",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Resample, mosaic, clip, AOI mask, cloud/NoData through outputs, geotransform at seams | `raster.rs` (mosaic halves, clip and NoData, 20 m average)",
+   "assertion": {
+    "where": "Raster calculator: NoData input and division by zero give NoData",
+    "file": "rust/workspace-data/tests/raster.rs",
+    "contains": "\"NoData input gives NoData\""
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Cloud Masking",
+   "priority": "P1",
+   "case": "EO-03",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Resample, mosaic, clip, AOI mask, cloud/NoData through outputs, geotransform at seams | `raster.rs` (mosaic halves, clip and NoData, 20 m average)",
+   "assertion": {
+    "where": "NDVI with the SCL cloud mask: masked pixel count equals the fixture manifest (6,284)",
+    "file": "rust/workspace-data/tests/raster.rs",
+    "contains": "assert_eq!(masked, 6284);"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Georeferencing",
+   "priority": "P0",
+   "case": "EO-04",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Historical scan GCP fit, residuals, accuracy, insufficient or collinear controls | `georef` unit tests and `raster.rs` georeference test; Georeference panel",
+   "assertion": {
+    "where": "Scan georeferenced from control points: RMSE, geotransform; too few/collinear refused",
+    "file": "rust/workspace-data/tests/raster.rs",
+    "contains": "fn georeference_a_scan_from_control_points"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Spectral Indices",
+   "priority": "P0",
+   "case": "EO-05",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "NDVI/NDWI against pixel oracles, date trend charts, cloud gaps, label for imagery-based indicators | `raster.rs` NDVI on three dates and NDWI; gate NDVI oracle; series chart with a gap; result label",
+   "assertion": {
+    "where": "NDVI matches a pixel oracle on three dates; NDWI checked on a clear pixel",
+    "file": "rust/workspace-data/tests/raster.rs",
+    "contains": "fn ndvi_with_cloud_mask_matches_the_pixel_oracle"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Vegetation Monitoring",
+   "priority": "P1",
+   "case": "EO-05",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "NDVI/NDWI against pixel oracles, date trend charts, cloud gaps, label for imagery-based indicators | `raster.rs` NDVI on three dates and NDWI; gate NDVI oracle; series chart with a gap; result label",
+   "assertion": {
+    "where": "Playwright: NDVI time series over three dates with the cloudy date as a gap",
+    "file": "tests/e2e/phase4-web.spec.ts",
+    "contains": "getByLabel(\"Measure\").selectOption(\"ndvi\")"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Crop Health Monitoring",
+   "priority": "P1",
+   "case": "EO-05",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "NDVI/NDWI against pixel oracles, date trend charts, cloud gaps, label for imagery-based indicators | `raster.rs` NDVI on three dates and NDWI; gate NDVI oracle; series chart with a gap; result label",
+   "assertion": {
+    "where": "Playwright: NDVI result labelled as an imagery-based indicator, not a ground measurement",
+    "file": "tests/e2e/phase4-web.spec.ts",
+    "contains": "toContainText(\"not a ground measurement\")"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Land Surface Temperature",
+   "priority": "P1",
+   "case": "EO-06",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Landsat ST scale/offset and QA, Kelvin and converted units | `raster.rs`: synthetic C2 cases and the real Landsat 9 clip",
+   "assertion": {
+    "where": "Landsat ST scale/offset and QA: Kelvin, Celsius and Fahrenheit values, clouds masked",
+    "file": "rust/workspace-data/tests/raster.rs",
+    "contains": "fn landsat_surface_temperature_scale_offset_and_qa"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Change Detection",
+   "priority": "P1",
+   "case": "EO-07",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Align two dates, numeric and visual change, multi-date filter, time-series chart with gaps | `raster.rs` change and series; gate change gaps and series",
+   "assertion": {
+    "where": "Change between dates matches per-pixel oracle; cloud in one date is a gap, not change",
+    "file": "rust/workspace-data/tests/raster.rs",
+    "contains": "\"cloud in one date only is a gap, not a change\""
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Multi-temporal Analysis",
+   "priority": "P1",
+   "case": "EO-07",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Align two dates, numeric and visual change, multi-date filter, time-series chart with gaps | `raster.rs` change and series; gate change gaps and series",
+   "assertion": {
+    "where": "Series across dates sorted by time; the multi-date filter leaves one date out",
+    "file": "rust/workspace-data/tests/raster.rs",
+    "contains": "// The multi-date filter leaves September out."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Image Time Series",
+   "priority": "P1",
+   "case": "EO-07",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Align two dates, numeric and visual change, multi-date filter, time-series chart with gaps | `raster.rs` change and series; gate change gaps and series",
+   "assertion": {
+    "where": "Playwright: NDVI series chart over three scenes shows one gap",
+    "file": "tests/e2e/phase4-web.spec.ts",
+    "contains": "toHaveAttribute(\"data-gaps\", \"1\")"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Digital Elevation Model (DEM)",
+   "priority": "P0",
+   "case": "TERRAIN-01",
+   "phase": 5,
+   "gatePassed": true,
+   "caseEvidence": "Load a public DEM, render it as relief, sample a line with known elevations, generate contours at expected heights; verify CRS and elevation units | Terrain panel lists the data set DEM (metres, EGM2008, 1 arc-second) and imported DEMs (units asked when not recorded); 3D relief from Terrain-RGB; profile vs bilinear oracle; contours vs the GDAL oracle",
+   "assertion": {
+    "where": "Playwright TERRAIN-01: DEMs imported; data set DEM units and datum documented",
+    "file": "tests/e2e/phase5-web.spec.ts",
+    "contains": "// Elevation sources: the data set DEM (units and datum documented) and the imported ones."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Terrain Visualization",
+   "priority": "P0",
+   "case": "TERRAIN-01",
+   "phase": 5,
+   "gatePassed": true,
+   "caseEvidence": "Load a public DEM, render it as relief, sample a line with known elevations, generate contours at expected heights; verify CRS and elevation units | Terrain panel lists the data set DEM (metres, EGM2008, 1 arc-second) and imported DEMs (units asked when not recorded); 3D relief from Terrain-RGB; profile vs bilinear oracle; contours vs the GDAL oracle",
+   "assertion": {
+    "where": "Terrain-RGB tiles decode to heights within the DEM range",
+    "file": "rust/workspace-data/tests/terrain.rs",
+    "contains": "// Terrain-RGB tiles decode to the DEM heights."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Elevation Profile",
+   "priority": "P0",
+   "case": "TERRAIN-01",
+   "phase": 5,
+   "gatePassed": true,
+   "caseEvidence": "Load a public DEM, render it as relief, sample a line with known elevations, generate contours at expected heights; verify CRS and elevation units | Terrain panel lists the data set DEM (metres, EGM2008, 1 arc-second) and imported DEMs (units asked when not recorded); 3D relief from Terrain-RGB; profile vs bilinear oracle; contours vs the GDAL oracle",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Contour Generation",
+   "priority": "P0",
+   "case": "TERRAIN-01",
+   "phase": 5,
+   "gatePassed": true,
+   "caseEvidence": "Load a public DEM, render it as relief, sample a line with known elevations, generate contours at expected heights; verify CRS and elevation units | Terrain panel lists the data set DEM (metres, EGM2008, 1 arc-second) and imported DEMs (units asked when not recorded); 3D relief from Terrain-RGB; profile vs bilinear oracle; contours vs the GDAL oracle",
+   "assertion": {
+    "where": "Phase 5 gate: contour levels and lengths equal the GDAL contour oracle",
+    "file": "tests/phase5/exit_gate.py",
+    "contains": "c[\"contourLengths\"]"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Slope Analysis",
+   "priority": "P1",
+   "case": "TERRAIN-02",
+   "phase": 5,
+   "gatePassed": true,
+   "caseEvidence": "Analytic plane: slope, aspect and hillshade at window boundaries; documented output for flats and NoData | `terrain.rs` plane across three strips; flats −1; NoData neighbours; gate plane values and gdaldem comparison",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Aspect Analysis",
+   "priority": "P1",
+   "case": "TERRAIN-02",
+   "phase": 5,
+   "gatePassed": true,
+   "caseEvidence": "Analytic plane: slope, aspect and hillshade at window boundaries; documented output for flats and NoData | `terrain.rs` plane across three strips; flats −1; NoData neighbours; gate plane values and gdaldem comparison",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Hillshade Generation",
+   "priority": "P1",
+   "case": "TERRAIN-02",
+   "phase": 5,
+   "gatePassed": true,
+   "caseEvidence": "Analytic plane: slope, aspect and hillshade at window boundaries; documented output for flats and NoData | `terrain.rs` plane across three strips; flats −1; NoData neighbours; gate plane values and gdaldem comparison",
+   "assertion": {
+    "where": "Hillshade and slope of a real DEM match gdaldem within 1 grey level",
+    "file": "rust/workspace-data/tests/terrain.rs",
+    "contains": "fn hillshade_and_slope_match_gdaldem_on_a_real_dem"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Watershed Delineation",
+   "priority": "P1",
+   "case": "TERRAIN-03",
+   "phase": 5,
+   "gatePassed": true,
+   "caseEvidence": "Expected D8 directions, cell counts, drainage polygon and stream links on a conditioned DEM; outlet behaviour, spill to disk and clipped contributing area | `terrain.rs` valley and pit tests; gate valley numbers from the exported accumulation raster; disk-backed digest equality; `clipped_upstream` flag and warning",
+   "assertion": {
+    "where": "Watershed at a snapped outlet: 441 cells, 44,100 m2, clipped-upstream flag",
+    "file": "rust/workspace-data/tests/terrain.rs",
+    "contains": "// Watershed at the outlet (AOI row 20 on the floor), snapped within 5 m."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Flow Direction",
+   "priority": "P1",
+   "case": "TERRAIN-03",
+   "phase": 5,
+   "gatePassed": true,
+   "caseEvidence": "Expected D8 directions, cell counts, drainage polygon and stream links on a conditioned DEM; outlet behaviour, spill to disk and clipped contributing area | `terrain.rs` valley and pit tests; gate valley numbers from the exported accumulation raster; disk-backed digest equality; `clipped_upstream` flag and warning",
+   "assertion": {
+    "where": "D8 directions on the synthetic valley: floor flows S, sides flow towards the floor",
+    "file": "rust/workspace-data/tests/terrain.rs",
+    "contains": "\"floor flows S at row {ri}\""
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Flow Accumulation",
+   "priority": "P1",
+   "case": "TERRAIN-03",
+   "phase": 5,
+   "gatePassed": true,
+   "caseEvidence": "Expected D8 directions, cell counts, drainage polygon and stream links on a conditioned DEM; outlet behaviour, spill to disk and clipped contributing area | `terrain.rs` valley and pit tests; gate valley numbers from the exported accumulation raster; disk-backed digest equality; `clipped_upstream` flag and warning",
+   "assertion": {
+    "where": "Phase 5 gate: valley floor accumulation equals the GRASS r.watershed oracle",
+    "file": "tests/phase5/exit_gate.py",
+    "contains": "c[\"valleyAccumulation\"]"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Stream Network Extraction",
+   "priority": "P1",
+   "case": "TERRAIN-03",
+   "phase": 5,
+   "gatePassed": true,
+   "caseEvidence": "Expected D8 directions, cell counts, drainage polygon and stream links on a conditioned DEM; outlet behaviour, spill to disk and clipped contributing area | `terrain.rs` valley and pit tests; gate valley numbers from the exported accumulation raster; disk-backed digest equality; `clipped_upstream` flag and warning",
+   "assertion": {
+    "where": "Streams at a 30-cell threshold: one 200 m link on the valley floor (GRASS oracle)",
+    "file": "rust/workspace-data/tests/terrain.rs",
+    "contains": "// Streams with a 30-cell threshold: one link on the floor"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "3D Scene Viewer",
+   "priority": "P1",
+   "case": "TERRAIN-04",
+   "phase": 5,
+   "gatePassed": true,
+   "caseEvidence": "Open the 3D scene, camera controls, terrain, known mapped or estimated building heights and extrusions; repeat fully offline | gate 3D on web and on the desktop with networking blocked",
+   "assertion": {
+    "where": "Phase 5 gate flow: 3D view sets terrain from local resources; orbit; dropped on leaving",
+    "file": "tests/e2e/phase5-shared.ts",
+    "contains": "expect(state.terrain).not.toBeNull();"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "3D Terrain",
+   "priority": "P1",
+   "case": "TERRAIN-04",
+   "phase": 5,
+   "gatePassed": true,
+   "caseEvidence": "Open the 3D scene, camera controls, terrain, known mapped or estimated building heights and extrusions; repeat fully offline | gate 3D on web and on the desktop with networking blocked",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "3D Buildings",
+   "priority": "P1",
+   "case": "TERRAIN-04",
+   "phase": 5,
+   "gatePassed": true,
+   "caseEvidence": "Open the 3D scene, camera controls, terrain, known mapped or estimated building heights and extrusions; repeat fully offline | gate 3D on web and on the desktop with networking blocked",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Extruded Polygons",
+   "priority": "P1",
+   "case": "TERRAIN-04",
+   "phase": 5,
+   "gatePassed": true,
+   "caseEvidence": "Open the 3D scene, camera controls, terrain, known mapped or estimated building heights and extrusions; repeat fully offline | gate 3D on web and on the desktop with networking blocked",
+   "assertion": {
+    "where": "Phase 5 gate flow: building extrusion layer renders features in 3D",
+    "file": "tests/e2e/phase5-shared.ts",
+    "contains": "expect(state.extruded).toBeGreaterThan(0);"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Forward Geocoding",
+   "priority": "P0",
+   "case": "LOCATION-01",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Known addresses and places, reverse one coordinate, an administrative unit, parse and convert coordinates, nearby and nearest facilities; readable coverage response for a missing region | Gate search, reverse, admin, coordinate and coverage checks; `location.rs` fixture tests",
+   "assertion": {
+    "where": "Phase 6 gate: place search finds the Stadhuis within 1 m of the oracle point",
+    "file": "tests/phase6/exit_gate.py",
+    "contains": "c[\"placeSearch\"]"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Reverse Geocoding",
+   "priority": "P0",
+   "case": "LOCATION-01",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Known addresses and places, reverse one coordinate, an administrative unit, parse and convert coordinates, nearby and nearest facilities; readable coverage response for a missing region | Gate search, reverse, admin, coordinate and coverage checks; `location.rs` fixture tests",
+   "assertion": {
+    "where": "Phase 6 gate: reverse lookup of a coordinate returns the expected address",
+    "file": "tests/phase6/exit_gate.py",
+    "contains": "c[\"reverseAddress\"]"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Place Search",
+   "priority": "P0",
+   "case": "LOCATION-01",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Known addresses and places, reverse one coordinate, an administrative unit, parse and convert coordinates, nearby and nearest facilities; readable coverage response for a missing region | Gate search, reverse, admin, coordinate and coverage checks; `location.rs` fixture tests",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Coordinate Search",
+   "priority": "P0",
+   "case": "LOCATION-01",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Known addresses and places, reverse one coordinate, an administrative unit, parse and convert coordinates, nearby and nearest facilities; readable coverage response for a missing region | Gate search, reverse, admin, coordinate and coverage checks; `location.rs` fixture tests",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Nearby Search",
+   "priority": "P0",
+   "case": "LOCATION-01",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Known addresses and places, reverse one coordinate, an administrative unit, parse and convert coordinates, nearby and nearest facilities; readable coverage response for a missing region | Gate search, reverse, admin, coordinate and coverage checks; `location.rs` fixture tests",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Administrative Boundary Search",
+   "priority": "P1",
+   "case": "LOCATION-01",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Known addresses and places, reverse one coordinate, an administrative unit, parse and convert coordinates, nearby and nearest facilities; readable coverage response for a missing region | Gate search, reverse, admin, coordinate and coverage checks; `location.rs` fixture tests",
+   "assertion": {
+    "where": "Phase 6 gate: administrative units for a point equal the oracle",
+    "file": "tests/phase6/exit_gate.py",
+    "contains": "c[\"adminLookup\"]"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Coordinate Conversion",
+   "priority": "P1",
+   "case": "LOCATION-01",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Known addresses and places, reverse one coordinate, an administrative unit, parse and convert coordinates, nearby and nearest facilities; readable coverage response for a missing region | Gate search, reverse, admin, coordinate and coverage checks; `location.rs` fixture tests",
+   "assertion": {
+    "where": "Phase 6 gate: coordinate converted to the expected UTM display",
+    "file": "tests/phase6/exit_gate.py",
+    "contains": "c[\"coordsUtm\"]"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Nearest Facility",
+   "priority": "P1",
+   "case": "LOCATION-01",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Known addresses and places, reverse one coordinate, an administrative unit, parse and convert coordinates, nearby and nearest facilities; readable coverage response for a missing region | Gate search, reverse, admin, coordinate and coverage checks; `location.rs` fixture tests",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Shortest Path",
+   "priority": "P0",
+   "case": "LOCATION-02",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Different shortest and fastest routes, blocked one-way and restricted turns for cars, distinct walk and cycle permissions | Gate time-vs-distance pairs and data set one-ways; Phase 0 restriction oracle through the routing client (turns, walk vs bike footway)",
+   "assertion": {
+    "where": "Shortest car route on the oracle graph: 1,000 m, avoiding the fast detour",
+    "file": "rust/workspace-data/tests/location.rs",
+    "contains": "assert!(close(short.distance_m, 1000.0)"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Fastest Path",
+   "priority": "P0",
+   "case": "LOCATION-02",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Different shortest and fastest routes, blocked one-way and restricted turns for cars, distinct walk and cycle permissions | Gate time-vs-distance pairs and data set one-ways; Phase 0 restriction oracle through the routing client (turns, walk vs bike footway)",
+   "assertion": {
+    "where": "Fastest car route differs from shortest: longer distance, less time",
+    "file": "rust/workspace-data/tests/location.rs",
+    "contains": "\"time and distance objectives differ\""
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Road Directionality",
+   "priority": "P0",
+   "case": "LOCATION-02",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Different shortest and fastest routes, blocked one-way and restricted turns for cars, distinct walk and cycle permissions | Gate time-vs-distance pairs and data set one-ways; Phase 0 restriction oracle through the routing client (turns, walk vs bike footway)",
+   "assertion": {
+    "where": "One-way street: the car detours, walking may go against the one-way",
+    "file": "rust/workspace-data/tests/location.rs",
+    "contains": "// One-way: car detours via H, G; walking may go against the one-way."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Turn Restrictions",
+   "priority": "P1",
+   "case": "LOCATION-02",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Different shortest and fastest routes, blocked one-way and restricted turns for cars, distinct walk and cycle permissions | Gate time-vs-distance pairs and data set one-ways; Phase 0 restriction oracle through the routing client (turns, walk vs bike footway)",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Pedestrian Routing",
+   "priority": "P1",
+   "case": "LOCATION-02",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Different shortest and fastest routes, blocked one-way and restricted turns for cars, distinct walk and cycle permissions | Gate time-vs-distance pairs and data set one-ways; Phase 0 restriction oracle through the routing client (turns, walk vs bike footway)",
+   "assertion": {
+    "where": "Walking takes the footway directly (600 m) where cars and bikes may not",
+    "file": "rust/workspace-data/tests/location.rs",
+    "contains": "run(\"P\", \"Q\", Mode::Walk, Objective::Shortest).distance_m, 600.0"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Bicycle Routing",
+   "priority": "P1",
+   "case": "LOCATION-02",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Different shortest and fastest routes, blocked one-way and restricted turns for cars, distinct walk and cycle permissions | Gate time-vs-distance pairs and data set one-ways; Phase 0 restriction oracle through the routing client (turns, walk vs bike footway)",
+   "assertion": {
+    "where": "Cycling avoids the footway and goes around (1,600 m)",
+    "file": "rust/workspace-data/tests/location.rs",
+    "contains": "run(\"P\", \"Q\", Mode::Bike, Objective::Shortest).distance_m, 1600.0"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Multi-stop Routing",
+   "priority": "P1",
+   "case": "LOCATION-03",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Ordered stops, improved stop order, service areas and drive-time contours, matrix order and unreachable cells, route elevation | Gate multi-stop, exact optimizer, service area and isochrones, matrix, route profile against the DEM",
+   "assertion": {
+    "where": "Multi-stop route with an unreachable leg: other legs shown, reason given",
+    "file": "rust/workspace-data/tests/location.rs",
+    "contains": "// Multi-stop with an unreachable leg: the other legs still show."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Route Optimization",
+   "priority": "P1",
+   "case": "LOCATION-03",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Ordered stops, improved stop order, service areas and drive-time contours, matrix order and unreachable cells, route elevation | Gate multi-stop, exact optimizer, service area and isochrones, matrix, route profile against the DEM",
+   "assertion": {
+    "where": "Stop order optimized exactly with fixed ends: A, C, B, D",
+    "file": "rust/workspace-data/tests/location.rs",
+    "contains": "assert_eq!(got, vec![\"A\", \"C\", \"B\", \"D\"]);"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Accessibility Analysis",
+   "priority": "P1",
+   "case": "LOCATION-03",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Ordered stops, improved stop order, service areas and drive-time contours, matrix order and unreachable cells, route elevation | Gate multi-stop, exact optimizer, service area and isochrones, matrix, route profile against the DEM",
+   "assertion": {
+    "where": "Exact 30 s service area reaches C but not D or B; isochrone produced",
+    "file": "rust/workspace-data/tests/location.rs",
+    "contains": "// Exact service area 30 s: reaches C, not D or B."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Service Area Analysis",
+   "priority": "P1",
+   "case": "LOCATION-03",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Ordered stops, improved stop order, service areas and drive-time contours, matrix order and unreachable cells, route elevation | Gate multi-stop, exact optimizer, service area and isochrones, matrix, route profile against the DEM",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Drive-time Isochrones",
+   "priority": "P1",
+   "case": "LOCATION-03",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Ordered stops, improved stop order, service areas and drive-time contours, matrix order and unreachable cells, route elevation | Gate multi-stop, exact optimizer, service area and isochrones, matrix, route profile against the DEM",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Origin-Destination Matrix",
+   "priority": "P1",
+   "case": "LOCATION-03",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Ordered stops, improved stop order, service areas and drive-time contours, matrix order and unreachable cells, route elevation | Gate multi-stop, exact optimizer, service area and isochrones, matrix, route profile against the DEM",
+   "assertion": {
+    "where": "Phase 6 gate: matrix cell order and values equal the route oracle",
+    "file": "tests/phase6/exit_gate.py",
+    "contains": "c[\"matrixOrderAndValues\"]"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Route Elevation Profile",
+   "priority": "P1",
+   "case": "LOCATION-03",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Ordered stops, improved stop order, service areas and drive-time contours, matrix order and unreachable cells, route elevation | Gate multi-stop, exact optimizer, service area and isochrones, matrix, route profile against the DEM",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Demographic Mapping",
+   "priority": "P1",
+   "case": "LOCATION-04",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Map the selected field and year, a documented catchment estimate over a known raster, units, source and age–sex fields | Gate population maps (count, density), catchment totals vs oracle, field refusal for 2020, female/male/age totals",
+   "assertion": {
+    "where": "Phase 6 gate: population count map total equals the oracle total",
+    "file": "tests/phase6/exit_gate.py",
+    "contains": "c[\"populationMapCount\"]"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Demographic Catchment Analysis",
+   "priority": "P1",
+   "case": "LOCATION-04",
+   "phase": 6,
+   "gatePassed": true,
+   "caseEvidence": "Map the selected field and year, a documented catchment estimate over a known raster, units, source and age–sex fields | Gate population maps (count, density), catchment totals vs oracle, field refusal for 2020, female/male/age totals",
+   "assertion": {
+    "where": "Phase 6 gate: catchment population totals equal the raster oracle",
+    "file": "tests/phase6/exit_gate.py",
+    "contains": "c[\"catchmentPopulation\"]"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Time-enabled Layers",
+   "priority": "P1",
+   "case": "TIME-01",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Timestamps and intervals, scrub and play, missing frames as gaps, exact temporal filter bounds | `time.rs`, `time.test.ts`; e2e time slider (half-open filter on the source URL, gaps listed, play)",
+   "assertion": {
+    "where": "Playwright EO-01: added scenes carry their acquisition times",
+    "file": "tests/e2e/phase4-web.spec.ts",
+    "contains": "expect(scenes.map((d) => d.time?.start)).toEqual("
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Time Slider",
+   "priority": "P1",
+   "case": "TIME-01",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Timestamps and intervals, scrub and play, missing frames as gaps, exact temporal filter bounds | `time.rs`, `time.test.ts`; e2e time slider (half-open filter on the source URL, gaps listed, play)",
+   "assertion": null,
+   "status": "named"
+  },
+  {
+   "feature": "Historical Map Playback",
+   "priority": "P1",
+   "case": "TIME-01",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Timestamps and intervals, scrub and play, missing frames as gaps, exact temporal filter bounds | `time.rs`, `time.test.ts`; e2e time slider (half-open filter on the source URL, gaps listed, play)",
+   "assertion": {
+    "where": "Playwright TIME-01: the time slider's Play button advances frames",
+    "file": "tests/e2e/phase4-web.spec.ts",
+    "contains": "// Play advances frames."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Temporal Filtering",
+   "priority": "P1",
+   "case": "TIME-01",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "Timestamps and intervals, scrub and play, missing frames as gaps, exact temporal filter bounds | `time.rs`, `time.test.ts`; e2e time slider (half-open filter on the source URL, gaps listed, play)",
+   "assertion": {
+    "where": "Playwright TIME-01: a day frame filters rows with exact half-open bounds",
+    "file": "tests/e2e/phase4-web.spec.ts",
+    "contains": "// Time slider: day frames; exact half-open bounds filter the observation rows."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Weather Station Integration",
+   "priority": "P1",
+   "case": "TIME-02",
+   "phase": 4,
+   "gatePassed": true,
+   "caseEvidence": "NOAA observations with fields, units, QC and timestamp; forecast versus reanalysis; offline snapshot reopen and filter | `weather` unit tests, `eo.rs`; e2e TIME-01/02; desktop @offline day filter",
+   "assertion": {
+    "where": "Playwright TIME-02: NOAA station rows in deg C from tenths, with QC flags and UTC days",
+    "file": "tests/e2e/phase4-web.spec.ts",
+    "contains": "// Values in °C converted from tenths, QC flags and UTC day intervals on every row."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Print Layout Designer",
+   "priority": "P0",
+   "case": "OUT-01",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Print layout with page sizes, scale, elements and physical units | Gate print step; layout element offsets kept on A3",
+   "assertion": {
+    "where": "Phase 7 gate flow: print layout preview from the same scene, changed page, every export",
+    "file": "tests/e2e/phase7-shared.ts",
+    "contains": "export async function printAndExport"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Page Size Configuration",
+   "priority": "P0",
+   "case": "OUT-01",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Print layout with page sizes, scale, elements and physical units | Gate print step; layout element offsets kept on A3",
+   "assertion": {
+    "where": "Phase 7 gate flow: A3 landscape preset sets 420 x 297 mm and is saved",
+    "file": "tests/e2e/phase7-shared.ts",
+    "contains": "getByTestId(\"page-preset\").selectOption(\"A3\")"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Scale Bars and North Arrows",
+   "priority": "P0",
+   "case": "OUT-01",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Print layout with page sizes, scale, elements and physical units | Gate print step; layout element offsets kept on A3",
+   "assertion": {
+    "where": "Print: north arrow drawn and turned with the map bearing; scale bar at the right ground length (200 m)",
+    "file": "rust/workspace-data/tests/cartography.rs",
+    "contains": "fn north_arrow_turns_with_the_map_and_annotations_point_at_their_place",
+    "also": [
+     {
+      "file": "rust/workspace-data/tests/cartography.rs",
+      "contains": "starts_with(\"200 m\")"
+     }
+    ]
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Map Annotation",
+   "priority": "P0",
+   "case": "OUT-01",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Print layout with page sizes, scale, elements and physical units | Gate print step; layout element offsets kept on A3",
+   "assertion": {
+    "where": "Print: annotation box with its text and a leader line ending on its place",
+    "file": "rust/workspace-data/tests/cartography.rs",
+    "contains": "fn north_arrow_turns_with_the_map_and_annotations_point_at_their_place"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Custom Text Elements",
+   "priority": "P0",
+   "case": "OUT-01",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Print layout with page sizes, scale, elements and physical units | Gate print step; layout element offsets kept on A3",
+   "assertion": {
+    "where": "Independent PDF.js read: the layout's title text is present in the exported PDF",
+    "file": "tests/e2e/phase7-readers.spec.ts",
+    "contains": "expect(pdfInfo.hasTitle).toBe(true);"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Statistical Charts",
+   "priority": "P0",
+   "case": "OUT-02",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Export PDF/SVG/PNG/JPEG/GeoTIFF with validated dimensions, DPI, projection | Gate file checks and independent readers; Rust export tests",
+   "assertion": {
+    "where": "Bar and histogram aggregates: counts per class, sums, bins, nulls apart",
+    "file": "rust/workspace-data/tests/cartography.rs",
+    "contains": "fn summaries_and_aggregates"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Charts Linked to Map",
+   "priority": "P1",
+   "case": "OUT-02",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Export PDF/SVG/PNG/JPEG/GeoTIFF with validated dimensions, DPI, projection | Gate file checks and independent readers; Rust export tests",
+   "assertion": {
+    "where": "Phase 7 gate: clicking a chart bar filters the map to that class only",
+    "file": "tests/phase7/exit_gate.py",
+    "contains": "\"mapFiltered\""
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Interactive Dashboards",
+   "priority": "P1",
+   "case": "OUT-02",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Export PDF/SVG/PNG/JPEG/GeoTIFF with validated dimensions, DPI, projection | Gate file checks and independent readers; Rust export tests",
+   "assertion": {
+    "where": "Phase 7 gate flow: dashboard opened, a histogram chart added and saved",
+    "file": "tests/e2e/phase7-shared.ts",
+    "contains": "getByTestId(\"add-chart\").click()"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Cross-filtering",
+   "priority": "P1",
+   "case": "OUT-02",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Export PDF/SVG/PNG/JPEG/GeoTIFF with validated dimensions, DPI, projection | Gate file checks and independent readers; Rust export tests",
+   "assertion": {
+    "where": "Phase 7 gate flow: a second chart shows the filtered total, which equals the oracle",
+    "file": "tests/e2e/phase7-shared.ts",
+    "contains": "// A second chart of the same layer (histogram of levels) shows the filtered numbers."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Map Export to PDF",
+   "priority": "P0",
+   "case": "OUT-03",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Publish and download styles, legends and attribution | Share handoffs, public viewer legend, `handoff.test.ts`",
+   "assertion": {
+    "where": "Phase 7 gate: PDF page size, vector content, title and attribution read by pypdf",
+    "file": "tests/phase7/exit_gate.py",
+    "contains": "def check_pdf"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Map Export to PNG/JPEG",
+   "priority": "P0",
+   "case": "OUT-03",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Publish and download styles, legends and attribution | Share handoffs, public viewer legend, `handoff.test.ts`",
+   "assertion": {
+    "where": "Phase 7 gate: PNG and JPEG pixel size, DPI, bands read by GDAL",
+    "file": "tests/phase7/exit_gate.py",
+    "contains": "def check_raster"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "GeoTIFF Export",
+   "priority": "P0",
+   "case": "OUT-03",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Publish and download styles, legends and attribution | Share handoffs, public viewer legend, `handoff.test.ts`",
+   "assertion": {
+    "where": "Phase 7 gate: GeoTIFF EPSG:3857 origin and pixel size match the layout frame",
+    "file": "tests/phase7/exit_gate.py",
+    "contains": "\"extentMatches\""
+   },
+   "status": "named"
+  },
+  {
+   "feature": "High-resolution Export",
+   "priority": "P0",
+   "case": "OUT-03",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Publish and download styles, legends and attribution | Share handoffs, public viewer legend, `handoff.test.ts`",
+   "assertion": {
+    "where": "Phase 7 gate: raster exports at 150 dpi have the expected pixel size and embedded DPI",
+    "file": "tests/phase7/exit_gate.py",
+    "contains": "out[\"dpiMatches\"]"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Map Export to SVG",
+   "priority": "P1",
+   "case": "OUT-03",
+   "phase": 7,
+   "gatePassed": true,
+   "caseEvidence": "Publish and download styles, legends and attribution | Share handoffs, public viewer legend, `handoff.test.ts`",
+   "assertion": {
+    "where": "Phase 7 gate: SVG page size in mm and vector paths read by ElementTree",
+    "file": "tests/phase7/exit_gate.py",
+    "contains": "def check_svg"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Responsive Web GIS",
+   "priority": "P0",
+   "case": "OUT-04",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Publish a revision; read-only public link without sign-in; private data boundaries; responsive controls; unpublish propagation | `web.spec.ts` *OUT-04*, `rust/web-api/tests/api.rs` (consent, sanitizing, revoke)",
+   "assertion": {
+    "where": "Playwright OUT-04: 375 px public viewer is map-first, no horizontal scroll, layers drawer",
+    "file": "tests/e2e/web.spec.ts",
+    "contains": "Map-first narrow layout"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Web Map Publishing",
+   "priority": "P1",
+   "case": "OUT-04",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Publish a revision; read-only public link without sign-in; private data boundaries; responsive controls; unpublish propagation | `web.spec.ts` *OUT-04*, `rust/web-api/tests/api.rs` (consent, sanitizing, revoke)",
+   "assertion": {
+    "where": "Playwright OUT-04: publish a revision with consent, get a public link, then unpublish",
+    "file": "tests/e2e/web.spec.ts",
+    "contains": "OUT-04: publish a revision, open it read-only in a narrow anonymous browser, then unpublish"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Web GIS Viewer",
+   "priority": "P1",
+   "case": "OUT-04",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Publish a revision; read-only public link without sign-in; private data boundaries; responsive controls; unpublish propagation | `web.spec.ts` *OUT-04*, `rust/web-api/tests/api.rs` (consent, sanitizing, revoke)",
+   "assertion": {
+    "where": "Playwright OUT-04: anonymous viewer identifies features; the private API stays closed",
+    "file": "tests/e2e/web.spec.ts",
+    "contains": "Identify works from public tile attributes; private API stays closed."
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Public Map Sharing",
+   "priority": "P1",
+   "case": "OUT-04",
+   "phase": 1,
+   "gatePassed": true,
+   "caseEvidence": "Publish a revision; read-only public link without sign-in; private data boundaries; responsive controls; unpublish propagation | `web.spec.ts` *OUT-04*, `rust/web-api/tests/api.rs` (consent, sanitizing, revoke)",
+   "assertion": {
+    "where": "Hosted API: publish a revision, read it publicly without sign-in, unpublish gives 410",
+    "file": "rust/web-api/tests/api.rs",
+    "contains": "fn publish_revision_read_publicly_then_unpublish"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Offline Maps",
+   "priority": "P1",
+   "case": "OUT-05",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Download an area and zoom range; resume interrupted transfers; import on a clean instance; open offline with styles and credits; deduplicate across two projects | e2e *OUT-05*: estimate, build, anonymous link, ranged responses (206). Desktop sessions below. `packages.rs`: container import on a clean store, deduplication across two packages, repair",
+   "assertion": {
+    "where": "Desktop with networking blocked: the installed package opens, map renders, edits persist",
+    "file": "tests/e2e/phase2-desktop.spec.ts",
+    "contains": "@offline-edit network blocked: open the installed project"
+   },
+   "status": "named"
+  },
+  {
+   "feature": "Map Package Download",
+   "priority": "P1",
+   "case": "OUT-05",
+   "phase": 2,
+   "gatePassed": true,
+   "caseEvidence": "Download an area and zoom range; resume interrupted transfers; import on a clean instance; open offline with styles and credits; deduplicate across two projects | e2e *OUT-05*: estimate, build, anonymous link, ranged responses (206). Desktop sessions below. `packages.rs`: container import on a clean store, deduplication across two packages, repair",
+   "assertion": null,
+   "status": "named"
+  }
+ ]
+}

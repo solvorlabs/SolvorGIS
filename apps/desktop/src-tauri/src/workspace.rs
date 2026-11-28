@@ -52,6 +52,7 @@ impl From<ProjectError> for CommandError {
             ProjectError::Conflict { .. } => "conflict",
             ProjectError::NotFound(_) => "not_found",
             ProjectError::Invalid(_) => "invalid_input",
+            ProjectError::NewerVersion(_) => "newer_version",
             _ => "internal",
         };
         Self { code, message: e.to_string() }

@@ -1,0 +1,50 @@
+---
+import Base from "../layouts/Base.astro";
+import { SITE } from "../data/site";
+---
+<Base title="Privacy policy" description="How Solvor GIS, the web app and this website handle your data.">
+  <div class="wrap page prose">
+    <h1>Privacy policy</h1>
+    <p><small>Last updated {SITE.released}.</small></p>
+    <p class="note warn">Before publishing: replace <strong>[LEGAL ENTITY]</strong> and <strong>[COUNTRY]</strong> with the operator's legal name and country.</p>
+    <p>This policy covers the Solvor GIS desktop app, the web app at <a href={SITE.app}>{SITE.app.replace("https://", "")}</a> and this website. They are provided by [LEGAL ENTITY] (“Solvor”, “we”). Contact: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
+
+    <h2>The desktop app</h2>
+    <ul>
+      <li><strong>No account and no telemetry.</strong> The app does not collect usage statistics, and nothing is sent to us by itself.</li>
+      <li>Your projects and data stay on your computer.</li>
+      <li><strong>Online features contact the service that provides them, only when you use them:</strong>
+        <ul>
+          <li>map tiles for the area on screen (OpenFreeMap, VersaTiles, EOX, AWS Terrain Tiles);</li>
+          <li>search text and places you look up (Photon by komoot);</li>
+          <li>OpenStreetMap data requests for the view (Overpass API);</li>
+          <li>route stops (the FOSSGIS Valhalla server);</li>
+          <li>areas whose population you count (WorldPop);</li>
+          <li>elevation (AWS);</li>
+          <li>satellite search (STAC catalogues);</li>
+          <li>weather (NOAA, Open-Meteo).</li>
+        </ul>
+        Those services receive your IP address and the request, under their own terms. <strong>About</strong> in the app lists them.</li>
+      <li><strong>Update checks</strong> happen only when you choose <em>Check for updates</em>, and contact our download server.</li>
+      <li><strong>Problem reports</strong> are built only when you ask, shown to you in full, and sent or saved by you.</li>
+    </ul>
+
+    <h2>The web app</h2>
+    <ul>
+      <li><strong>What we store:</strong> your email address and a salted password hash (for your account); your projects, the files you upload and the layers you create; publications you make public.</li>
+      <li><strong>Why:</strong> to provide the service you use. We do not sell data or use it for advertising.</li>
+      <li><strong>Cookies:</strong> one session cookie to keep you signed in (Secure, HttpOnly). No tracking cookies.</li>
+      <li><strong>Server logs</strong> record requests (including IP address) for security and troubleshooting, and are deleted after 30 days.</li>
+      <li><strong>Published maps</strong> are visible to anyone with the link until you unpublish them. Caches may keep a copy for up to 60 seconds.</li>
+      <li>Online features work as in the desktop app: requests go to the services listed above.</li>
+      <li><strong>Your rights:</strong> you can export or delete your projects at any time, and ask us to delete your account and data by emailing <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. Depending on where you live, you may have further rights (for example under India's DPDP Act or the EU GDPR); contact us to use them.</li>
+    </ul>
+
+    <h2>This website</h2>
+    <p>This website uses no analytics and no cookies. The server keeps standard access logs (including IP addresses) for up to 30 days, for security.</p>
+
+    <h2>Changes</h2>
+    <p>We will post changes here with a new date. For significant changes affecting web app accounts, we will notify account holders by email.</p>
+    <p>Governing law: [COUNTRY].</p>
+  </div>
+</Base>

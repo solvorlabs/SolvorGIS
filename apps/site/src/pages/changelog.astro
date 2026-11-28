@@ -1,0 +1,39 @@
+---
+import Base from "../layouts/Base.astro";
+import { SITE } from "../data/site";
+---
+<Base title="Changelog" description="What's new in each version of Solvor GIS: new features, fixes, improvements and breaking changes.">
+  <div class="wrap page prose">
+    <h1>Changelog</h1>
+    <p>Each version lists what's new, what was fixed and any change that needs your attention. Versions follow <a href="https://semver.org/">semantic versioning</a>.</p>
+
+    <h2 id="v0-1-0">{SITE.version} <span class="tag ok">Latest</span> <small class="mono">{SITE.released}</small></h2>
+    <p>The first release.</p>
+    <h3>New</h3>
+    <ul>
+      <li><strong>Desktop GIS for Windows that works fully offline</strong>: map workspace, data import and live services, editing, analysis jobs, imagery and time, terrain and water, search, routing and population, cartography, charts, print and publishing. All 181 capabilities in the public-data feature list.</li>
+      <li><strong>Hosted web app</strong> on the same project format.</li>
+      <li><strong>Works anywhere online</strong>: outside installed regions, basemaps, search, data for the view, directions and drive-time areas, elevation and population come from free public services.</li>
+      <li><strong>Region packs</strong> for fully offline cities and countries, signed and checked file by file.</li>
+      <li><strong>Tool packs</strong> to update or repair the routing engine from a file.</li>
+      <li><strong>Signed updates</strong>, checked only when you ask.</li>
+      <li><strong>Download progress</strong> that stays visible when you switch panels, with Cancel, queueing and a map outline of the area being fetched.</li>
+    </ul>
+    <h3>Improvements</h3>
+    <ul>
+      <li>Clear messages when an online service is down, slow or rate-limiting.</li>
+      <li>Accessibility: keyboard use with visible focus throughout; the search box's ARIA attributes fixed.</li>
+    </ul>
+    <h3>Changes to note</h3>
+    <ul>
+      <li>A project saved by a newer version opens <strong>read-only</strong> and is never overwritten by an older version.</li>
+      <li>Before a project is upgraded to a newer format, a backup copy is kept next to it.</li>
+    </ul>
+    <h3>Known limitations</h3>
+    <ul>
+      <li>Windows only; macOS and Linux are planned.</li>
+      <li>Signed with a test certificate (SmartScreen may warn).</li>
+      <li>Desktop memory use is above the target with large 3D scenes.</li>
+    </ul>
+  </div>
+</Base>

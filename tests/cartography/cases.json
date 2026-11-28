@@ -2,6 +2,44 @@
   "description": "Shared renderer, label and legend cases: packages/workspace-ui (MapLibre compilation and evaluation) and rust/workspace-data (print) must give the same colours, labels and legend entries.",
   "renderers": [
     {
+      "name": "single symbol: every feature, with or without values, gets the layer colour",
+      "geometry": "polygon",
+      "fallback": "#2a9d8f",
+      "renderer": {
+        "type": "single"
+      },
+      "features": [
+        {
+          "props": {
+            "class": "house"
+          },
+          "color": "#2a9d8f"
+        },
+        {
+          "props": {
+            "class": null
+          },
+          "color": "#2a9d8f"
+        },
+        {
+          "props": {},
+          "color": "#2a9d8f"
+        },
+        {
+          "props": {
+            "class": 3
+          },
+          "color": "#2a9d8f"
+        }
+      ],
+      "legend": [
+        [
+          "Layer",
+          "#2a9d8f"
+        ]
+      ]
+    },
+    {
       "name": "categorized with other, missing values and a numeric category",
       "geometry": "polygon",
       "fallback": "#3388cc",

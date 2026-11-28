@@ -46,6 +46,7 @@ impl ApiError {
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
+        crate::metrics::record_error(self.code, &self.message);
         let mut body = json!({"code": self.code, "message": self.message});
         if let Some(a) = self.action {
             body["action"] = json!(a);

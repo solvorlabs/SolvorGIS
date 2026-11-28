@@ -132,6 +132,11 @@ pub async fn get(
             .fetch_optional(&state.db)
             .await?;
     let (revision, doc) = row.ok_or_else(ApiError::not_found)?;
+    // Saved by a newer app: return it as stored, read-only (saves over it are refused).
+    let schema = doc["schemaVersion"].as_i64().unwrap_or(0);
+    if schema > solvor_contracts::PROJECT_SCHEMA_VERSION {
+        return Ok(Json(json!({"id": id, "revision": revision, "document": doc, "migratedFrom": [], "newerSchema": schema})));
+    }
     // Roll older documents forward on read (the stored copy stays recoverable in project_revisions).
     let (doc, migrated) = migrate_document(doc).map_err(ApiError::internal)?;
     Ok(Json(json!({"id": id, "revision": revision, "document": doc, "migratedFrom": migrated})))
@@ -149,13 +154,23 @@ pub async fn save(
     validate(&body.document)?;
     let e = view_extent(&body.document);
     let mut tx = state.db.begin().await?;
-    let head: Option<(i64,)> =
-        sqlx::query_as("SELECT revision FROM projects WHERE id = $1 AND owner_id = $2 FOR UPDATE")
+    let head: Option<(i64, i32)> =
+        sqlx::query_as("SELECT revision, COALESCE((document->>'schemaVersion')::int, 0) FROM projects WHERE id = $1 AND owner_id = $2 FOR UPDATE")
             .bind(&id)
             .bind(&user.id)
             .fetch_optional(&mut *tx)
             .await?;
-    let (head,) = head.ok_or_else(ApiError::not_found)?;
+    let (head, head_schema) = head.ok_or_else(ApiError::not_found)?;
+    if i64::from(head_schema) > solvor_contracts::PROJECT_SCHEMA_VERSION {
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "newer_version",
+            format!(
+                "this project was saved by a newer version of Solvor GIS (project format {head_schema}); it is read-only here"
+            ),
+        )
+        .action("Open it with the newer version to edit it."));
+    }
     if head != body.base_revision {
         return Err(ApiError::new(
             StatusCode::CONFLICT,

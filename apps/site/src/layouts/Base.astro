@@ -1,0 +1,87 @@
+---
+import "../styles/site.css";
+import BrandMark from "../components/BrandMark.astro";
+import { NAV, SITE, installer, size } from "../data/site";
+
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
+const path = Astro.url.pathname;
+const full = title === SITE.name ? `${SITE.name}: offline-first desktop GIS` : `${title} · ${SITE.name}`;
+const canonical = new URL(path, SITE.url).toString();
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{full}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#0e6e73" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={full} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL("/screens/workspace.png", SITE.url).toString()} />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-head">
+      <div class="wrap">
+        <a class="brand" href="/" aria-label={`${SITE.name} home`}>
+          <BrandMark size={30} />
+          <span>{SITE.name} <small>by {SITE.company}</small></span>
+        </a>
+        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" id="menu-btn">Menu</button>
+        <nav class="nav" id="site-nav" aria-label="Site">
+          {NAV.map((n) => <a href={n.href} aria-current={path === n.href ? "page" : undefined}>{n.label}</a>)}
+          <a class="nav-cta" href="/download/" aria-current={path === "/download/" ? "page" : undefined}>Download</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="site-foot">
+      <div class="wrap foot-grid">
+        <div>
+          <a class="brand" href="/"><BrandMark size={24} /><span>{SITE.name}</span></a>
+          <p>Desktop GIS for public data that keeps working offline, with a web app on the same project format.</p>
+          <p>Version {SITE.version}{installer ? ` · Windows installer ${size(installer.bytes)}` : ""}</p>
+        </div>
+        <div>
+          <h4>Product</h4>
+          <a href="/download/">Download</a>
+          <a href="/try/">Try online</a>
+          <a href="/changelog/">Changelog</a>
+          <a href="/requirements/">System requirements</a>
+        </div>
+        <div>
+          <h4>Help</h4>
+          <a href="/docs/">Documentation</a>
+          <a href="/docs/offline/">Region packs</a>
+          <a href="/faq/">FAQ and troubleshooting</a>
+          <a href="/support/">Contact and support</a>
+        </div>
+        <div>
+          <h4>Legal and code</h4>
+          <a href="/privacy/">Privacy policy</a>
+          <a href="/terms/">Terms of use</a>
+          <a href={SITE.github} rel="noopener">Source on GitHub</a>
+          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+        </div>
+      </div>
+      <div class="wrap"><p>© {new Date().getFullYear()} {SITE.company}. Map data © OpenStreetMap contributors; see each region's sources.</p></div>
+    </footer>
+    <script is:inline>
+      const b = document.getElementById("menu-btn");
+      const n = document.getElementById("site-nav");
+      b?.addEventListener("click", () => {
+        const open = n.getAttribute("data-open") === "true";
+        n.setAttribute("data-open", String(!open));
+        b.setAttribute("aria-expanded", String(!open));
+      });
+    </script>
+  </body>
+</html>

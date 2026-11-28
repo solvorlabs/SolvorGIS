@@ -47,6 +47,11 @@ impl Drop for Harness {
 }
 
 async fn harness() -> Option<Harness> {
+    harness_with("").await
+}
+
+/// A harness whose config gets `extra` TOML appended (e.g. small quotas).
+async fn harness_with(extra: &str) -> Option<Harness> {
     let admin_url = std::env::var("SOLVOR_TEST_DATABASE_URL").ok()?;
     let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let root = dev_dataset_root(&repo, "solvor-delft")?;
@@ -64,14 +69,17 @@ async fn harness() -> Option<Harness> {
     let (ds, _) = DataSet::open(root, false).unwrap();
     let dataset = Arc::new(ds);
     let config: Config = toml::from_str(
-        r#"environment = "development"
+        (r#"environment = "development"
 [api]
 bind = "127.0.0.1:0"
 public_base_url = "http://test.local"
 [storage]
 object_store = "memory"
 database_url_env = "UNUSED"
-"#,
+"#
+        .to_string()
+            + extra)
+            .as_str(),
     )
     .unwrap();
     let state = AppState::new(config, db, dataset.clone()).unwrap();
@@ -272,6 +280,122 @@ async fn accounts_are_isolated_and_writes_are_revisioned() {
         call(&h.app, "GET", "/api/v1/auth/me", Some(&a), None, false).await.status,
         StatusCode::UNAUTHORIZED
     );
+}
+
+#[tokio::test]
+async fn a_project_saved_by_a_newer_app_is_read_only_here() {
+    let Some(h) = harness().await else {
+        eprintln!("no test database; skipping");
+        return;
+    };
+    let a = register(&h.app, "carol@example.com").await;
+    let created =
+        call(&h.app, "POST", "/api/v1/projects", Some(&a), Some(json!({"document": example()})), true).await;
+    assert_eq!(created.status, StatusCode::CREATED, "{:?}", created.body);
+    let id = created.body["id"].as_str().unwrap().to_string();
+    // A newer app saved the project in a format this build does not know.
+    let future = solvor_contracts::PROJECT_SCHEMA_VERSION + 1;
+    let url = format!("{}/{}", h.admin_url.rsplit_once('/').unwrap().0, h.db_name);
+    let mut c = PgConnection::connect(&url).await.unwrap();
+    sqlx::query(
+        "UPDATE projects SET document = jsonb_set(document, '{schemaVersion}', to_jsonb($2::int)) || '{\"futureField\": \"kept\"}'::jsonb WHERE id = $1",
+    )
+    .bind(&id)
+    .bind(future as i32)
+    .execute(&mut c)
+    .await
+    .unwrap();
+    let got = call(&h.app, "GET", &format!("/api/v1/projects/{id}"), Some(&a), None, false).await;
+    assert_eq!(got.status, StatusCode::OK, "{:?}", got.body);
+    assert_eq!(got.body["newerSchema"], future);
+    assert_eq!(got.body["document"]["futureField"], "kept");
+    // Saving this build's document over it is refused with a reason and an action.
+    let put = call(
+        &h.app,
+        "PUT",
+        &format!("/api/v1/projects/{id}"),
+        Some(&a),
+        Some(json!({"baseRevision": 1, "document": created.body["document"]})),
+        true,
+    )
+    .await;
+    assert_eq!(put.status, StatusCode::CONFLICT, "{:?}", put.body);
+    assert_eq!(put.body["code"], "newer_version");
+    assert!(put.body["message"].as_str().unwrap().contains("newer version of Solvor GIS"), "{:?}", put.body);
+    let again = call(&h.app, "GET", &format!("/api/v1/projects/{id}"), Some(&a), None, false).await;
+    assert_eq!(again.body["document"]["futureField"], "kept");
+}
+
+#[tokio::test]
+async fn per_user_quotas_refuse_with_a_reason_and_an_action() {
+    let Some(h) = harness_with(
+        "
+[quotas]
+active_jobs_per_user = 0
+uploads_mb_per_user = 0
+datasets_per_user = 0
+"
+    )
+    .await
+    else {
+        eprintln!("no test database; skipping");
+        return;
+    };
+    let a = register(&h.app, "dave@example.com").await;
+    let created =
+        call(&h.app, "POST", "/api/v1/projects", Some(&a), Some(json!({"document": example()})), true).await;
+    let pid = created.body["id"].as_str().unwrap().to_string();
+    // Datasets: at the limit, a working copy is refused with a reason and an action.
+    let wc = call(&h.app, "POST", &format!("/api/v1/projects/{pid}/datasets/copy-public"), Some(&a),
+        Some(json!({"logicalId": "osm.water"})), true).await;
+    assert_eq!(wc.status, StatusCode::TOO_MANY_REQUESTS, "{:?}", wc.body);
+    assert_eq!(wc.body["code"], "quota_exceeded");
+    assert!(wc.body["action"].as_str().unwrap().contains("Remove layers"));
+    // Jobs: at the limit, a submission is refused the same way.
+    let job = call(&h.app, "POST", &format!("/api/v1/projects/{pid}/jobs"), Some(&a),
+        Some(json!({"steps": [{"spec": {"tool": "buffer", "input": {"kind": "public", "logicalId": "osm.water"}, "distanceM": 10}}]})), true).await;
+    assert_eq!(job.status, StatusCode::TOO_MANY_REQUESTS, "{:?}", job.body);
+    assert_eq!(job.body["code"], "quota_exceeded");
+    // Another account is not affected by this one's usage (quotas are per user).
+    let b = register(&h.app, "erin@example.com").await;
+    assert_eq!(call(&h.app, "GET", "/api/v1/projects", Some(&b), None, false).await.status, StatusCode::OK);
+}
+
+/// Value of an unlabelled (or exactly labelled) metric line in Prometheus text.
+fn metric(text: &str, name: &str) -> Option<f64> {
+    text.lines().find(|l| l.starts_with(&format!("{name} "))).and_then(|l| l.rsplit(' ').next()?.parse().ok())
+}
+
+#[tokio::test]
+async fn metrics_need_the_monitoring_token_and_count_errors_and_queues() {
+    let Some(h) = harness().await else {
+        eprintln!("no test database; skipping");
+        return;
+    };
+    // SAFETY: only this test reads or writes SOLVOR_METRICS_TOKEN.
+    unsafe { std::env::remove_var("SOLVOR_METRICS_TOKEN") };
+    assert_eq!(call(&h.app, "GET", "/api/v1/metrics", None, None, false).await.status, StatusCode::NOT_FOUND);
+    unsafe { std::env::set_var("SOLVOR_METRICS_TOKEN", "monitor-only") };
+    assert_eq!(call(&h.app, "GET", "/api/v1/metrics", None, None, false).await.status, StatusCode::UNAUTHORIZED);
+    // Produce a typed error and a 4xx.
+    assert_eq!(call(&h.app, "GET", "/api/v1/no-such-route", None, None, false).await.status, StatusCode::NOT_FOUND);
+    let req = Request::builder()
+        .method("GET")
+        .uri("/api/v1/metrics")
+        .header(header::AUTHORIZATION, "Bearer monitor-only")
+        .body(Body::empty())
+        .unwrap();
+    let res = h.app.clone().oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let text = String::from_utf8(res.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    assert!(text.contains("# TYPE solvor_http_responses_total counter"), "{text}");
+    assert!(text.lines().any(|l| l.starts_with("solvor_http_responses_total{class=\"4xx\"} ") && !l.ends_with(" 0")), "{text}");
+    assert!(text.lines().any(|l| l.starts_with("solvor_api_errors_total{code=\"not_found\"} ")), "{text}");
+    for name in ["solvor_jobs_queued", "solvor_jobs_oldest_queued_seconds", "solvor_jobs_stale_leases", "solvor_upstream_throttled_total", "solvor_download_errors_total"] {
+        assert!(metric(&text, name).is_some(), "{name} missing: {text}");
+    }
+    assert!(metric(&text, "solvor_database_bytes").unwrap() > 1_000_000.0);
+    unsafe { std::env::remove_var("SOLVOR_METRICS_TOKEN") };
 }
 
 #[tokio::test]

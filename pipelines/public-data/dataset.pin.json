@@ -31,7 +31,8 @@
       "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N51_00_E004_00_DEM/Copernicus_DSM_COG_10_N51_00_E004_00_DEM.tif",
       "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N52_00_E004_00_DEM/Copernicus_DSM_COG_10_N52_00_E004_00_DEM.tif"
     ],
-    "revisionId": "cop-dem-glo30"
+    "revisionId": "cop-dem-glo30",
+    "zFactor": 6
   },
   "naturalEarth": {
     "base": "https://naciscdn.org/naturalearth/50m",

@@ -124,6 +124,39 @@ pub(crate) fn upload_dir(state: &Shared, user: &AuthUser, upload: &str) -> anyho
     Ok(files_root(state)?.join("uploads").join(&user.id).join(upload))
 }
 
+/// Refuse a new dataset when the user is at their dataset limit.
+pub(crate) async fn check_dataset_quota(state: &Shared, user: &AuthUser) -> ApiResult<()> {
+    let (n,): (i64,) = sqlx::query_as("SELECT count(*) FROM solvor_datasets WHERE owner_id = $1")
+        .bind(&user.id)
+        .fetch_one(&state.db)
+        .await?;
+    let max = state.config.quotas.datasets_per_user;
+    if n >= max {
+        return Err(ApiError::new(
+            StatusCode::TOO_MANY_REQUESTS,
+            "quota_exceeded",
+            format!("your account has {n} layers, the limit of {max}"),
+        )
+        .action("Remove layers you no longer need, then try again."));
+    }
+    Ok(())
+}
+
+fn dir_bytes(p: &FsPath) -> u64 {
+    let mut n = 0;
+    let mut stack = vec![p.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
+            match e.file_type() {
+                Ok(t) if t.is_dir() => stack.push(e.path()),
+                Ok(_) => n += e.metadata().map(|m| m.len()).unwrap_or(0),
+                Err(_) => {}
+            }
+        }
+    }
+    n
+}
+
 pub(crate) fn safe_file_name(n: &str) -> Option<String> {
     let base = n.rsplit(['/', '\\']).next()?.trim();
     let s: String = base
@@ -162,6 +195,13 @@ pub async fn upload(
 ) -> ApiResult<Json<Value>> {
     let id = solvor_workspace_data::model::new_id();
     let dir = upload_dir(&state, &user, &id).map_err(classify)?;
+    // Per-user upload space: what this user's earlier uploads still take, plus this one.
+    let mine = dir.parent().map(|p| p.to_path_buf());
+    let used = match mine {
+        Some(p) => tokio::task::spawn_blocking(move || dir_bytes(&p)).await.unwrap_or(0),
+        None => 0,
+    };
+    let quota = state.config.quotas.uploads_mb_per_user << 20;
     tokio::fs::create_dir_all(&dir).await.map_err(ApiError::internal)?;
     let mut total = 0u64;
     let mut files = Vec::new();
@@ -174,6 +214,15 @@ pub async fn upload(
         let mut out = tokio::fs::File::create(&path).await.map_err(ApiError::internal)?;
         while let Some(chunk) = field.chunk().await.map_err(|e| ApiError::bad_request(e.to_string()))? {
             total += chunk.len() as u64;
+            if used + total > quota {
+                let _ = tokio::fs::remove_dir_all(&dir).await;
+                return Err(ApiError::new(
+                    StatusCode::INSUFFICIENT_STORAGE,
+                    "quota_exceeded",
+                    format!("your uploads would use more than your {} MB of upload space", quota >> 20),
+                )
+                .action("Finish or cancel earlier imports to free upload space, then try again."));
+            }
             if total > MAX_UPLOAD_BYTES {
                 let _ = tokio::fs::remove_dir_all(&dir).await;
                 return Err(ApiError::new(
@@ -213,6 +262,7 @@ pub async fn import_upload(
     Json(body): Json<ImportBody>,
 ) -> ApiResult<Json<Value>> {
     owned(&state, &user, &pid).await?;
+    check_dataset_quota(&state, &user).await?;
     let dir = upload_dir(&state, &user, &body.upload_id).map_err(classify)?;
     check_key(&body.options.key, &dir).map_err(classify)?;
     let st = store(&state, &user, &pid);
@@ -242,6 +292,7 @@ pub async fn import_url(
     Json(body): Json<UrlImportBody>,
 ) -> ApiResult<Json<Value>> {
     owned(&state, &user, &pid).await?;
+    check_dataset_quota(&state, &user).await?;
     let p = policy(&state);
     let st = store(&state, &user, &pid);
     let bl = blobs(&state).map_err(classify)?;
@@ -280,6 +331,7 @@ pub async fn copy_public(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     owned(&state, &user, &pid).await?;
+    check_dataset_quota(&state, &user).await?;
     let logical =
         body["logicalId"].as_str().ok_or_else(|| ApiError::bad_request("logicalId missing"))?.to_string();
     let name = body["name"].as_str().map(str::to_string);

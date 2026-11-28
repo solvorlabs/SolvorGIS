@@ -214,9 +214,22 @@ pub struct Matrix {
 
 /// Locate the routing worker: `SOLVOR_ROUTING_WORKER`, next to the running executable (or in
 /// its `routing/` folder), or the repository build under `workers/routing/dist/<target>/bin`.
+/// A verified routing worker from an installed tool pack (set by the desktop host); preferred
+/// over the one bundled with the app, so a tool pack can update or repair it offline.
+static INSTALLED_WORKER: std::sync::RwLock<Option<PathBuf>> = std::sync::RwLock::new(None);
+
+pub fn use_installed_worker(p: Option<PathBuf>) {
+    *INSTALLED_WORKER.write().unwrap_or_else(std::sync::PoisonError::into_inner) = p;
+}
+
 pub fn worker_exe() -> Option<PathBuf> {
     let name = if cfg!(windows) { "solvor-routing-worker.exe" } else { "solvor-routing-worker" };
     if let Some(p) = std::env::var_os("SOLVOR_ROUTING_WORKER").map(PathBuf::from)
+        && p.is_file()
+    {
+        return Some(p);
+    }
+    if let Some(p) = INSTALLED_WORKER.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
         && p.is_file()
     {
         return Some(p);
@@ -283,9 +296,15 @@ fn worker_config(g: &RoutingGraph) -> Result<PathBuf> {
     m.remove("traffic_extract");
     let dir = std::env::temp_dir().join("solvor-routing");
     std::fs::create_dir_all(&dir)?;
-    let path =
-        dir.join(format!("worker-{}-{}.json", g.sha256.get(..12).unwrap_or("graph"), std::process::id()));
-    std::fs::write(&path, serde_json::to_vec(&cfg)?)?;
+    // One file per worker start, written whole before the worker reads it: two routers starting
+    // at once in one process (tests, hosted requests) must never share a half-written config.
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let stem = format!("worker-{}-{}-{n}", g.sha256.get(..12).unwrap_or("graph"), std::process::id());
+    let path = dir.join(format!("{stem}.json"));
+    let tmp = dir.join(format!("{stem}.json.tmp"));
+    std::fs::write(&tmp, serde_json::to_vec(&cfg)?)?;
+    std::fs::rename(&tmp, &path)?;
     Ok(path)
 }
 

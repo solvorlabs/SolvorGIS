@@ -107,6 +107,48 @@ describe("style compiler", () => {
     expect(c.style.layers.every((l) => !("source" in l) || known.has(l.source as string))).toBe(true);
     expect(c.style.layers.some((l) => l.id === "u-l-buildings-fill")).toBe(true);
   });
+
+  /** The example project with one layer's style replaced. */
+  const restyled = (layerId: string, style: Record<string, unknown>): ProjectDocument => ({
+    ...doc,
+    layerTree: updateNode(doc.layerTree, layerId, { style: style as never }),
+  });
+  const layerOf = (c: ReturnType<typeof compileStyle>, id: string) => c.style.layers.find((l) => l.id === id) as Record<string, unknown> & { paint: Record<string, unknown>; layout: Record<string, unknown> };
+
+  it("single symbol: every feature gets the layer colour, with no data-driven expression", () => {
+    const c = compileStyle(fullCatalog, restyled("l-buildings", { color: "#2a9d8f", outlineColor: "#1d6f66", renderer: { type: "single" } }), fakeTransport());
+    const fill = layerOf(c, "u-l-buildings-fill");
+    expect(fill.paint["fill-color"]).toEqual(["case", ["boolean", ["feature-state", "selected"], false], expect.any(String), "#2a9d8f"]);
+    expect(layerOf(c, "u-l-buildings-outline").paint["line-color"]).toContain("#1d6f66");
+    expect(fill.filter).toBeUndefined();
+  });
+
+  it("heatmap: one heatmap layer, count density or the sum of a weight field, with radius and colour ramp", () => {
+    const count = compileStyle(fullCatalog, restyled("l-pois", { renderer: { type: "heatmap", radiusPx: 30, intensity: 1.5, ramp: "viridis" } }), fakeTransport());
+    const heat = layerOf(count, "u-l-pois-heat");
+    expect(heat.type).toBe("heatmap");
+    expect(heat.paint["heatmap-weight"]).toBe(1);
+    expect(heat.paint["heatmap-radius"]).toBe(30);
+    expect(heat.paint["heatmap-intensity"]).toBe(1.5);
+    const ramp = heat.paint["heatmap-color"] as unknown[];
+    expect(ramp.slice(0, 5)).toEqual(["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(0,0,0,0)"]);
+    expect(ramp.length).toBe(5 + 2 * 6);
+    expect(count.style.layers.some((l) => l.id === "u-l-pois-circle")).toBe(false);
+    const weighted = compileStyle(fullCatalog, restyled("l-pois", { renderer: { type: "heatmap", weightField: "visitors" } }), fakeTransport());
+    expect(layerOf(weighted, "u-l-pois-heat").paint["heatmap-weight"]).toEqual(["max", 0, ["to-number", ["get", "visitors"], 0]]);
+  });
+
+  it("scale-dependent labels appear only between their zoom levels", () => {
+    const c = compileStyle(fullCatalog, restyled("l-roads", { label: { expression: "{name}", minZoom: 15, maxZoom: 18 } }), fakeTransport());
+    const label = layerOf(c, "u-l-roads-label");
+    expect(label.type).toBe("symbol");
+    expect(label.minzoom).toBe(15);
+    expect(label.maxzoom).toBe(18);
+    expect(label.layout["symbol-placement"]).toBe("line");
+    const always = compileStyle(fullCatalog, restyled("l-roads", { label: { expression: "{name}" } }), fakeTransport());
+    expect(layerOf(always, "u-l-roads-label").minzoom).toBeUndefined();
+    expect(layerOf(always, "u-l-roads-label").maxzoom).toBeUndefined();
+  });
 });
 
 describe("autosave", () => {

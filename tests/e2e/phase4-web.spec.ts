@@ -169,6 +169,12 @@ test("EO-02/05/07 and ANALYSIS-04: display styles, cloud-masked NDVI exported, c
   await page.getByRole("listitem", { name: sept.name }).getByRole("button", { name: sept.name, exact: true }).click();
   const style = page.getByTestId("raster-style").first();
   await expect(style).toBeVisible({ timeout: 20_000 });
+  // True colour (B04, B03, B02) first: the bands of a Sentinel-2 scene by name, in display order.
+  await style.getByLabel("Band preset").selectOption({ label: "True colour (red, green, blue)" });
+  const bandNo = (name: string) => String((sept.raster?.bandNames ?? []).findIndex((b) => b.toUpperCase().replace(/_\d+M$/, "") === name) + 1);
+  await expect(style.getByLabel("Red band")).toHaveValue(bandNo("B04"));
+  await expect(style.getByLabel("Green band")).toHaveValue(bandNo("B03"));
+  await expect(style.getByLabel("Blue band")).toHaveValue(bandNo("B02"));
   await style.getByLabel("Band preset").selectOption({ label: "False colour (NIR, red, green)" });
   await expect(style.getByLabel("Red band")).toHaveValue("4");
   await style.getByLabel("Stretch maximum 1").fill("4000");

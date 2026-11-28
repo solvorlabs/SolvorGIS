@@ -1,0 +1,32 @@
+---
+import Base from "../layouts/Base.astro";
+import { SITE } from "../data/site";
+
+const faqs: Array<{ q: string; a: string }> = [
+  { q: "Windows says the publisher is unknown, or SmartScreen blocks the installer", a: "This release is signed with a test certificate. Check the installer's SHA-256 against the <a href=\"/download/#desktop\">download page</a> (<code>Get-FileHash .\\Solvor-GIS_0.1.0_x64-setup.exe</code>), then choose <em>More info → Run anyway</em>. A trusted certificate comes with a later release." },
+  { q: "The app says WebView2 is missing, or the window stays blank", a: "Solvor GIS draws its window with Microsoft Edge WebView2, included with Windows 11. Install the WebView2 Runtime from Microsoft, or use the <strong>offline installer</strong>, which carries it. Your organisation may block WebView2 by policy; ask your administrator to allow it." },
+  { q: "Do I need an account?", a: "Not on the desktop. Accounts are only for the web app, where your projects are stored on a server." },
+  { q: "Does it work without internet?", a: "Yes. The built-in example region and any <a href=\"/docs/offline/\">region pack</a> you install work fully offline: map, search, directions, population, terrain, imagery, editing, analysis and print. The app never silently goes online; features that need a connection say so." },
+  { q: "\"The data set could not be verified\" when opening the app or a region", a: "A file of the installed data changed or is incomplete (an interrupted copy, disk trouble, antivirus). Reinstall the region pack, or for the built-in region, run the installer again. Your projects are not affected." },
+  { q: "Online maps, search or \"Data for this area\" don't load", a: "These use free public services. Check your connection; a company proxy or firewall may block them (they use HTTPS to openfreemap.org, photon.komoot.io, overpass-api.de, valhalla1.openstreetmap.de and others listed in About). When a service is busy the app says so and tries again; you can cancel and retry later." },
+  { q: "The map is slow or blank on an older computer", a: "Update your graphics driver. Turn off 3D and close other heavy apps. On computers with 8 GB of memory, large 3D scenes may be slow." },
+  { q: "A project says it was saved by a newer version and opens read-only", a: "A newer Solvor GIS saved it in a newer format. It opens read-only so the older version never overwrites it. Install the newer version to edit it." },
+  { q: "Where are my projects stored? How do I move them to another computer?", a: "In <code>%APPDATA%\\dev.solvor.desktop\\workspace</code>. To move one, use <strong>Offline → Build from this device</strong> to save it as a package file, then import it on the other computer." },
+  { q: "How much disk does a region need?", a: "A city is 50–150 MB. A whole country with every part is several gigabytes; you can leave out parts such as buildings or imagery to save space." },
+  { q: "Can I use Solvor GIS for my work, and what about the data's licences?", a: "What the software licence allows is set out in the <a href=\"/terms/\">terms of use</a>. The data has its own licences: OpenStreetMap (ODbL), for example, needs attribution, which the app adds to exports and printed maps automatically." },
+  { q: "Is there a macOS or Linux version?", a: "Not yet. The web app works on any platform: <a href=\"/try/\">try it online</a>." },
+];
+---
+<Base title="FAQ and troubleshooting" description="Answers to common questions and fixes for installation problems and errors in Solvor GIS.">
+  <div class="wrap page prose">
+    <h1>FAQ and troubleshooting</h1>
+    <p>Can't find your answer? <a href="/support/">Contact support</a>, or use <strong>? → Report a problem</strong> in the app, which prepares a report you can review before sending.</p>
+    {faqs.map((f) => (
+      <details>
+        <summary>{f.q}</summary>
+        <p set:html={f.a} />
+      </details>
+    ))}
+    <p style="margin-top:28px">Still stuck? Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
+  </div>
+</Base>

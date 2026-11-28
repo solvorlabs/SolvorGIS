@@ -129,6 +129,13 @@ export function localData(base: string): UserDataApi {
         return () => void off.then((f) => f());
       },
     },
+    tools: {
+      list: () => call("tools_list"),
+      async importFile(file) {
+        const uploadId = await uploadFiles([file]);
+        return call("tools_install", { path: null, uploadId });
+      },
+    },
     packages: {
       fetch: (url) => call("pkg_fetch", { url }),
       download: (url) => call("pkg_download", { url }),

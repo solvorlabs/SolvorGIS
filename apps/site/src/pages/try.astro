@@ -1,0 +1,36 @@
+---
+import Base from "../layouts/Base.astro";
+import { SITE } from "../data/site";
+---
+<Base title="Try online" description="Use Solvor GIS in your browser: the same workspace and project format as the desktop app, no installation.">
+  <div class="wrap page">
+    <div class="split">
+      <div>
+        <h1 style="font-size:clamp(34px,4.6vw,52px);letter-spacing:-0.03em;line-height:1.05;margin:0 0 14px">Try Solvor GIS in your browser</h1>
+        <p class="section-lede">The web app has the same workspace and project format as the desktop app. Create a free account, open the example project, or start anywhere in the world.</p>
+        <div class="btn-row">
+          <a class="btn primary" href={SITE.app}>Open the web app</a>
+          <a class="btn" href="/download/">Or download for Windows</a>
+        </div>
+        <p class="meta" style="color:var(--muted);font-size:14px;margin-top:14px">Works in Edge, Chrome and Safari, on computers, tablets and phones.</p>
+      </div>
+      <div class="shot"><img src="/screens/workspace.png" alt="The Solvor GIS web app with the example project open." width="1600" height="1000" /></div>
+    </div>
+
+    <section class="prose" style="margin-top:48px">
+      <h2>What you can do online</h2>
+      <ul>
+        <li><strong>The example project:</strong> a ready-made city with buildings, roads, search, routing and population, to explore every tool.</li>
+        <li><strong>Anywhere in the world:</strong> start a blank project at any place; basemaps, search, data for the view, directions, drive-time areas, elevation and population come from free online services.</li>
+        <li><strong>Your own data:</strong> upload files (up to 512 MB per upload), connect web services, edit, analyse and print.</li>
+        <li><strong>Share:</strong> publish a read-only map with a link; open your projects later from any browser.</li>
+      </ul>
+      <h2>Good to know</h2>
+      <ul>
+        <li>An account is needed so your projects can be saved. We store only your email and a password hash: see the <a href="/privacy/">privacy policy</a>.</li>
+        <li>Accounts have fair-use limits on running jobs, upload space and layers, so the service stays available to everyone.</li>
+        <li>For offline work, large regions or heavy analysis, use the <a href="/download/">desktop app</a>; it opens the same projects.</li>
+      </ul>
+    </section>
+  </div>
+</Base>

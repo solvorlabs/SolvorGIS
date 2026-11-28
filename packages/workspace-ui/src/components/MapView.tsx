@@ -6,7 +6,7 @@ import { notify } from "../notify";
 import { ONLINE_TERRAIN_ID, TERRARIUM, basemapKind, basemapProperties, elevationAnywhere, onlineAllowed, outsideRegion, nearbyPlaces, pickBasemapFeature, reversePlace } from "../online";
 import { type MenuItem, openMenu } from "./ContextMenu";
 import { CopyIcon } from "./icons";
-import { ensureMapLibre } from "../maplibre";
+import { TILE_CACHE_TILES, ensureMapLibre } from "../maplibre";
 import { circlePolygon, runSelection } from "../selection";
 import { type Workspace, useWs } from "../store";
 import { attachEditing, commitSketch, snappedPoint } from "../editing";
@@ -68,6 +68,10 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       maxPitch: 0,
       dragRotate: true,
       keyboard: true,
+      // Memory budget (Phase 8): keep a bounded tile cache, so panning around a dense project does
+      // not grow the renderer and GPU memory without limit.
+      maxTileCacheSize: TILE_CACHE_TILES,
+      maxTileCacheZoomLevels: 3,
     });
     ws.setState({ styleLayers: compiled.layers, missingDatasets: compiled.missingDatasets, timeGaps: compiled.timeGaps });
     mapRef.current = map;

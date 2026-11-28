@@ -1,0 +1,42 @@
+# Production config for the single-VM deployment. Copy to /etc/solvor/production.toml.
+# Non-secret values only: credentials come from /etc/solvor/solvor.env (see infra/vm/README.md).
+environment = "production"
+
+[api]
+# Only Caddy talks to the API.
+bind = "127.0.0.1:8080"
+public_base_url = "https://app.gis.solvor.co.in"
+secure_cookies = true
+
+[storage]
+object_store = "file:///srv/solvor/files"
+database_url_env = "SOLVOR_DATABASE_URL"
+
+[desktop]
+update_checks = true
+telemetry = false
+
+[data]
+# The example data set (an unpacked data set folder); `current` is a symlink.
+dataset_dir = "/srv/solvor/datasets/current"
+
+[web]
+# The web app build (apps/web/dist); `current` is a symlink to a versioned folder.
+static_dir = "/srv/solvor/web/current"
+
+[services]
+# Users may connect web services; never let them reach this VM's own network.
+allow_private_hosts = false
+
+[jobs]
+enabled = true
+interactive_workers = 4
+slow_workers = 2
+lease_secs = 30
+cancel_grace_secs = 5
+scratch_budget_mb = 8192
+
+[quotas]
+active_jobs_per_user = 10
+uploads_mb_per_user = 2048
+datasets_per_user = 1000

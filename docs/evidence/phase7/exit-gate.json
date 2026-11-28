@@ -1,15 +1,15 @@
 {
-  "generated": "2026-11-27T00:44:07+0530",
+  "generated": "2026-11-27T22:07:48+0530",
   "platform": "win32",
   "dataset": "solvor-delft/2026.11.22-6680e4c4",
   "web": {
     "exit": 0,
-    "seconds": 30.7,
+    "seconds": 31.8,
     "tests": [
       {
         "title": "linked imagery comparison, a chart filters the map, styles, print and every export format (hosted)",
         "status": "passed",
-        "ms": 29463,
+        "ms": 30485,
         "error": null
       }
     ]
@@ -17,7 +17,7 @@
   "install": {
     "mode": "NSIS per-user silent install into an empty folder",
     "installer": "Solvor GIS_0.1.0_x64-setup.exe",
-    "installerSha256": "aac377dbcc92a1d94c7d601e4f4daf5655f62f604a861fd6062adf255f68ed2e",
+    "installerSha256": "f3544317c79b296b858a783151c68d98999630fb91360349458d0216413ca81d",
     "cairoBundled": true,
     "datasetBundled": true,
     "env": "PATH = Windows system folders only; fresh workspace; networking blocked",
@@ -25,24 +25,24 @@
   },
   "desktop": {
     "exit": 0,
-    "seconds": 31.2,
+    "seconds": 30.8,
     "tests": [
       {
         "title": "@offline linked imagery comparison, a chart filters the map, styles, print and every export format on a clean install",
         "status": "passed",
-        "ms": 30151,
+        "ms": 29628,
         "error": null
       }
     ]
   },
   "readers": {
     "exit": 0,
-    "seconds": 6.6,
+    "seconds": 6.9,
     "tests": [
       {
         "title": "exported SVG and PDF open in independent readers",
         "status": "passed",
-        "ms": 5527,
+        "ms": 5709,
         "error": null
       }
     ]
@@ -93,16 +93,16 @@
         "dragFollow": {
           "left": {
             "center": [
-              11.266779183045855,
-              43.77270619922672
+              11.266764916973898,
+              43.77270409120331
             ],
             "zoom": 14.25,
             "bearing": 15
           },
           "right": {
             "center": [
-              11.266779183045855,
-              43.77270619922672
+              11.266764916973898,
+              43.77270409120331
             ],
             "zoom": 14.25,
             "bearing": 15
@@ -126,8 +126,8 @@
           },
           "right": {
             "center": [
-              11.266779183045855,
-              43.77270619922672
+              11.266764916973898,
+              43.77270409120331
             ],
             "zoom": 14.25,
             "bearing": 15
@@ -211,8 +211,8 @@
         "categories": 12
       },
       "print": {
-        "previewDigestA4": "2098706ada2d5cc522ee5eb1f49cbd689d66fe11e946d89c0a19ee0c551b9c76",
-        "previewDigest": "f082a259cb2f177461c0b747d21a779c9d1cd968f12e400b8b22bcc5993621eb",
+        "previewDigestA4": "191a8e88338b16e87f74298b10d6e51753682e74d0b3e69629a9e3aecbe5ce45",
+        "previewDigest": "2c59cc37f0348144f34443fc7be5695036a14a1c85d812a9ff67ee935b71030a",
         "previewReport": "274 labels placed, 761 left out where they would overlap \u00b7 scale bar 200 m = 40.00 mm \u00b7 legend too long for its box (enlarge it)",
         "layout": {
           "elements": [
@@ -221,7 +221,7 @@
               "hMm": 12,
               "id": "el-title",
               "sizePt": 18,
-              "text": "Delft example",
+              "text": "Example project",
               "type": "title",
               "wMm": 200,
               "xMm": 10,
@@ -282,7 +282,7 @@
             ],
             "scale": 5000
           },
-          "name": "Delft example \u2013 A4",
+          "name": "Example project \u2013 A4",
           "page": {
             "heightMm": 297,
             "orientation": "landscape",
@@ -291,47 +291,47 @@
           }
         },
         "files": {
-          "pdf": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\web-pdf-Delft-example-A4.pdf",
-          "svg": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\web-svg-Delft-example-A4.svg",
-          "png": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\web-png-Delft-example-A4.png",
-          "jpeg": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\web-jpeg-Delft-example-A4.jpg",
-          "geotiff": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\web-geotiff-Delft-example-A4.tif"
+          "pdf": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\web-pdf-Example-project-A4.pdf",
+          "svg": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\web-svg-Example-project-A4.svg",
+          "png": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\web-png-Example-project-A4.png",
+          "jpeg": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\web-jpeg-Example-project-A4.jpg",
+          "geotiff": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\web-geotiff-Example-project-A4.tif"
         },
         "results": {
-          "pdf": "Downloaded Delft-example-A4.pdf",
-          "svg": "Downloaded Delft-example-A4.svg",
-          "png": "Downloaded Delft-example-A4.png \u00b7 2480 \u00d7 1754 px",
-          "jpeg": "Downloaded Delft-example-A4.jpg \u00b7 2480 \u00d7 1754 px",
-          "geotiff": "Downloaded Delft-example-A4.tif \u00b7 2362 \u00d7 1530 px"
+          "pdf": "Downloaded Example-project-A4.pdf",
+          "svg": "Downloaded Example-project-A4.svg",
+          "png": "Downloaded Example-project-A4.png \u00b7 2480 \u00d7 1754 px",
+          "jpeg": "Downloaded Example-project-A4.jpg \u00b7 2480 \u00d7 1754 px",
+          "geotiff": "Downloaded Example-project-A4.tif \u00b7 2362 \u00d7 1530 px"
         },
         "dpi": 150
       },
       "handoff": {
-        "style": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\web-style-Delft-example-style.json",
-        "legend": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\web-legend-Delft-example-legend.svg"
+        "style": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\web-style-Example-project-style.json",
+        "legend": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\web-legend-Example-project-legend.svg"
       },
       "apiExport": {
-        "digest": "f082a259cb2f177461c0b747d21a779c9d1cd968f12e400b8b22bcc5993621eb",
+        "digest": "2c59cc37f0348144f34443fc7be5695036a14a1c85d812a9ff67ee935b71030a",
         "dpi": 100,
         "height": 1169,
         "labelsPlaced": 274,
         "labelsSkipped": 761,
         "width": 1654
       },
-      "projectId": "project_01M8CMPH2HZ1V7G2SKEMT73XMH",
+      "projectId": "project_01M8EXXKXN3VCN2M0FMNQFEMTD",
       "readers": {
         "pdf": {
           "reader": "PDF.js 6.4.299",
           "pages": 1,
           "widthPt": 1190.551181,
           "heightPt": 841.889764,
-          "inkRatio": 0.7116764176058921,
+          "inkRatio": 0.7118318481085304,
           "textSample": "Expresso Il Tartufo Wibra Albert Heijn BizStay IHE, Oude Delft 95 De Flinstones Sing-A-Long Kobi's Grill Warung Mini J.C. van Marken Bertels Groenten en Fruit Marktgarage Het Blauwe Hart Prinsenhofgarage Jumbo Mock and Munch OoJPH Women & Kids wear   Lakila ART & CASEY Delft D\u00f6ner Hoek Albert Heijn to go Smullers Coffee-star Saman Supermarkt The Hairstudio Delft Edith Lachovitsky Margaretha Velman",
           "hasTitle": true,
           "hasOsm": true,
           "vectorOps": 48868,
           "imageOps": 0,
-          "subject": "solvor-scene:f082a259cb2f177461c0b747d21a779c9d1cd968f12e400b8b22bcc5993621eb"
+          "subject": "solvor-scene:2c59cc37f0348144f34443fc7be5695036a14a1c85d812a9ff67ee935b71030a"
         },
         "svg": {
           "reader": "Edg/158.0.0.0 SVG",
@@ -340,9 +340,9 @@
           "naturalHeightCssPx": 1123,
           "widthAttr": "1190.551181pt",
           "heightAttr": "841.889764pt",
-          "paths": 27604,
+          "paths": 27607,
           "images": 0,
-          "inkRatio": 0.6669550740909695
+          "inkRatio": 0.6670560727998693
         }
       }
     },
@@ -391,16 +391,16 @@
         "dragFollow": {
           "left": {
             "center": [
-              11.266760346828505,
-              43.77270341589289
+              11.266757055167545,
+              43.77270292950115
             ],
             "zoom": 14.25,
             "bearing": 15
           },
           "right": {
             "center": [
-              11.266760346828505,
-              43.77270341589289
+              11.266757055167545,
+              43.77270292950115
             ],
             "zoom": 14.25,
             "bearing": 15
@@ -424,8 +424,8 @@
           },
           "right": {
             "center": [
-              11.266760346828505,
-              43.77270341589289
+              11.266757055167545,
+              43.77270292950115
             ],
             "zoom": 14.25,
             "bearing": 15
@@ -509,8 +509,8 @@
         "categories": 12
       },
       "print": {
-        "previewDigestA4": "2098706ada2d5cc522ee5eb1f49cbd689d66fe11e946d89c0a19ee0c551b9c76",
-        "previewDigest": "f082a259cb2f177461c0b747d21a779c9d1cd968f12e400b8b22bcc5993621eb",
+        "previewDigestA4": "191a8e88338b16e87f74298b10d6e51753682e74d0b3e69629a9e3aecbe5ce45",
+        "previewDigest": "2c59cc37f0348144f34443fc7be5695036a14a1c85d812a9ff67ee935b71030a",
         "previewReport": "274 labels placed, 761 left out where they would overlap \u00b7 scale bar 200 m = 40.00 mm \u00b7 legend too long for its box (enlarge it)",
         "layout": {
           "elements": [
@@ -519,7 +519,7 @@
               "hMm": 12,
               "id": "el-title",
               "sizePt": 18,
-              "text": "Delft example",
+              "text": "Example project",
               "type": "title",
               "wMm": 200,
               "xMm": 10,
@@ -580,7 +580,7 @@
             ],
             "scale": 5000
           },
-          "name": "Delft example \u2013 A4",
+          "name": "Example project \u2013 A4",
           "page": {
             "heightMm": 297,
             "orientation": "landscape",
@@ -589,18 +589,18 @@
           }
         },
         "files": {
-          "pdf": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Delft-example-A4.pdf",
-          "svg": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Delft-example-A4.svg",
-          "png": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Delft-example-A4.png",
-          "jpeg": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Delft-example-A4.jpg",
-          "geotiff": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Delft-example-A4.tif"
+          "pdf": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Example-project-A4.pdf",
+          "svg": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Example-project-A4.svg",
+          "png": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Example-project-A4.png",
+          "jpeg": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Example-project-A4.jpg",
+          "geotiff": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Example-project-A4.tif"
         },
         "results": {
-          "pdf": "Saved C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Delft-example-A4.pdf",
-          "svg": "Saved C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Delft-example-A4.svg",
-          "png": "Saved C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Delft-example-A4.png \u00b7 2480 \u00d7 1754 px",
-          "jpeg": "Saved C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Delft-example-A4.jpg \u00b7 2480 \u00d7 1754 px",
-          "geotiff": "Saved C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Delft-example-A4.tif \u00b7 2362 \u00d7 1530 px"
+          "pdf": "Saved C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Example-project-A4.pdf",
+          "svg": "Saved C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Example-project-A4.svg",
+          "png": "Saved C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Example-project-A4.png \u00b7 2480 \u00d7 1754 px",
+          "jpeg": "Saved C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Example-project-A4.jpg \u00b7 2480 \u00d7 1754 px",
+          "geotiff": "Saved C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Example-project-A4.tif \u00b7 2362 \u00d7 1530 px"
         },
         "dpi": 150
       },
@@ -609,12 +609,12 @@
         "legend": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-exports\\Phase-7-desktop-legend.svg"
       },
       "apiExport": {
-        "digest": "f082a259cb2f177461c0b747d21a779c9d1cd968f12e400b8b22bcc5993621eb",
+        "digest": "2c59cc37f0348144f34443fc7be5695036a14a1c85d812a9ff67ee935b71030a",
         "width": 1654,
         "height": 1169,
-        "path": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-api\\Delft-example-A4.png"
+        "path": "C:\\Users\\pc\\Desktop\\Solvor GIS\\tests\\proof-output\\phase7\\desktop-api\\Example-project-A4.png"
       },
-      "projectId": "project_01M8CMQM5GBPDSYFJDPJ15THGM",
+      "projectId": "project_01M8EXYRAYNP18DRCTDXMZZPHE",
       "externalRequests": [],
       "canary": "blocked",
       "readers": {
@@ -623,13 +623,13 @@
           "pages": 1,
           "widthPt": 1190.551181,
           "heightPt": 841.889764,
-          "inkRatio": 0.7116963445934098,
+          "inkRatio": 0.7118637312885587,
           "textSample": "Expresso Il Tartufo Wibra Albert Heijn BizStay IHE, Oude Delft 95 De Flinstones Sing-A-Long Kobi's Grill Warung Mini J.C. van Marken Bertels Groenten en Fruit Marktgarage Het Blauwe Hart Prinsenhofgarage Jumbo Mock and Munch OoJPH Women & Kids wear   Lakila ART & CASEY Delft D\u00f6ner Hoek Albert Heijn to go Smullers Coffee-star Saman Supermarkt The Hairstudio Delft Edith Lachovitsky Margaretha Velman",
           "hasTitle": true,
           "hasOsm": true,
           "vectorOps": 48868,
           "imageOps": 0,
-          "subject": "solvor-scene:f082a259cb2f177461c0b747d21a779c9d1cd968f12e400b8b22bcc5993621eb"
+          "subject": "solvor-scene:2c59cc37f0348144f34443fc7be5695036a14a1c85d812a9ff67ee935b71030a"
         },
         "svg": {
           "reader": "Edg/158.0.0.0 SVG",
@@ -638,9 +638,9 @@
           "naturalHeightCssPx": 1123,
           "widthAttr": "1190.551181pt",
           "heightAttr": "841.889764pt",
-          "paths": 27604,
+          "paths": 27607,
           "images": 0,
-          "inkRatio": 0.6669550740909695
+          "inkRatio": 0.6670560727998693
         }
       }
     }
@@ -684,23 +684,23 @@
             "m": 0
           },
           "vector": true,
-          "subject": "solvor-scene:f082a259cb2f177461c0b747d21a779c9d1cd968f12e400b8b22bcc5993621eb",
-          "title": "Delft example \u2013 A4",
+          "subject": "solvor-scene:2c59cc37f0348144f34443fc7be5695036a14a1c85d812a9ff67ee935b71030a",
+          "title": "Example project \u2013 A4",
           "matches": true,
-          "sha256": "eb7d402738c59d2dc986bae78573b16c7675b0a0127ab3a9a77b1ec3a2b143ab",
-          "bytes": 2569215
+          "sha256": "89b2f6059556d52a74a71aac8669d37a11b1653246eb07a5a57ab2e67ffd8aec",
+          "bytes": 2569226
         },
         "svg": {
           "reader": "Python ElementTree",
           "widthMm": 419.99999996388885,
           "heightMm": 297.00000007777777,
           "pageMatches": true,
-          "paths": 27604,
-          "glyphUses": 3975,
+          "paths": 27607,
+          "glyphUses": 3977,
           "vector": true,
           "matches": true,
-          "sha256": "42f5f9c9078749ed68da175c6ab681212c917c39644d1bb37abf8f5fdbe41d1a",
-          "bytes": 16842875
+          "sha256": "99572b040d8955264021eb359b42670723762d7a96a43ab3a8930eb1a6704c6c",
+          "bytes": 16845733
         },
         "png": {
           "reader": "GDAL 3.12.3 (PNG)",
@@ -722,8 +722,8 @@
           "dpi": 150.01,
           "dpiMatches": true,
           "matches": true,
-          "sha256": "b0dc41da3a885a51e97054ca90e7c88c166248931dba4929546bd2fda459d1d5",
-          "bytes": 5300290
+          "sha256": "cda9bcf80535ce8c1a7cec478b97750d8c4199cce5325e1ee8874f9ea91b7490",
+          "bytes": 5301282
         },
         "jpeg": {
           "reader": "GDAL 3.12.3 (JPEG)",
@@ -741,8 +741,8 @@
           "background": 255,
           "dpiMatches": true,
           "matches": true,
-          "sha256": "9553f3632e14aede6ee164ac0146423ad05ed6d2b18604a173d1569d8a73b7c1",
-          "bytes": 1730617
+          "sha256": "1d210f346d1fa8627e134ca36673fbe3c5e62cb80a438c51b78d353d73c98c94",
+          "bytes": 1731694
         },
         "geotiff": {
           "reader": "GDAL 3.12.3 (GTiff)",
@@ -778,10 +778,10 @@
           "originErrorM": 0.0,
           "resRelError": 0.0003087849312951645,
           "extentMatches": true,
-          "metadata": "f082a259cb2f177461c0b747d21a779c9d1cd968f12e400b8b22bcc5993621eb",
+          "metadata": "2c59cc37f0348144f34443fc7be5695036a14a1c85d812a9ff67ee935b71030a",
           "dpiMatches": true,
           "matches": true,
-          "sha256": "f9203c70c224c98ddb132e77d4d788a8ba30263550ee4726cc986b770dcf5e2c",
+          "sha256": "c92a3831ec24c83e187d942ed4f92b6645b62a5f8592cd6a11bc23a047bf80ca",
           "bytes": 3892736
         },
         "allFormats": true
@@ -838,23 +838,23 @@
             "m": 0
           },
           "vector": true,
-          "subject": "solvor-scene:f082a259cb2f177461c0b747d21a779c9d1cd968f12e400b8b22bcc5993621eb",
-          "title": "Delft example \u2013 A4",
+          "subject": "solvor-scene:2c59cc37f0348144f34443fc7be5695036a14a1c85d812a9ff67ee935b71030a",
+          "title": "Example project \u2013 A4",
           "matches": true,
-          "sha256": "eb7d402738c59d2dc986bae78573b16c7675b0a0127ab3a9a77b1ec3a2b143ab",
-          "bytes": 2569215
+          "sha256": "89b2f6059556d52a74a71aac8669d37a11b1653246eb07a5a57ab2e67ffd8aec",
+          "bytes": 2569226
         },
         "svg": {
           "reader": "Python ElementTree",
           "widthMm": 419.99999996388885,
           "heightMm": 297.00000007777777,
           "pageMatches": true,
-          "paths": 27604,
-          "glyphUses": 3975,
+          "paths": 27607,
+          "glyphUses": 3977,
           "vector": true,
           "matches": true,
-          "sha256": "42f5f9c9078749ed68da175c6ab681212c917c39644d1bb37abf8f5fdbe41d1a",
-          "bytes": 16842875
+          "sha256": "99572b040d8955264021eb359b42670723762d7a96a43ab3a8930eb1a6704c6c",
+          "bytes": 16845733
         },
         "png": {
           "reader": "GDAL 3.12.3 (PNG)",
@@ -876,8 +876,8 @@
           "dpi": 150.01,
           "dpiMatches": true,
           "matches": true,
-          "sha256": "b0dc41da3a885a51e97054ca90e7c88c166248931dba4929546bd2fda459d1d5",
-          "bytes": 5300290
+          "sha256": "cda9bcf80535ce8c1a7cec478b97750d8c4199cce5325e1ee8874f9ea91b7490",
+          "bytes": 5301282
         },
         "jpeg": {
           "reader": "GDAL 3.12.3 (JPEG)",
@@ -895,8 +895,8 @@
           "background": 255,
           "dpiMatches": true,
           "matches": true,
-          "sha256": "9553f3632e14aede6ee164ac0146423ad05ed6d2b18604a173d1569d8a73b7c1",
-          "bytes": 1730617
+          "sha256": "1d210f346d1fa8627e134ca36673fbe3c5e62cb80a438c51b78d353d73c98c94",
+          "bytes": 1731694
         },
         "geotiff": {
           "reader": "GDAL 3.12.3 (GTiff)",
@@ -932,10 +932,10 @@
           "originErrorM": 0.0,
           "resRelError": 0.0003087849312951645,
           "extentMatches": true,
-          "metadata": "f082a259cb2f177461c0b747d21a779c9d1cd968f12e400b8b22bcc5993621eb",
+          "metadata": "2c59cc37f0348144f34443fc7be5695036a14a1c85d812a9ff67ee935b71030a",
           "dpiMatches": true,
           "matches": true,
-          "sha256": "f9203c70c224c98ddb132e77d4d788a8ba30263550ee4726cc986b770dcf5e2c",
+          "sha256": "c92a3831ec24c83e187d942ed4f92b6645b62a5f8592cd6a11bc23a047bf80ca",
           "bytes": 3892736
         },
         "allFormats": true
@@ -956,16 +956,16 @@
     },
     "parity": {
       "sceneDigest": {
-        "web": "f082a259cb2f177461c0b747d21a779c9d1cd968f12e400b8b22bcc5993621eb",
-        "desktop": "f082a259cb2f177461c0b747d21a779c9d1cd968f12e400b8b22bcc5993621eb"
+        "web": "2c59cc37f0348144f34443fc7be5695036a14a1c85d812a9ff67ee935b71030a",
+        "desktop": "2c59cc37f0348144f34443fc7be5695036a14a1c85d812a9ff67ee935b71030a"
       },
       "apiDigest": {
-        "web": "f082a259cb2f177461c0b747d21a779c9d1cd968f12e400b8b22bcc5993621eb",
-        "desktop": "f082a259cb2f177461c0b747d21a779c9d1cd968f12e400b8b22bcc5993621eb"
+        "web": "2c59cc37f0348144f34443fc7be5695036a14a1c85d812a9ff67ee935b71030a",
+        "desktop": "2c59cc37f0348144f34443fc7be5695036a14a1c85d812a9ff67ee935b71030a"
       },
       "pngPixels": {
-        "web": "073658c568a7978d80450caa495fde1d14b83f829221a9c39188277bbe35789e",
-        "desktop": "073658c568a7978d80450caa495fde1d14b83f829221a9c39188277bbe35789e"
+        "web": "bdb213fb67e1a376a99a0af2329f973a29e18b8fcad6237560f67636383cceba",
+        "desktop": "bdb213fb67e1a376a99a0af2329f973a29e18b8fcad6237560f67636383cceba"
       },
       "geotiffPixels": {
         "web": "d9e5389a1f80c3d3b1b7c05e56df0237c7bef7718441b19d390242c0dca2e2b6",

@@ -1,0 +1,45 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="System requirements" description="Supported operating systems, hardware and browsers for Solvor GIS, and what it depends on.">
+  <div class="wrap page prose">
+    <h1>System requirements</h1>
+
+    <h2>Desktop</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>Minimum</th><th>Recommended</th></tr></thead>
+        <tbody>
+          <tr><td>Operating system</td><td>Windows 11 x64</td><td>Windows 11 x64, latest updates</td></tr>
+          <tr><td>Processor</td><td>4 cores, x64</td><td>8 cores or more (analysis and imagery use them)</td></tr>
+          <tr><td>Memory</td><td>8 GB</td><td>16 GB or more; 3D scenes use about 1.5 GB</td></tr>
+          <tr><td>Graphics</td><td>DirectX 11 graphics (integrated is fine)</td><td>any current integrated or dedicated GPU</td></tr>
+          <tr><td>Disk</td><td>500 MB for the app, plus the regions you install</td><td>an SSD; a city pack is 50–150 MB, a country a few GB</td></tr>
+          <tr><td>Display</td><td>1280 × 720</td><td>1920 × 1080 or larger; high-DPI screens supported</td></tr>
+          <tr><td>Network</td><td>none (works offline)</td><td>a connection for online basemaps, data anywhere, updates and publishing</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Windows 10 x64 (22H2)</strong> is expected to work but is not tested for this release. <strong>macOS and Linux</strong> are not supported yet.</p>
+
+    <h3>Dependencies</h3>
+    <ul>
+      <li><strong>Microsoft Edge WebView2 Runtime</strong>, included with Windows 11. The standard installer downloads it if missing; the offline installer carries it.</li>
+      <li>Nothing else to install. GDAL, PROJ, GEOS, Cairo and the routing engine are inside the installer, so there are no PATH entries and no separate runtimes.</li>
+    </ul>
+
+    <h2>Web app</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Browser</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Microsoft Edge, Google Chrome (latest)</td><td><span class="tag ok">Supported</span></td></tr>
+          <tr><td>Safari (macOS and iOS)</td><td><span class="tag ok">Supported</span> tested on WebKit</td></tr>
+          <tr><td>Android Chrome</td><td><span class="tag ok">Supported</span> phones and tablets with touch</td></tr>
+          <tr><td>Firefox (latest)</td><td>expected to work; not yet tested</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The web app needs WebGL (any current browser and device) and a connection.</p>
+  </div>
+</Base>

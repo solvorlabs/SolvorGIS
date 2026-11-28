@@ -1,4 +1,4 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
 /**
  * Workflow tests (Phase 1: web / desktop; Phase 2: web-phase2 / desktop-phase2).
@@ -16,7 +16,6 @@ export default defineConfig({
   reporter: [["list"], ["json", { outputFile: "../proof-output/e2e/results.json" }]],
   outputDir: "../proof-output/e2e/artifacts",
   use: {
-    channel: "msedge",
     baseURL: process.env.SOLVOR_WEB_URL ?? "http://127.0.0.1:8787",
     viewport: { width: 1440, height: 900 },
     screenshot: "only-on-failure",
@@ -24,7 +23,8 @@ export default defineConfig({
     // A stuck action fails with its own message instead of running into the test timeout.
     actionTimeout: 30_000,
   },
-  projects: [
+  // Chromium projects use the system Microsoft Edge unless they name another browser.
+  projects: ([
     { name: "web", testMatch: /(^|[/\\])web\.spec\.ts$/ },
     { name: "desktop", testMatch: /(^|[/\\])desktop\.spec\.ts$/ },
     // Phase 2 (tests/phase2/exit_gate.py)
@@ -46,5 +46,22 @@ export default defineConfig({
     { name: "web-phase7", testMatch: /phase7-web\.spec\.ts$/ },
     { name: "desktop-phase7", testMatch: /phase7-desktop\.spec\.ts$/ },
     { name: "readers-phase7", testMatch: /phase7-readers\.spec\.ts$/ },
-  ],
+    // Phase 8 release matrix (tests/phase8/matrix.py): every supported browser family, phones
+    // with touch, and a high-DPI screen.
+    { name: "matrix-edge", testMatch: /phase8-matrix\.spec\.ts$/, use: { channel: "msedge" } },
+    { name: "matrix-chrome", testMatch: /phase8-matrix\.spec\.ts$/, use: { channel: "chrome" } },
+    { name: "matrix-firefox", testMatch: /phase8-matrix\.spec\.ts$/, use: { browserName: "firefox" } },
+    { name: "matrix-webkit", testMatch: /phase8-matrix\.spec\.ts$/, use: { browserName: "webkit" } },
+    { name: "matrix-android", testMatch: /phase8-matrix\.spec\.ts$/, use: { ...devices["Pixel 7"], channel: "chrome" } },
+    { name: "matrix-ios", testMatch: /phase8-matrix\.spec\.ts$/, use: { ...devices["iPhone 14"], browserName: "webkit" } },
+    { name: "matrix-hidpi", testMatch: /phase8-matrix\.spec\.ts$/, use: { channel: "msedge", deviceScaleFactor: 2 } },
+    // Phase 8 budgets: the desktop app over CDP, the hosted app under the benchmark network.
+    { name: "budgets-desktop", testMatch: /phase8-budgets-desktop\.spec\.ts$/ },
+    { name: "budgets-web", testMatch: /phase8-budgets-web\.spec\.ts$/ },
+    // Phase 8 offline walkthrough on the installed app (tests/phase8/walkthrough.py).
+    { name: "walkthrough-desktop", testMatch: /phase8-walkthrough-desktop\.spec\.ts$/ },
+  ] as Array<{ name: string; testMatch: RegExp; use?: Record<string, unknown> }>).map((p) => ({
+    ...p,
+    use: p.use?.browserName ? p.use : { channel: "msedge", ...(p.use ?? {}) },
+  })),
 });

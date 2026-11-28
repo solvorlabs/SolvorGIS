@@ -14,6 +14,8 @@ mod location;
 mod memory;
 mod packs;
 mod tiles;
+mod tools;
+mod update;
 mod userdata;
 mod workspace;
 
@@ -111,6 +113,35 @@ fn sample_memory() -> Value {
     serde_json::to_value(memory::process_tree()).unwrap_or(Value::Null)
 }
 
+/// The start screen (or a stage after it) is ready for input: time since the process started
+/// and the private memory of the app's processes. With `SOLVOR_STARTUP_REPORT=<file>` (the
+/// Phase 8 budget harness) one JSON line per stage is appended to that file. `delayMs` samples
+/// memory later, so a test can detach its debugger first (attached tools inflate memory).
+#[tauri::command]
+fn app_ready(state: tauri::State<'_, Arc<AppState>>, stage: String, delay_ms: Option<u64>) -> Value {
+    let ms = state.started.elapsed().as_secs_f64() * 1000.0;
+    let sample = move |ms: f64, stage: String| {
+        let v = json!({"stage": stage, "msSinceProcessStart": ms, "memory": memory::process_tree()});
+        if let Some(p) = std::env::var_os("SOLVOR_STARTUP_REPORT") {
+            use std::io::Write;
+            if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(p) {
+                let _ = writeln!(f, "{v}");
+            }
+        }
+        v
+    };
+    match delay_ms {
+        Some(d) => {
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(d));
+                sample(ms, stage);
+            });
+            json!({"scheduled": true})
+        }
+        None => sample(ms, stage),
+    }
+}
+
 #[tauri::command]
 fn rust_stats(state: tauri::State<'_, Arc<AppState>>) -> Value {
     stats(&state)
@@ -180,6 +211,7 @@ pub fn run() {
 
     let is_proof = state.launch.proof.is_some();
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(state)
         .register_asynchronous_uri_scheme_protocol("solvor", move |ctx, request, responder| {
             let st = proto_state.clone();
@@ -191,6 +223,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             launch_config,
+            app_ready,
             sample_memory,
             rust_stats,
             proof_report,
@@ -279,6 +312,10 @@ pub fn run() {
             cartography::layout_preview,
             cartography::layout_export,
             cartography::save_export_file,
+            tools::tools_list,
+            tools::tools_install,
+            update::update_check,
+            update::update_install,
         ])
         .setup(move |app| {
             // Per-user workspace (projects, blobs, packs, cache, scratch) and the public data set.
@@ -292,6 +329,7 @@ pub fn run() {
             if let Some(v) = &ws.verify {
                 eprintln!("data set verified: {} files, {:.0} ms", v.files_checked, v.millis);
             }
+            tools::use_installed(&ws.ud);
             app.manage(ws.ud.clone());
             let ws = Arc::new(ws);
             let jobs = jobs::start(ws.clone(), app.handle().clone())

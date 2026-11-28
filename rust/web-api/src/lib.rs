@@ -27,6 +27,7 @@ pub mod eo;
 pub mod error;
 pub mod jobs;
 pub mod location;
+pub mod metrics;
 pub mod projects;
 pub mod publish;
 pub mod userdata;
@@ -76,7 +77,21 @@ pub async fn build_state(config: Config) -> anyhow::Result<Shared> {
     let url = std::env::var(&config.storage.database_url_env)
         .map_err(|_| anyhow::anyhow!("{} is not set", config.storage.database_url_env))?;
     let db = PgPoolOptions::new().max_connections(16).connect(&url).await?;
-    MIGRATOR.run(&db).await?;
+    // Staging and production run migrations as a separate step with the schema owner's
+    // credentials (`solvor-web-api migrate`); the service account cannot change the schema.
+    if std::env::var_os("SOLVOR_SKIP_MIGRATIONS").is_none() {
+        MIGRATOR.run(&db).await?;
+    } else {
+        let applied: i64 = sqlx::query_scalar("SELECT count(*) FROM _sqlx_migrations WHERE success")
+            .fetch_one(&db)
+            .await
+            .map_err(|e| anyhow::anyhow!("the database has not been migrated (run `solvor-web-api migrate`): {e}"))?;
+        anyhow::ensure!(
+            applied as usize >= MIGRATOR.iter().count(),
+            "the database is at migration {applied} of {}: run `solvor-web-api migrate` first",
+            MIGRATOR.iter().count()
+        );
+    }
     let root = config.data_root()?;
     let ds = tokio::task::spawn_blocking(move || DataSet::open(root, true)).await??;
     eprintln!(
@@ -111,6 +126,7 @@ pub fn router(state: Shared) -> Router {
         .route("/auth/login", post(auth::login))
         .route("/auth/logout", post(auth::logout))
         .route("/auth/me", get(auth::me))
+        .route("/metrics", get(metrics::metrics))
         .route("/projects", get(projects::list).post(projects::create))
         .route("/projects/{id}", get(projects::get).put(projects::save).delete(projects::remove))
         .route("/projects/{id}/publications", get(publish::list).post(publish::create))
@@ -209,6 +225,7 @@ pub fn router(state: Shared) -> Router {
         .nest("/api/v1", uploads.merge(print).merge(api))
         .route("/data/{*path}", get(data::serve))
         .layer(middleware::from_fn(csrf_guard))
+        .layer(middleware::from_fn(metrics::count))
         .with_state(state.clone());
 
     if let Some(dir) = state.config.web_dir() {

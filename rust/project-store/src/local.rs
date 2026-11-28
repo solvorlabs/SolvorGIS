@@ -30,6 +30,10 @@ pub enum ProjectError {
     Invalid(String),
     #[error("project data is corrupt and no intact revision remains")]
     Corrupt,
+    #[error(
+        "this project was saved by a newer version of Solvor GIS (project format {0}); it opens read-only here. Install the newer version to edit it"
+    )]
+    NewerVersion(i64),
     #[error(transparent)]
     Migrate(#[from] crate::migrate::MigrateError),
     #[error(transparent)]
@@ -48,6 +52,10 @@ pub struct StoredProject {
     pub recovered_from_revision: Option<i64>,
     /// Schema versions the document was migrated through on open.
     pub migrated_from: Vec<i64>,
+    /// Set when the project was saved by a newer app (its schema version): it opens read-only and
+    /// saves are refused, so an older app never overwrites a newer document.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub newer_schema: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -135,7 +143,7 @@ impl LocalProjectStore {
         Self::insert_revision(&tx, 1, &document)?;
         tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('created_at', ?1)", params![now()])?;
         tx.commit()?;
-        Ok(StoredProject { id, revision: 1, document, recovered_from_revision: None, migrated_from: vec![] })
+        Ok(StoredProject { id, revision: 1, document, recovered_from_revision: None, migrated_from: vec![], newer_schema: None })
     }
 
     fn insert_revision(conn: &Connection, revision: i64, document: &Value) -> Result<(), ProjectError> {
@@ -234,6 +242,7 @@ impl LocalProjectStore {
                 document: migrated,
                 recovered_from_revision: recovered_from,
                 migrated_from: applied,
+                newer_schema: None,
             });
         } else {
             (document, vec![])
@@ -244,6 +253,7 @@ impl LocalProjectStore {
             document,
             recovered_from_revision: recovered_from,
             migrated_from,
+            newer_schema: (schema > solvor_contracts::PROJECT_SCHEMA_VERSION).then_some(schema),
         })
     }
 
@@ -260,6 +270,15 @@ impl LocalProjectStore {
         let mut conn = Self::connect(&path)?;
         let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let head: i64 = tx.query_row("SELECT COALESCE(MAX(revision), 0) FROM revisions", [], |r| r.get(0))?;
+        // Never overwrite a document saved by a newer app with this build's older format.
+        let head_schema: i64 = tx
+            .query_row("SELECT COALESCE(MAX(schema_version), 0) FROM revisions WHERE revision = ?1", params![head], |r| {
+                r.get(0)
+            })
+            .unwrap_or(0);
+        if head_schema > solvor_contracts::PROJECT_SCHEMA_VERSION {
+            return Err(ProjectError::NewerVersion(head_schema));
+        }
         if head != base_revision {
             return Err(ProjectError::Conflict { base: base_revision, head });
         }
@@ -375,4 +394,39 @@ mod tests {
         assert!(store.db_path(&p.id).unwrap().with_file_name("project.sqlite.bak-v1").exists());
         std::fs::remove_dir_all(dir).unwrap();
     }
+
+    #[test]
+    fn a_project_from_a_newer_app_opens_read_only_and_is_never_overwritten() {
+        let (store, dir) = temp_store("newer");
+        let p = store.create(example()).unwrap();
+        // A newer app saved revision 2 in a format this build does not know.
+        let mut newer = p.document.clone();
+        let future = PROJECT_SCHEMA_VERSION_FOR_TESTS + 1;
+        newer["schemaVersion"] = future.into();
+        newer["futureField"] = "kept".into();
+        let conn = Connection::open(store.db_path(&p.id).unwrap()).unwrap();
+        let text = newer.to_string();
+        conn.execute(
+            "INSERT INTO revisions (revision, schema_version, document, sha256, saved_at) VALUES (2, ?1, ?2, ?3, 'x')",
+            params![future, text, digest(&text)],
+        )
+        .unwrap();
+        drop(conn);
+        let back = store.load(&p.id).unwrap();
+        assert_eq!(back.newer_schema, Some(future));
+        assert_eq!(back.revision, 2);
+        assert_eq!(back.document["futureField"], "kept");
+        assert!(back.migrated_from.is_empty());
+        // Saving this build's (older-format) document over it is refused, with a clear reason.
+        let err = store.save(&p.id, &p.document, 2).unwrap_err();
+        assert!(matches!(err, ProjectError::NewerVersion(v) if v == future), "{err}");
+        assert!(err.to_string().contains("newer version of Solvor GIS"));
+        let again = store.load(&p.id).unwrap();
+        assert_eq!((again.revision, again.document["futureField"].as_str()), (2, Some("kept")));
+        // The serialised project tells the UI to open it read-only.
+        assert_eq!(serde_json::to_value(&again).unwrap()["newerSchema"], future);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    const PROJECT_SCHEMA_VERSION_FOR_TESTS: i64 = solvor_contracts::PROJECT_SCHEMA_VERSION;
 }

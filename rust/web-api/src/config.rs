@@ -16,6 +16,27 @@ pub struct Config {
     pub services: ServicesConfig,
     #[serde(default)]
     pub jobs: JobsConfig,
+    #[serde(default)]
+    pub quotas: QuotasConfig,
+}
+
+/// Per-user limits on shared hosted resources (Phase 8). Refusals say which limit and how to
+/// free room; nothing is deleted on the user's behalf.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct QuotasConfig {
+    /// Queued and running analysis jobs at once.
+    pub active_jobs_per_user: i64,
+    /// Space taken by uploads not yet cleaned up.
+    pub uploads_mb_per_user: u64,
+    /// Datasets (imported, copied or derived layers) across all projects.
+    pub datasets_per_user: i64,
+}
+
+impl Default for QuotasConfig {
+    fn default() -> Self {
+        Self { active_jobs_per_user: 20, uploads_mb_per_user: 2048, datasets_per_user: 1000 }
+    }
 }
 
 /// Analysis job runner (Phase 3).

@@ -216,14 +216,15 @@ function SearchBox({ ws }: { ws: Workspace }) {
   const grouped = commands.slice(0, 40).reduce<Record<string, Command[]>>((acc, c) => ((acc[c.category] ??= []).push(c), acc), {});
   let index = -1;
   return (
-    <div className="search" data-tour="search" role="combobox" aria-expanded={open} aria-haspopup="listbox" aria-owns="command-results">
+    <div className="search" data-tour="search" role="combobox" aria-expanded={open} aria-haspopup="listbox" aria-owns={open ? "command-results" : undefined}>
       <input
         ref={input}
         type="search"
         value={q}
         placeholder="Search places, addresses, coordinates, tools (Ctrl+K)"
         aria-label="Search places, addresses, coordinates, tools and layers"
-        aria-controls="command-results"
+        // Points at the results only while they are shown (ARIA references must resolve).
+        aria-controls={open ? "command-results" : undefined}
         aria-activedescendant={open ? `cmd-${active}` : undefined}
         onFocus={() => ws.setState({ commandOpen: true })}
         onBlur={() => setTimeout(() => ws.setState({ commandOpen: false }), 150)}

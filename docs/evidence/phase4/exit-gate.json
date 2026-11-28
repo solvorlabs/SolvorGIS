@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-27T00:50:41+0530",
+  "generated": "2026-11-27T21:57:09+0530",
   "platform": "win32",
   "oracle": {
     "ndviMaskedPixels": 6284,
@@ -30,7 +30,7 @@
   },
   "web": {
     "exit": 0,
-    "seconds": 109.6,
+    "seconds": 110.8,
     "expected": 3,
     "unexpected": 0,
     "tests": [
@@ -62,7 +62,7 @@
   "desktop": {
     "online": {
       "exit": 0,
-      "seconds": 6.4,
+      "seconds": 6.6,
       "expected": 1,
       "unexpected": 0,
       "tests": [
@@ -75,7 +75,7 @@
     },
     "offline": {
       "exit": 0,
-      "seconds": 7.0,
+      "seconds": 7.3,
       "expected": 1,
       "unexpected": 0,
       "tests": [
@@ -96,7 +96,7 @@
         "storeBytes": 2016689,
         "storeFiles": 4
       },
-      "workspace": "C:\\Users\\pc\\AppData\\Local\\Temp\\solvor-p4-ws-iibkqqhe"
+      "workspace": "C:\\Users\\pc\\AppData\\Local\\Temp\\solvor-p4-ws-wdxuxwuy"
     },
     "storageAfter": {
       "blobBytes": 2734716,
@@ -108,7 +108,7 @@
         "storeBytes": 2734716,
         "storeFiles": 7
       },
-      "workspace": "C:\\Users\\pc\\AppData\\Local\\Temp\\solvor-p4-ws-iibkqqhe"
+      "workspace": "C:\\Users\\pc\\AppData\\Local\\Temp\\solvor-p4-ws-wdxuxwuy"
     }
   },
   "checks": {
@@ -147,7 +147,7 @@
     "webStacOfflineEqualsOnline": true,
     "webTileCache": true,
     "desktopNdvi": {
-      "file": "C:\\Users\\pc\\AppData\\Local\\Temp\\solvor-p4-exports-nky9fu1r\\NDVI_2025-08-22.tif",
+      "file": "C:\\Users\\pc\\AppData\\Local\\Temp\\solvor-p4-exports-gmxgk6yp\\NDVI_2025-08-22.tif",
       "geotransform": [
         679850.0,
         10.0,

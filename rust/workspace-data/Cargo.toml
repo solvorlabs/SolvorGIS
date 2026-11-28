@@ -32,6 +32,8 @@ rstar = "0.12"
 geographiclib-rs = "0.2"
 memmap2 = "0.9"
 base64 = "0.22"
+ed25519-dalek = "2"
+zip = { version = "2", default-features = false, features = ["deflate"] }
 unicode-normalization = "0.1"
 solvor-gis-engine = { path = "../gis-engine" }
 solvor-print-export = { path = "../print-export" }

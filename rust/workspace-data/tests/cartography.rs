@@ -244,6 +244,75 @@ fn labels_never_overlap_and_stay_in_the_frame() {
     assert!(r.report.scale_bar.as_deref().unwrap().starts_with("200 m"), "{:?}", r.report.scale_bar);
 }
 
+/// Dark pixels (luminance below 100) of an RGBA PNG inside a page rectangle, at `px_mm` pixels per mm.
+fn ink(path: &Path, px_mm: f64, x_mm: f64, y_mm: f64, w_mm: f64, h_mm: f64) -> usize {
+    let ds = gdal::Dataset::open(path).unwrap();
+    let (x0, y0) = ((x_mm * px_mm) as isize, (y_mm * px_mm) as isize);
+    let (w, h) = ((w_mm * px_mm) as usize, (h_mm * px_mm) as usize);
+    let band = |i: usize| ds.rasterband(i).unwrap().read_as::<u8>((x0, y0), (w, h), (w, h), None).unwrap().data().to_vec();
+    let (r, g, b) = (band(1), band(2), band(3));
+    (0..r.len()).filter(|&i| 0.299 * f64::from(r[i]) + 0.587 * f64::from(g[i]) + 0.114 * f64::from(b[i]) < 100.0).count()
+}
+
+#[test]
+fn north_arrow_turns_with_the_map_and_annotations_point_at_their_place() {
+    let d = scratch("elements");
+    let c = merc(4.36, 52.01);
+    let target = [c[0] + 150.0, c[1] - 120.0];
+    let scene = |bearing: f64| MapScene {
+        page: PageSpec { width_mm: 100.0, height_mm: 80.0, background: Some([1.0, 1.0, 1.0, 1.0]) },
+        frame: Rect { x_mm: 10.0, y_mm: 10.0, w_mm: 80.0, h_mm: 60.0 },
+        center: c,
+        mpp_mm: 10.0,
+        bearing_deg: bearing,
+        layers: vec![],
+        labels: vec![],
+        elements: vec![
+            Element::NorthArrow { rect: Rect { x_mm: 76.0, y_mm: 12.0, w_mm: 12.0, h_mm: 18.0 } },
+            Element::Annotation {
+                rect: Rect { x_mm: 15.0, y_mm: 15.0, w_mm: 30.0, h_mm: 8.0 },
+                text: "Markt".into(),
+                size_pt: 9.0,
+                target: Some(target),
+            },
+        ],
+        title: "elements".into(),
+        digest: String::new(),
+    };
+    // 254 dpi = 10 pixels per mm.
+    let png = |bearing: f64, name: &str| {
+        cartography::export_scene(
+            &scene(bearing),
+            Default::default(),
+            &ExportRequest { format: ExportFormat::Png, dpi: Some(254.0), quality: None, transparent: false },
+            &d,
+            name,
+        )
+        .unwrap()
+        .path
+    };
+    let north = png(0.0, "north");
+    let south = png(180.0, "south");
+    // The arrow: filled on its right half when north is up; turned half a turn, the filled half
+    // is on the left.
+    let (nl, nr) = (ink(&north, 10.0, 76.0, 14.0, 6.0, 15.0), ink(&north, 10.0, 82.0, 14.0, 6.0, 15.0));
+    let (sl, sr) = (ink(&south, 10.0, 76.0, 14.0, 6.0, 15.0), ink(&south, 10.0, 82.0, 14.0, 6.0, 15.0));
+    assert!(nl + nr > 500, "north arrow drawn: {nl} + {nr}");
+    assert!(nr > nl * 2, "north up: filled half on the right ({nl} left, {nr} right)");
+    assert!(sl > sr * 2, "rotated half a turn: filled half on the left ({sl} left, {sr} right)");
+    // The annotation: framed box with its text, and a leader line ending in a dot on the place.
+    let inside = ink(&north, 10.0, 15.3, 15.3, 29.4, 7.4);
+    assert!(inside > 100, "annotation text drawn: {inside}");
+    let top_edge = ink(&north, 10.0, 16.0, 14.95, 28.0, 0.15);
+    assert!(top_edge > 200, "annotation frame drawn: {top_edge}");
+    let (tx, ty) = scene(0.0).to_page(target[0], target[1]);
+    let dot = ink(&north, 10.0, tx - 0.5, ty - 0.5, 1.0, 1.0);
+    assert!(dot > 50, "leader dot at the place ({tx:.1}, {ty:.1} mm): {dot}");
+    // Halfway along the leader (box bottom centre to the place) is ink too.
+    let (mx, my) = ((30.0 + tx) / 2.0, (23.0 + ty) / 2.0);
+    assert!(ink(&north, 10.0, mx - 0.6, my - 0.6, 1.2, 1.2) > 0, "leader line at ({mx:.1}, {my:.1}) mm");
+}
+
 fn dataset() -> Option<solvor_gis_engine::dataset::DataSet> {
     let root = solvor_gis_engine::dataset::dev_dataset_root(&root(), "solvor-delft")?;
     Some(solvor_gis_engine::dataset::DataSet::open(root, false).ok()?.0)

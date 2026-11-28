@@ -63,7 +63,10 @@ def ensure_test_certificate(env: dict) -> Path:
     return pfx
 
 
-def config_override() -> Path:
+UPDATER_KEY = KEYS / "updater.key"
+
+
+def config_override(offline_installer: bool = False) -> Path:
     resources: dict[str, str] = {}
     for p in sorted(NATIVE.rglob("*")):
         if p.is_file() and p.name != "bundle-manifest.json":
@@ -87,8 +90,15 @@ def config_override() -> Path:
     for p in sorted(worker_bin.iterdir()):
         if p.is_file():
             resources[p.as_posix()] = f"routing/{p.name}"
-    cfg = {"bundle": {"resources": resources, "windows": {"signCommand": {
-        "cmd": sys.executable, "args": [str(ROOT / "apps" / "desktop" / "sign_windows.py"), "%1"]}}}}
+    windows: dict = {"signCommand": {"cmd": sys.executable, "args": [str(ROOT / "apps" / "desktop" / "sign_windows.py"), "%1"]}}
+    if offline_installer:
+        # Phase 8: the offline installer carries the WebView2 runtime installer, so a machine
+        # without WebView2 and without a connection can install.
+        windows["webviewInstallMode"] = {"type": "offlineInstaller", "silent": True}
+    cfg: dict = {"bundle": {"resources": resources, "windows": windows}}
+    if not UPDATER_KEY.exists():
+        # Without the updater key (a fresh clone), build without signed update artifacts.
+        cfg["bundle"]["createUpdaterArtifacts"] = False
     out = BUILD_ROOT / "tauri-package-override.json"
     out.write_text(json.dumps(cfg, indent=1))
     return out
@@ -125,14 +135,19 @@ def main() -> int:
     ap.add_argument("--skip-build", action="store_true")
     ap.add_argument("--no-install-test", action="store_true")
     ap.add_argument("--runs", type=int, default=1)
+    ap.add_argument("--offline-installer", action="store_true", help="bundle the WebView2 runtime installer")
     args = ap.parse_args()
     env = native_env()
+    if UPDATER_KEY.exists():
+        # Signed update artifacts (*.sig next to the installer) for the in-app updater.
+        env["TAURI_SIGNING_PRIVATE_KEY"] = str(UPDATER_KEY)
+        env["TAURI_SIGNING_PRIVATE_KEY_PASSWORD"] = ""
     evidence: dict = {"generated": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
 
     if not args.skip_build:
         subprocess.run([sys.executable, str(ROOT / "scripts" / "native_bundle.py")], check=True, env=env)
         ensure_test_certificate(env)
-        override = config_override()
+        override = config_override(args.offline_installer)
         pnpm = shutil.which("pnpm", path=env["PATH"])
         t0 = time.time()
         subprocess.run([pnpm, "--filter", "@solvor/desktop", "run", "tauri", "build", "--config", str(override)],

@@ -1,0 +1,699 @@
+{
+ "2D Map Canvas": {
+  "where": "Playwright: the example project's map renders the basemap and public fill layers",
+  "file": "tests/e2e/web.spec.ts",
+  "contains": "first use: example project, map renders public layers"
+ },
+ "Layer Management": {
+  "where": "Playwright MAP-01: add, remove, reorder layers and nest them into a new group (tree and map style)",
+  "file": "tests/e2e/web.spec.ts",
+  "contains": "MAP-01: add and remove public layers, groups, visibility, opacity, order, basemaps"
+ },
+ "Layer Transparency": {
+  "where": "Playwright MAP-01: a 40 % opacity slider gives the compiled fill-opacity on overlapping layers",
+  "file": "tests/e2e/web.spec.ts",
+  "contains": "Opacity on overlapping layers"
+ },
+ "Basemap Gallery": {
+  "where": "Playwright MAP-01: switching Street/Satellite/Terrain basemaps swaps style layers, camera unchanged",
+  "file": "tests/e2e/web.spec.ts",
+  "contains": "Basemap switch keeps the camera"
+ },
+ "Spatial Extent Navigation": {
+  "where": "Playwright MAP-02: go to a coordinate and zoom to a bounding box; map centre checked",
+  "file": "tests/e2e/web.spec.ts",
+  "contains": "Navigate by coordinates and by bounding box from the search field"
+ },
+ "Scale Bar": {
+  "where": "Playwright MAP-02: the map scale control is visible",
+  "file": "tests/e2e/web.spec.ts",
+  "contains": ".maplibregl-ctrl-scale"
+ },
+ "North Arrow": {
+  "where": "Playwright MAP-02: the compass (north arrow) control is visible",
+  "file": "tests/e2e/web.spec.ts",
+  "contains": ".maplibregl-ctrl-compass"
+ },
+ "Measurement Overlay": {
+  "where": "Playwright MAP-02: drawn distance within 0.2 % of the geodesic; area, bearing and elevation readouts",
+  "file": "tests/e2e/web.spec.ts",
+  "contains": "getByTestId(\"tool-measure-distance\")"
+ },
+ "Feature Popups": {
+  "where": "Playwright MAP-03: clicking a building opens a popup with its ID and a Details view",
+  "file": "tests/e2e/web.spec.ts",
+  "contains": "Identify a building: popup + matching highlight"
+ },
+ "Feature Highlighting": {
+  "where": "Style compiler emits user fill layers with a feature-state highlight expression",
+  "file": "packages/workspace-ui/test/project.test.ts",
+  "contains": "emits basemap and user layers with feature-state highlight and visibility"
+ },
+ "Spatial Selection": {
+  "where": "Playwright MAP-03: box selection count equals the API oracle; within, polygon, freehand, proximity",
+  "file": "tests/e2e/web.spec.ts",
+  "contains": "Box selection (render preselection, then exact query) compared with the API oracle"
+ },
+ "Split Map View": {
+  "where": "Phase 7 gate flow: two Sentinel-2 dates side by side, each pane shows only its own layer",
+  "file": "tests/e2e/phase7-shared.ts",
+  "contains": "Linked imagery comparison: two Sentinel-2 dates, one per pane."
+ },
+ "Synchronized Navigation": {
+  "where": "Phase 7 gate flow: a move of one pane is followed once by the other (no echo); unlinked restored",
+  "file": "tests/e2e/phase7-shared.ts",
+  "contains": "// Linked: a move of either pane is followed by the other"
+ },
+ "Categorized Rendering": {
+  "where": "Shared renderer case (TS + MapLibre + Rust): categories, other and missing values, legend",
+  "file": "tests/cartography/cases.json",
+  "contains": "categorized with other, missing values and a numeric category"
+ },
+ "Graduated Rendering": {
+  "where": "Shared renderer case: a value equal to a break falls in the upper class, legend entries match",
+  "file": "tests/cartography/cases.json",
+  "contains": "graduated: a value equal to a break belongs to the upper class"
+ },
+ "Choropleth Mapping": {
+  "where": "Shared renderer case: normalized choropleth (rate) including a zero denominator",
+  "file": "tests/cartography/cases.json",
+  "contains": "normalized choropleth with a zero denominator"
+ },
+ "Advanced Label Placement": {
+  "where": "Print scene: overlapping labels placed by priority, labels outside the frame skipped",
+  "file": "rust/workspace-data/tests/cartography.rs",
+  "contains": "fn labels_never_overlap_and_stay_in_the_frame"
+ },
+ "Label Expressions": {
+  "where": "Label templates evaluated in TS and as compiled MapLibre expressions give the expected text",
+  "file": "packages/workspace-ui/test/cartography.test.ts",
+  "contains": "describe(\"label templates\""
+ },
+ "Dynamic Legends": {
+  "where": "Legend derived from the same classes as the map, top layer first, visible layers only",
+  "file": "packages/workspace-ui/test/handoff.test.ts",
+  "contains": "derives the legend from the same classes as the map, top layer first, visible only"
+ },
+ "Rule-based Styling": {
+  "where": "Shared renderer case: rules, first match wins, else colour (TS and Rust)",
+  "file": "tests/cartography/cases.json",
+  "contains": "rules: first match wins, else colour"
+ },
+ "GeoPackage Support": {
+  "where": "GeoPackage probe and import: layer feature counts and the EPSG:28992 layer",
+  "file": "rust/workspace-data/tests/ingest.rs",
+  "contains": "counts.contains(&(\"roads\".into(), Some(1570)))"
+ },
+ "KML/KMZ Support": {
+  "where": "KML and KMZ import: 4 features with mixed point, line and polygon geometry",
+  "file": "rust/workspace-data/tests/ingest.rs",
+  "contains": "for kml in [\"places.kml\", \"places.kmz\"]"
+ },
+ "CSV/Excel Import": {
+  "where": "CSV and XLSX coordinate columns mapped: 4 of 5 rows imported, lon/lat mapping recorded",
+  "file": "rust/workspace-data/tests/ingest.rs",
+  "contains": "fn csv_and_xlsx_coordinate_mapping"
+ },
+ "Batch Import": {
+  "where": "A bad file fails with a readable error while a good file in the same batch still imports",
+  "file": "rust/workspace-data/tests/ingest.rs",
+  "contains": "// A good file in the same batch still imports."
+ },
+ "Automatic CRS Detection": {
+  "where": "GeoPackage import detects EPSG:28992 from the file's own metadata",
+  "file": "rust/workspace-data/tests/ingest.rs",
+  "contains": "assert_eq!((rd.dataset.feature_count, rd.dataset.epsg), (11, Some(28992)));"
+ },
+ "Data Format Conversion": {
+  "where": "Export to every writable format and re-import with the same feature count",
+  "file": "rust/workspace-data/tests/editing.rs",
+  "contains": "// Export to every writable format and import again with the same feature count."
+ },
+ "Import Validation": {
+  "where": "Invalid geometries are kept and reported as row issues, not dropped",
+  "file": "rust/workspace-data/tests/ingest.rs",
+  "contains": "// The invalid geometries are kept and reported, not dropped."
+ },
+ "Metadata Extraction": {
+  "where": "GeoTIFF import records kind, width, height, band count and EPSG from the file",
+  "file": "rust/workspace-data/tests/ingest.rs",
+  "contains": "(DatasetKind::Raster, 288, 231, 5, Some(32632))"
+ },
+ "Cloud Optimized GeoTIFF": {
+  "where": "Remote COG: byte ranges verified, then only the AOI window is read and stored",
+  "file": "rust/workspace-data/tests/services.rs",
+  "contains": "// Remote COG: verified byte ranges, then only a window is read and stored."
+ },
+ "REST API Import": {
+  "where": "REST payload mapping preview (items path, lat, id) and a 3-feature snapshot",
+  "file": "rust/workspace-data/tests/services.rs",
+  "contains": "// REST: mapping preview, snapshot, conditional refresh, upstream change, failure keeps data."
+ },
+ "Live URL Data Sources": {
+  "where": "Playwright: refreshing a URL source after an upstream change gives 2 features and a newer revision",
+  "file": "tests/e2e/phase2-web.spec.ts",
+  "contains": "details.getByTestId(\"refresh-now\").click()"
+ },
+ "API-based Data Feeds": {
+  "where": "Feed refresh: ETag not_modified, rate limit, upstream change updates features and adds a field",
+  "file": "rust/workspace-data/tests/services.rs",
+  "contains": "\"new upstream property becomes a field\""
+ },
+ "STAC Catalogue Integration": {
+  "where": "STAC bounds and date search stored as footprints; offline packaged query answers the same",
+  "file": "rust/workspace-data/tests/services.rs",
+  "contains": "// STAC: bounds + date search, stored as footprints; the same query offline gives the same ids."
+ },
+ "Attribute Table": {
+  "where": "Keyset pages over a sorted column visit all 5,813 rows exactly once",
+  "file": "rust/workspace-data/tests/editing.rs",
+  "contains": "// Keyset pages over a sorted column visit every row exactly once."
+ },
+ "Attribute Editing": {
+  "where": "Playwright: inline edit of a table cell, new revision, undo and redo",
+  "file": "tests/e2e/phase2-web.spec.ts",
+  "contains": "// Inline edit of the first row's \"name\" (EDIT-01), then undo / redo (EDIT-05)."
+ },
+ "Bulk Attribute Editing": {
+  "where": "Typed values set on three records at once; a wrong type is rejected",
+  "file": "rust/workspace-data/tests/editing.rs",
+  "contains": "// Typed single and bulk edits; a wrong type is rejected."
+ },
+ "Custom Field Creation": {
+  "where": "Playwright: field calculator creates a new real field area_ha shown in the table",
+  "file": "tests/e2e/phase2-web.spec.ts",
+  "contains": "calc.getByLabel(\"New field name\").fill(\"area_ha\")"
+ },
+ "Feature Creation": {
+  "where": "Create a valid polygon: the layer gains one feature",
+  "file": "rust/workspace-data/tests/editing.rs",
+  "contains": "assert_eq!(rec.feature_count, n0 + 1);"
+ },
+ "Feature Deletion": {
+  "where": "Delete a feature, then undo restores the same fid and attributes",
+  "file": "rust/workspace-data/tests/editing.rs",
+  "contains": "// Delete then undo restores the same fid and attributes."
+ },
+ "Feature Modification": {
+  "where": "Split a polygon into two parts, then merge them back",
+  "file": "rust/workspace-data/tests/editing.rs",
+  "contains": "// Split it, then merge the parts back."
+ },
+ "Vertex Editing": {
+  "where": "Move one vertex and translate by metres; undo restores exact positions",
+  "file": "rust/workspace-data/tests/editing.rs",
+  "contains": "// Vertex edit: move one corner; then translate by metres."
+ },
+ "Geometry Validation": {
+  "where": "A self-intersecting polygon is rejected as an invalid geometry on create",
+  "file": "rust/workspace-data/tests/editing.rs",
+  "contains": "// Create: a self-intersecting polygon is rejected; a valid one is added."
+ },
+ "Geometry Repair": {
+  "where": "Repair fixes every invalid geometry and records a repair lineage step",
+  "file": "rust/workspace-data/tests/editing.rs",
+  "contains": "\"all geometries valid after repair\""
+ },
+ "Multipart Geometry Support": {
+  "where": "A multipart feature keeps its parts unless exploded into separate features",
+  "file": "rust/workspace-data/tests/editing.rs",
+  "contains": "// A multipart feature keeps its parts unless exploded."
+ },
+ "Geometry Simplification": {
+  "where": "Simplify to a 50 m tolerance keeps the bounds and records the tolerance",
+  "file": "rust/workspace-data/tests/editing.rs",
+  "contains": "// Simplify to a 50 m tolerance keeps the overall bounds."
+ },
+ "Spatial Filtering": {
+  "where": "Spatial filters within/intersects/dwithin return nested ID sets",
+  "file": "rust/workspace-data/tests/editing.rs",
+  "contains": "let within = query::select(&e.store, &rec, &sp(SpatialPredicate::Within)).unwrap();"
+ },
+ "Attribute Filtering": {
+  "where": "Playwright: an attribute filter expression on the table returns matching rows",
+  "file": "tests/e2e/phase2-web.spec.ts",
+  "contains": "// Attribute filter (EDIT-03): the expression language, same rows as the API query."
+ },
+ "Coordinate Transformation Pipelines": {
+  "where": "Reproject to RD New: coordinates match PROJ and the sterea pipeline is recorded",
+  "file": "rust/workspace-data/tests/editing.rs",
+  "contains": "// Reproject to RD New: coordinates match an independent PROJ result and the pipeline is recorded."
+ },
+ "Point-in-Polygon": {
+  "where": "Points assigned to zones with the boundary rule; per-zone counts",
+  "file": "rust/workspace-data/tests/analysis.rs",
+  "contains": "fn point_in_polygon_boundary_rule_and_summary"
+ },
+ "Polygon Overlay": {
+  "where": "Intersection, difference with holes and union overlay areas and attributes",
+  "file": "rust/workspace-data/tests/analysis.rs",
+  "contains": "fn intersection_difference_holes_and_overlay_union"
+ },
+ "Nearest Neighbor": {
+  "where": "Nearest feature is geodesic at 80 N, distance vs independent arc formula",
+  "file": "rust/workspace-data/tests/analysis.rs",
+  "contains": "fn nearest_is_geodesic_at_high_latitude_and_proximity_counts"
+ },
+ "Centroid Calculation": {
+  "where": "Centroid coordinates of a square; L-shape centroid outside vs point on surface inside",
+  "file": "rust/workspace-data/tests/analysis.rs",
+  "contains": "fn centroids_and_point_on_surface"
+ },
+ "Spatial Clustering": {
+  "where": "Known clusters, noise and a partition boundary: tiled result equals untiled",
+  "file": "rust/workspace-data/src/analysis/cluster.rs",
+  "contains": "fn known_clusters_noise_and_partition_boundary"
+ },
+ "DBSCAN Clustering": {
+  "where": "DBSCAN through the engine: 2 clusters, 1 noise point across partitions",
+  "file": "rust/workspace-data/tests/analysis.rs",
+  "contains": "fn dbscan_labels_through_the_engine"
+ },
+ "Kernel Density Estimation": {
+  "where": "Kernel density peak and integral against the analytic kernel, with a mask",
+  "file": "rust/workspace-data/tests/analysis.rs",
+  "contains": "fn kernel_density_peak_integral_and_mask"
+ },
+ "Weighted Overlay": {
+  "where": "Weighted overlay of two rasters equals the hand-computed weighted sum, NoData kept",
+  "file": "rust/workspace-data/tests/raster.rs",
+  "contains": "\"weights\": [0.25, 0.75]"
+ },
+ "Reclassification": {
+  "where": "Reclassify by thresholds: lower bounds inclusive, class counts, overlaps refused",
+  "file": "rust/workspace-data/tests/raster.rs",
+  "contains": "\"lower bounds are inclusive, upper bounds exclusive\""
+ },
+ "Zonal Statistics": {
+  "where": "Zonal sum, count and max against hand sums for overlapping zones",
+  "file": "rust/workspace-data/tests/raster.rs",
+  "contains": "fn zonal_rules_against_hand_sums"
+ },
+ "Batch Geoprocessing": {
+  "where": "Playwright: centroid batch over two layers starts and completes two jobs",
+  "file": "tests/e2e/phase3-web.spec.ts",
+  "contains": "toHaveText(\"Run batch (2)\")"
+ },
+ "Chained Geoprocessing": {
+  "where": "Playwright: buffer, clip, join built as a 3-step chain; all steps succeed",
+  "file": "tests/e2e/phase3-web.spec.ts",
+  "contains": "toHaveText(\"Run chain (3 steps)\")"
+ },
+ "Geoprocessing History": {
+  "where": "Hosted job history lists the chain; another account cannot see it",
+  "file": "rust/web-api/tests/jobs.rs",
+  "contains": "// History lists the chain; another account cannot see it."
+ },
+ "Reproducible Analysis": {
+  "where": "Playwright: chain saved as a recipe and replayed gives identical digests",
+  "file": "tests/e2e/phase3-web.spec.ts",
+  "contains": "Replayed: identical results (same digests)."
+ },
+ "Satellite Catalogue Search": {
+  "where": "Playwright EO-01: STAC search by area, date and cloud limit returns the expected scenes",
+  "file": "tests/e2e/phase4-web.spec.ts",
+  "contains": "EO-01: STAC search online (area, date, cloud)"
+ },
+ "Satellite Acquisition Metadata": {
+  "where": "STAC items keep acquisition datetime, instrument, tile and asset links",
+  "file": "rust/workspace-data/tests/services.rs",
+  "contains": "// Acquisition details, sensor and asset links survive as footprint properties."
+ },
+ "Raster Layer Management": {
+  "where": "Playwright: three scene rasters added as layers with their acquisition times and band names",
+  "file": "tests/e2e/phase4-web.spec.ts",
+  "contains": "Add the \"bands\" asset of all three scenes"
+ },
+ "Raster Band Management": {
+  "where": "Raster calculator selects bands by number and name; a missing band is refused readably",
+  "file": "rust/workspace-data/tests/raster.rs",
+  "contains": "// Conditional and band selection."
+ },
+ "Band Combinations": {
+  "where": "Playwright EO-02: band assignment 4,3,2 reaches the tile URL; pixel values unchanged",
+  "file": "tests/e2e/phase4-web.spec.ts",
+  "contains": "t.includes(\"b=4,3,2\")"
+ },
+ "Contrast Enhancement": {
+  "where": "Playwright EO-02: a stretch maximum of 4000 reaches the tile URL; identify values unchanged",
+  "file": "tests/e2e/phase4-web.spec.ts",
+  "contains": "getByLabel(\"Stretch maximum 1\").fill(\"4000\")"
+ },
+ "False Colour Composite": {
+  "where": "Playwright EO-02: the false colour preset sets NIR as the red band",
+  "file": "tests/e2e/phase4-web.spec.ts",
+  "contains": "selectOption({ label: \"False colour (NIR, red, green)\" })"
+ },
+ "Image Resampling": {
+  "where": "Resample to 20 m by averaging: a block equals the mean of its valid pixels",
+  "file": "rust/workspace-data/tests/raster.rs",
+  "contains": "// Resample to 20 m by averaging"
+ },
+ "Image Mosaicking": {
+  "where": "Mosaic of two halves equals the original grid and values at the seam",
+  "file": "rust/workspace-data/tests/raster.rs",
+  "contains": "// Mosaic of the left and right halves equals the original, grid and values."
+ },
+ "Image Clipping": {
+  "where": "Clip to a polygon: grid stays on source pixels, inside values unchanged",
+  "file": "rust/workspace-data/tests/raster.rs",
+  "contains": "\"clipped grid stays on the source pixels\""
+ },
+ "Raster Masking": {
+  "where": "Polygon mask: pixels outside the AOI become NoData, inside pixels unchanged",
+  "file": "rust/workspace-data/tests/raster.rs",
+  "contains": "\"inside pixel changed at {r},{c}: {g} vs {s}\""
+ },
+ "NoData Management": {
+  "where": "Raster calculator: NoData input and division by zero give NoData",
+  "file": "rust/workspace-data/tests/raster.rs",
+  "contains": "\"NoData input gives NoData\""
+ },
+ "Cloud Masking": {
+  "where": "NDVI with the SCL cloud mask: masked pixel count equals the fixture manifest (6,284)",
+  "file": "rust/workspace-data/tests/raster.rs",
+  "contains": "assert_eq!(masked, 6284);"
+ },
+ "Georeferencing": {
+  "where": "Scan georeferenced from control points: RMSE, geotransform; too few/collinear refused",
+  "file": "rust/workspace-data/tests/raster.rs",
+  "contains": "fn georeference_a_scan_from_control_points"
+ },
+ "Spectral Indices": {
+  "where": "NDVI matches a pixel oracle on three dates; NDWI checked on a clear pixel",
+  "file": "rust/workspace-data/tests/raster.rs",
+  "contains": "fn ndvi_with_cloud_mask_matches_the_pixel_oracle"
+ },
+ "Vegetation Monitoring": {
+  "where": "Playwright: NDVI time series over three dates with the cloudy date as a gap",
+  "file": "tests/e2e/phase4-web.spec.ts",
+  "contains": "getByLabel(\"Measure\").selectOption(\"ndvi\")"
+ },
+ "Crop Health Monitoring": {
+  "where": "Playwright: NDVI result labelled as an imagery-based indicator, not a ground measurement",
+  "file": "tests/e2e/phase4-web.spec.ts",
+  "contains": "toContainText(\"not a ground measurement\")"
+ },
+ "Land Surface Temperature": {
+  "where": "Landsat ST scale/offset and QA: Kelvin, Celsius and Fahrenheit values, clouds masked",
+  "file": "rust/workspace-data/tests/raster.rs",
+  "contains": "fn landsat_surface_temperature_scale_offset_and_qa"
+ },
+ "Change Detection": {
+  "where": "Change between dates matches per-pixel oracle; cloud in one date is a gap, not change",
+  "file": "rust/workspace-data/tests/raster.rs",
+  "contains": "\"cloud in one date only is a gap, not a change\""
+ },
+ "Multi-temporal Analysis": {
+  "where": "Series across dates sorted by time; the multi-date filter leaves one date out",
+  "file": "rust/workspace-data/tests/raster.rs",
+  "contains": "// The multi-date filter leaves September out."
+ },
+ "Image Time Series": {
+  "where": "Playwright: NDVI series chart over three scenes shows one gap",
+  "file": "tests/e2e/phase4-web.spec.ts",
+  "contains": "toHaveAttribute(\"data-gaps\", \"1\")"
+ },
+ "Digital Elevation Model (DEM)": {
+  "where": "Playwright TERRAIN-01: DEMs imported; data set DEM units and datum documented",
+  "file": "tests/e2e/phase5-web.spec.ts",
+  "contains": "// Elevation sources: the data set DEM (units and datum documented) and the imported ones."
+ },
+ "Terrain Visualization": {
+  "where": "Terrain-RGB tiles decode to heights within the DEM range",
+  "file": "rust/workspace-data/tests/terrain.rs",
+  "contains": "// Terrain-RGB tiles decode to the DEM heights."
+ },
+ "Contour Generation": {
+  "where": "Phase 5 gate: contour levels and lengths equal the GDAL contour oracle",
+  "file": "tests/phase5/exit_gate.py",
+  "contains": "c[\"contourLengths\"]"
+ },
+ "Hillshade Generation": {
+  "where": "Hillshade and slope of a real DEM match gdaldem within 1 grey level",
+  "file": "rust/workspace-data/tests/terrain.rs",
+  "contains": "fn hillshade_and_slope_match_gdaldem_on_a_real_dem"
+ },
+ "Watershed Delineation": {
+  "where": "Watershed at a snapped outlet: 441 cells, 44,100 m2, clipped-upstream flag",
+  "file": "rust/workspace-data/tests/terrain.rs",
+  "contains": "// Watershed at the outlet (AOI row 20 on the floor), snapped within 5 m."
+ },
+ "Flow Direction": {
+  "where": "D8 directions on the synthetic valley: floor flows S, sides flow towards the floor",
+  "file": "rust/workspace-data/tests/terrain.rs",
+  "contains": "\"floor flows S at row {ri}\""
+ },
+ "Flow Accumulation": {
+  "where": "Phase 5 gate: valley floor accumulation equals the GRASS r.watershed oracle",
+  "file": "tests/phase5/exit_gate.py",
+  "contains": "c[\"valleyAccumulation\"]"
+ },
+ "Stream Network Extraction": {
+  "where": "Streams at a 30-cell threshold: one 200 m link on the valley floor (GRASS oracle)",
+  "file": "rust/workspace-data/tests/terrain.rs",
+  "contains": "// Streams with a 30-cell threshold: one link on the floor"
+ },
+ "3D Scene Viewer": {
+  "where": "Phase 5 gate flow: 3D view sets terrain from local resources; orbit; dropped on leaving",
+  "file": "tests/e2e/phase5-shared.ts",
+  "contains": "expect(state.terrain).not.toBeNull();"
+ },
+ "Extruded Polygons": {
+  "where": "Phase 5 gate flow: building extrusion layer renders features in 3D",
+  "file": "tests/e2e/phase5-shared.ts",
+  "contains": "expect(state.extruded).toBeGreaterThan(0);"
+ },
+ "Forward Geocoding": {
+  "where": "Phase 6 gate: place search finds the Stadhuis within 1 m of the oracle point",
+  "file": "tests/phase6/exit_gate.py",
+  "contains": "c[\"placeSearch\"]"
+ },
+ "Reverse Geocoding": {
+  "where": "Phase 6 gate: reverse lookup of a coordinate returns the expected address",
+  "file": "tests/phase6/exit_gate.py",
+  "contains": "c[\"reverseAddress\"]"
+ },
+ "Administrative Boundary Search": {
+  "where": "Phase 6 gate: administrative units for a point equal the oracle",
+  "file": "tests/phase6/exit_gate.py",
+  "contains": "c[\"adminLookup\"]"
+ },
+ "Coordinate Conversion": {
+  "where": "Phase 6 gate: coordinate converted to the expected UTM display",
+  "file": "tests/phase6/exit_gate.py",
+  "contains": "c[\"coordsUtm\"]"
+ },
+ "Shortest Path": {
+  "where": "Shortest car route on the oracle graph: 1,000 m, avoiding the fast detour",
+  "file": "rust/workspace-data/tests/location.rs",
+  "contains": "assert!(close(short.distance_m, 1000.0)"
+ },
+ "Fastest Path": {
+  "where": "Fastest car route differs from shortest: longer distance, less time",
+  "file": "rust/workspace-data/tests/location.rs",
+  "contains": "\"time and distance objectives differ\""
+ },
+ "Road Directionality": {
+  "where": "One-way street: the car detours, walking may go against the one-way",
+  "file": "rust/workspace-data/tests/location.rs",
+  "contains": "// One-way: car detours via H, G; walking may go against the one-way."
+ },
+ "Pedestrian Routing": {
+  "where": "Walking takes the footway directly (600 m) where cars and bikes may not",
+  "file": "rust/workspace-data/tests/location.rs",
+  "contains": "run(\"P\", \"Q\", Mode::Walk, Objective::Shortest).distance_m, 600.0"
+ },
+ "Bicycle Routing": {
+  "where": "Cycling avoids the footway and goes around (1,600 m)",
+  "file": "rust/workspace-data/tests/location.rs",
+  "contains": "run(\"P\", \"Q\", Mode::Bike, Objective::Shortest).distance_m, 1600.0"
+ },
+ "Multi-stop Routing": {
+  "where": "Multi-stop route with an unreachable leg: other legs shown, reason given",
+  "file": "rust/workspace-data/tests/location.rs",
+  "contains": "// Multi-stop with an unreachable leg: the other legs still show."
+ },
+ "Route Optimization": {
+  "where": "Stop order optimized exactly with fixed ends: A, C, B, D",
+  "file": "rust/workspace-data/tests/location.rs",
+  "contains": "assert_eq!(got, vec![\"A\", \"C\", \"B\", \"D\"]);"
+ },
+ "Accessibility Analysis": {
+  "where": "Exact 30 s service area reaches C but not D or B; isochrone produced",
+  "file": "rust/workspace-data/tests/location.rs",
+  "contains": "// Exact service area 30 s: reaches C, not D or B."
+ },
+ "Origin-Destination Matrix": {
+  "where": "Phase 6 gate: matrix cell order and values equal the route oracle",
+  "file": "tests/phase6/exit_gate.py",
+  "contains": "c[\"matrixOrderAndValues\"]"
+ },
+ "Demographic Mapping": {
+  "where": "Phase 6 gate: population count map total equals the oracle total",
+  "file": "tests/phase6/exit_gate.py",
+  "contains": "c[\"populationMapCount\"]"
+ },
+ "Demographic Catchment Analysis": {
+  "where": "Phase 6 gate: catchment population totals equal the raster oracle",
+  "file": "tests/phase6/exit_gate.py",
+  "contains": "c[\"catchmentPopulation\"]"
+ },
+ "Time-enabled Layers": {
+  "where": "Playwright EO-01: added scenes carry their acquisition times",
+  "file": "tests/e2e/phase4-web.spec.ts",
+  "contains": "expect(scenes.map((d) => d.time?.start)).toEqual("
+ },
+ "Historical Map Playback": {
+  "where": "Playwright TIME-01: the time slider's Play button advances frames",
+  "file": "tests/e2e/phase4-web.spec.ts",
+  "contains": "// Play advances frames."
+ },
+ "Temporal Filtering": {
+  "where": "Playwright TIME-01: a day frame filters rows with exact half-open bounds",
+  "file": "tests/e2e/phase4-web.spec.ts",
+  "contains": "// Time slider: day frames; exact half-open bounds filter the observation rows."
+ },
+ "Weather Station Integration": {
+  "where": "Playwright TIME-02: NOAA station rows in deg C from tenths, with QC flags and UTC days",
+  "file": "tests/e2e/phase4-web.spec.ts",
+  "contains": "// Values in °C converted from tenths, QC flags and UTC day intervals on every row."
+ },
+ "Print Layout Designer": {
+  "where": "Phase 7 gate flow: print layout preview from the same scene, changed page, every export",
+  "file": "tests/e2e/phase7-shared.ts",
+  "contains": "export async function printAndExport"
+ },
+ "Page Size Configuration": {
+  "where": "Phase 7 gate flow: A3 landscape preset sets 420 x 297 mm and is saved",
+  "file": "tests/e2e/phase7-shared.ts",
+  "contains": "getByTestId(\"page-preset\").selectOption(\"A3\")"
+ },
+ "Scale Bars and North Arrows": {
+  "where": "Print: north arrow drawn and turned with the map bearing; scale bar at the right ground length (200 m)",
+  "file": "rust/workspace-data/tests/cartography.rs",
+  "contains": "fn north_arrow_turns_with_the_map_and_annotations_point_at_their_place",
+  "also": [
+   {
+    "file": "rust/workspace-data/tests/cartography.rs",
+    "contains": "starts_with(\"200 m\")"
+   }
+  ]
+ },
+ "Custom Text Elements": {
+  "where": "Independent PDF.js read: the layout's title text is present in the exported PDF",
+  "file": "tests/e2e/phase7-readers.spec.ts",
+  "contains": "expect(pdfInfo.hasTitle).toBe(true);"
+ },
+ "Statistical Charts": {
+  "where": "Bar and histogram aggregates: counts per class, sums, bins, nulls apart",
+  "file": "rust/workspace-data/tests/cartography.rs",
+  "contains": "fn summaries_and_aggregates"
+ },
+ "Charts Linked to Map": {
+  "where": "Phase 7 gate: clicking a chart bar filters the map to that class only",
+  "file": "tests/phase7/exit_gate.py",
+  "contains": "\"mapFiltered\""
+ },
+ "Interactive Dashboards": {
+  "where": "Phase 7 gate flow: dashboard opened, a histogram chart added and saved",
+  "file": "tests/e2e/phase7-shared.ts",
+  "contains": "getByTestId(\"add-chart\").click()"
+ },
+ "Cross-filtering": {
+  "where": "Phase 7 gate flow: a second chart shows the filtered total, which equals the oracle",
+  "file": "tests/e2e/phase7-shared.ts",
+  "contains": "// A second chart of the same layer (histogram of levels) shows the filtered numbers."
+ },
+ "Map Export to PDF": {
+  "where": "Phase 7 gate: PDF page size, vector content, title and attribution read by pypdf",
+  "file": "tests/phase7/exit_gate.py",
+  "contains": "def check_pdf"
+ },
+ "Map Export to PNG/JPEG": {
+  "where": "Phase 7 gate: PNG and JPEG pixel size, DPI, bands read by GDAL",
+  "file": "tests/phase7/exit_gate.py",
+  "contains": "def check_raster"
+ },
+ "GeoTIFF Export": {
+  "where": "Phase 7 gate: GeoTIFF EPSG:3857 origin and pixel size match the layout frame",
+  "file": "tests/phase7/exit_gate.py",
+  "contains": "\"extentMatches\""
+ },
+ "High-resolution Export": {
+  "where": "Phase 7 gate: raster exports at 150 dpi have the expected pixel size and embedded DPI",
+  "file": "tests/phase7/exit_gate.py",
+  "contains": "out[\"dpiMatches\"]"
+ },
+ "Map Export to SVG": {
+  "where": "Phase 7 gate: SVG page size in mm and vector paths read by ElementTree",
+  "file": "tests/phase7/exit_gate.py",
+  "contains": "def check_svg"
+ },
+ "Responsive Web GIS": {
+  "where": "Playwright OUT-04: 375 px public viewer is map-first, no horizontal scroll, layers drawer",
+  "file": "tests/e2e/web.spec.ts",
+  "contains": "Map-first narrow layout"
+ },
+ "Web Map Publishing": {
+  "where": "Playwright OUT-04: publish a revision with consent, get a public link, then unpublish",
+  "file": "tests/e2e/web.spec.ts",
+  "contains": "OUT-04: publish a revision, open it read-only in a narrow anonymous browser, then unpublish"
+ },
+ "Web GIS Viewer": {
+  "where": "Playwright OUT-04: anonymous viewer identifies features; the private API stays closed",
+  "file": "tests/e2e/web.spec.ts",
+  "contains": "Identify works from public tile attributes; private API stays closed."
+ },
+ "Public Map Sharing": {
+  "where": "Hosted API: publish a revision, read it publicly without sign-in, unpublish gives 410",
+  "file": "rust/web-api/tests/api.rs",
+  "contains": "fn publish_revision_read_publicly_then_unpublish"
+ },
+ "Offline Maps": {
+  "where": "Desktop with networking blocked: the installed package opens, map renders, edits persist",
+  "file": "tests/e2e/phase2-desktop.spec.ts",
+  "contains": "@offline-edit network blocked: open the installed project"
+ },
+ "Map Annotation": {
+  "where": "Print: annotation box with its text and a leader line ending on its place",
+  "file": "rust/workspace-data/tests/cartography.rs",
+  "contains": "fn north_arrow_turns_with_the_map_and_annotations_point_at_their_place"
+ },
+ "Single Symbol Rendering": {
+  "where": "Every feature gets the layer colour, map and print (shared case) and compiled style",
+  "file": "packages/workspace-ui/test/project.test.ts",
+  "contains": "single symbol: every feature gets the layer colour",
+  "also": [
+   {
+    "file": "tests/cartography/cases.json",
+    "contains": "single symbol: every feature, with or without values"
+   }
+  ]
+ },
+ "Heatmap Styling": {
+  "where": "Heatmap layer: count density or weight-field sum, radius, intensity and colour ramp",
+  "file": "packages/workspace-ui/test/project.test.ts",
+  "contains": "heatmap: one heatmap layer, count density or the sum of a weight field"
+ },
+ "Scale-dependent Labels": {
+  "where": "Label layer limited to its zoom range (min/max zoom); unlimited without one",
+  "file": "packages/workspace-ui/test/project.test.ts",
+  "contains": "scale-dependent labels appear only between their zoom levels"
+ },
+ "Drag-and-drop Import": {
+  "where": "Playwright: a GeoJSON file dropped on Add data is probed and imported (2 of 2), layer added",
+  "file": "tests/e2e/phase2-web.spec.ts",
+  "contains": "ING-02: drag-and-drop import"
+ },
+ "Visual Query Builder": {
+  "where": "Playwright: field/operator/value controls build \"area_ha\" > 1 and give the same rows as the typed filter",
+  "file": "tests/e2e/phase2-web.spec.ts",
+  "contains": "Visual query builder (EDIT-04)"
+ },
+ "True Colour Composite": {
+  "where": "Playwright: True colour preset picks B04, B03, B02 of a Sentinel-2 scene as red, green, blue",
+  "file": "tests/e2e/phase4-web.spec.ts",
+  "contains": "True colour (red, green, blue)"
+ }
+}

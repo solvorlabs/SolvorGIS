@@ -1,0 +1,38 @@
+---
+import Base from "../layouts/Base.astro";
+import { SITE } from "../data/site";
+---
+<Base title="Terms of use" description="The terms for using Solvor GIS, the web app and its data.">
+  <div class="wrap page prose">
+    <h1>Terms of use</h1>
+    <p><small>Last updated {SITE.released}.</small></p>
+    <p class="note warn">Before publishing: replace <strong>[LEGAL ENTITY]</strong> and <strong>[COUNTRY]</strong>, and confirm the software licence in section 1 matches the repository's licence file.</p>
+
+    <h2>1. The software</h2>
+    <p>Solvor GIS is provided by [LEGAL ENTITY] free of charge. You may install it on any number of computers and use it for any lawful purpose, including commercial work. Its source code is published at <a href={SITE.github} rel="noopener">{SITE.github.replace("https://", "")}</a> under the licence stated there. Third-party components are listed with their licences in <a href={`${SITE.downloads}/${SITE.version}/docs/THIRD_PARTY_NOTICES.md`}>THIRD_PARTY_NOTICES.md</a>.</p>
+
+    <h2>2. Data and attribution</h2>
+    <p>Maps and data come from public sources with their own licences, for example OpenStreetMap (ODbL: © OpenStreetMap contributors), Copernicus Sentinel and DEM data, WorldPop (CC BY 4.0) and Natural Earth. You must follow those licences when you share maps or data, including attribution; the app adds the attributions of the layers you use to exports and printed maps. Each layer's source and licence is shown in its details.</p>
+
+    <h2>3. Online services</h2>
+    <p>Some features use free public services run by others (listed in the <a href="/privacy/">privacy policy</a>). They are offered on a fair-use basis with no guarantee of availability. Don't use the app to send automated bulk traffic to them.</p>
+
+    <h2>4. The web app</h2>
+    <ul>
+      <li>You are responsible for the content you upload and publish, and must have the right to use it.</li>
+      <li>Don't use the service to break the law, to infringe others' rights, or to disrupt the service or its users.</li>
+      <li>Accounts have fair-use limits (for example on running jobs, upload space and layers) so the service stays available to everyone.</li>
+      <li>We may suspend accounts that break these terms.</li>
+      <li>The web app is offered as is. Keep your own copies of important work: export projects or use the desktop app.</li>
+    </ul>
+
+    <h2>5. No warranty</h2>
+    <p>The software, data and services are provided “as is”, without warranties of any kind, including fitness for a particular purpose. Results such as routes, travel times, population estimates and terrain analyses are approximations based on public data and must not be relied on for navigation, safety-critical or emergency decisions.</p>
+
+    <h2>6. Limitation of liability</h2>
+    <p>To the extent permitted by law, [LEGAL ENTITY] is not liable for indirect or consequential losses, or loss of data or profit, arising from using the software, data or services.</p>
+
+    <h2>7. Changes and law</h2>
+    <p>We may update these terms; the date above shows the latest version. These terms are governed by the laws of [COUNTRY]. Questions: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
+  </div>
+</Base>

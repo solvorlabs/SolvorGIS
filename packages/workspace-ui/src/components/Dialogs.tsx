@@ -9,6 +9,7 @@ import notices from "../../../../docs/licences/THIRD_PARTY_NOTICES.md?raw";
 import { copyText } from "../clipboard";
 import { buildReport, errorLog, hostInfo, saveReport } from "../diagnostics";
 import { extStore } from "../extstore";
+import { errorText } from "../data";
 import { change } from "../history";
 import { notify } from "../notify";
 import { BrandMark } from "../StartScreen";
@@ -319,6 +320,40 @@ function dataSources(datasets: CatalogDataset[]): Array<{ provider: string; lice
   return [...seen.values()];
 }
 
+/** Check for a signed update when asked; install it (the app restarts) or say why not. */
+function UpdateCheck({ updates }: { updates: NonNullable<ReturnType<typeof hostInfo>["updates"]> }) {
+  const [state, setState] = useState<{ busy?: "check" | "install"; text?: string; version?: string; error?: boolean }>({});
+  const check = () => {
+    setState({ busy: "check", text: "Checking for updates…" });
+    updates
+      .check()
+      .then((r) => setState(r.available ? { text: `Version ${r.available.version} is available (you have ${r.current}).`, version: r.available.version } : { text: `You have the latest version (${r.current}).` }))
+      .catch((e) => setState({ text: errorText(e), error: true }));
+  };
+  const install = () => {
+    setState({ ...state, busy: "install", text: "Downloading and checking the signed update… The app restarts when it is installed." });
+    updates.install().catch((e) => setState({ text: errorText(e), error: true }));
+  };
+  return (
+    <div className="about-update" data-testid="about-update">
+      <button type="button" className="btn" disabled={!!state.busy} onClick={check} data-testid="update-check">
+        {state.busy === "check" ? "Checking…" : "Check for updates"}
+      </button>
+      {state.version && !state.busy && (
+        <button type="button" className="btn primary" onClick={install} data-testid="update-install">
+          Install version {state.version} and restart
+        </button>
+      )}
+      {state.text && (
+        <p className={state.error ? "warning small" : "muted small"} role="status" data-testid="update-status">
+          {state.text}
+        </p>
+      )}
+      <p className="muted small">Updates are signed; a failed update leaves this version as it is. Your projects are kept, and a project opened by a newer version stays readable here.</p>
+    </div>
+  );
+}
+
 function AboutDialog({ ws }: { ws: Workspace | null }) {
   const host = hostInfo();
   const catalog = ws?.getState().catalog ?? null;
@@ -356,6 +391,7 @@ function AboutDialog({ ws }: { ws: Workspace | null }) {
           </p>
         </div>
       </div>
+      {host.updates && <UpdateCheck updates={host.updates} />}
       <dl className="kv about-kv">
         {catalog && (
           <div>

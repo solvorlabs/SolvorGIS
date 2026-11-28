@@ -29,6 +29,8 @@ TARGETS = {
     "fixture-sync": "Verify small fixtures; fetch and verify large fixtures from the signed manifest",
     "bench": "Run the Phase 0 proofs and write evidence to docs/evidence/phase0",
     "package-desktop": "Build and test-sign the desktop installer for this OS",
+    "exit-gate-phase8": "Phase 8 release gate (tests/phase8/exit_gate.py)",
+    "release": "Assemble the release folder dist/release/<version>/ (scripts/release.py)",
     "dataset": "Build the signed Phase 1 public data set (network; writes .build/datasets/<id>/<version>)",
     "dev-api": "Start PostGIS (docker compose) and the hosted API on 127.0.0.1:8787 (development config)",
     "exit-gate": "Phase 1 exit gate: hosted web + offline desktop end-to-end tests and parity",
@@ -121,6 +123,10 @@ def main() -> None:
         sh([sys.executable, "tests/phase6/exit_gate.py", *rest], env=native_env())
     elif target == "exit-gate-phase7":
         sh([sys.executable, "tests/phase7/exit_gate.py", *rest], env=native_env())
+    elif target == "exit-gate-phase8":
+        sh([sys.executable, "tests/phase8/exit_gate.py", *rest], env=native_env())
+    elif target == "release":
+        sh([sys.executable, "scripts/release.py", *rest], env=native_env())
     elif target == "exit-gate-phase4":
         sh([sys.executable, "tests/phase4/exit_gate.py", *rest], env=native_env())
     elif target == "exit-gate-phase3":

@@ -14,3 +14,7 @@ export function ensureMapLibre(): void {
   addProtocol("pmtiles", new Protocol({ metadata: false }).tile);
   addProtocol("sgisfont", async (params, abort) => ({ data: await glyphRequest(params.url, abort.signal) }));
 }
+
+/** Tiles kept per source beyond those on screen (MapLibre's default grows with the viewport):
+ * bounded for the desktop memory budget (Phase 8). */
+export const TILE_CACHE_TILES = 60;

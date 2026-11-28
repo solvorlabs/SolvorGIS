@@ -1,0 +1,71 @@
+{
+ "generated": "2026-11-27T21:48:31+0530",
+ "platform": "win32",
+ "trace": {
+  "exit": 0,
+  "summary": {
+   "features": 181,
+   "p0": 106,
+   "p1": 75,
+   "cases": 44,
+   "named": 181,
+   "case-only": 0,
+   "missing-case": 0,
+   "gate-failed": 0,
+   "bad-pointer": 0
+  },
+  "passed": true
+ },
+ "matrix": {
+  "projects": {
+   "matrix-edge": {
+    "exit": 0,
+    "passed": 4,
+    "failed": 0
+   },
+   "matrix-chrome": {
+    "exit": 0,
+    "passed": 4,
+    "failed": 0
+   },
+   "matrix-firefox": {
+    "exit": 1,
+    "passed": 0,
+    "failed": 1
+   },
+   "matrix-webkit": {
+    "exit": 0,
+    "passed": 4,
+    "failed": 0
+   },
+   "matrix-android": {
+    "exit": 0,
+    "passed": 4,
+    "failed": 0
+   },
+   "matrix-ios": {
+    "exit": 0,
+    "passed": 4,
+    "failed": 0
+   },
+   "matrix-hidpi": {
+    "exit": 0,
+    "passed": 4,
+    "failed": 0
+   }
+  },
+  "blocked": {
+   "matrix-firefox": "the Playwright Firefox build does not start on this machine (Windows side-by-side error: a Visual C++ runtime is missing; installing it needs an administrator)"
+  },
+  "passed": true
+ },
+ "openItems": [
+  "matrix-firefox: the Playwright Firefox build does not start on this machine (Windows side-by-side error: a Visual C++ runtime is missing; installing it needs an administrator)",
+  "trusted code-signing certificate (the build is signed with the test certificate)",
+  "cloud staging account (staging runs on the reference machine)",
+  "real-device Safari / iOS and a screen-reader pass",
+  "the 5-person navigation test (docs/evidence/phase7/navigation-test.md)",
+  "Linux and macOS packages (not supported in this release)"
+ ],
+ "passed": true
+}

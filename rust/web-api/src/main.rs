@@ -11,7 +11,22 @@ fn main() -> anyhow::Result<()> {
     if let Some(code) = solvor_workspace_data::jobs::worker::maybe_worker() {
         std::process::exit(code);
     }
-    tokio::runtime::Builder::new_multi_thread().enable_all().build()?.block_on(serve())
+    let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build()?;
+    // `migrate`: apply database migrations with the URL in SOLVOR_MIGRATION_DATABASE_URL (the
+    // schema owner), then exit. Used by deployments whose service account has no DDL rights.
+    if std::env::args().nth(1).as_deref() == Some("migrate") {
+        return rt.block_on(migrate());
+    }
+    rt.block_on(serve())
+}
+
+async fn migrate() -> anyhow::Result<()> {
+    let url = std::env::var("SOLVOR_MIGRATION_DATABASE_URL")
+        .map_err(|_| anyhow::anyhow!("SOLVOR_MIGRATION_DATABASE_URL is not set"))?;
+    let db = sqlx::postgres::PgPoolOptions::new().max_connections(1).connect(&url).await?;
+    solvor_web_api::MIGRATOR.run(&db).await?;
+    eprintln!("migrations applied ({} known)", solvor_web_api::MIGRATOR.iter().count());
+    Ok(())
 }
 
 async fn serve() -> anyhow::Result<()> {
@@ -47,5 +62,18 @@ mod tests {
                 assert!(cfg.api.secure_cookies, "{env} must use Secure cookies");
             }
         }
+    }
+
+    /// The single-VM deployment config (infra/vm) parses and serves only through the edge.
+    #[test]
+    fn vm_config_parses() {
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../infra/vm/production.toml");
+        let cfg: Config = toml::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        assert_eq!(cfg.environment, "production");
+        let addr: std::net::SocketAddr = cfg.api.bind.parse().unwrap();
+        assert!(addr.ip().is_loopback(), "the API must listen on loopback behind Caddy");
+        assert!(cfg.api.secure_cookies);
+        assert!(cfg.storage.object_store.starts_with("file://"));
+        assert!(!cfg.services.allow_private_hosts);
     }
 }

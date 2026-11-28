@@ -90,6 +90,13 @@ function DesktopApp({ transport }: { transport: Transport }) {
     };
   }, [flush]);
 
+  // Start-up budget: the start screen is ready for input (time and memory recorded by the host).
+  useEffect(() => {
+    if (catalog && !project) void call("app_ready", { stage: "picker" }).catch(() => undefined);
+    // Once per launch: only the first time the start screen appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catalog]);
+
   if (error) return <ViewerMessage title="Data not available" text={`The public data set could not be opened: ${error}`} />;
   if (!catalog) return <ViewerMessage title="Opening…" text="Verifying the public data set on this device." />;
   if (!project) return <ProjectPicker transport={transport} catalog={catalog} onOpen={setProject} />;
@@ -151,6 +158,10 @@ setHostInfo({
   platform: OS_NAME[info.platform] ?? info.platform,
   details: { ...(info.webview ? { WebView: info.webview } : {}), ...(info.arch ? { Architecture: info.arch } : {}) },
   saveFile: async (name, text) => `Saved ${(await call<{ path: string }>("save_export_file", { name, text, dir: null })).path}`,
+  updates: {
+    check: () => call("update_check"),
+    install: () => call("update_install"),
+  },
   fullscreen: {
     startup: startFullscreen(),
     set(on) {

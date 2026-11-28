@@ -1,0 +1,203 @@
+@import "@fontsource-variable/overpass";
+@import "@fontsource/overpass-mono/400.css";
+
+/* gis.solvor.co.in. The app's own palette: blue-grey map paper, brand teal from the contour-ring
+   icon, cartographic water and land tones. One family (Overpass, from road-sign lettering) with
+   weight and width doing the work; Overpass Mono only for coordinates and checksums (data). */
+:root {
+  --paper: #eef1f3;
+  --surface: #ffffff;
+  --sunk: #e4e9ec;
+  --ink: #16212a;
+  --ink-2: #3c4a54;
+  --muted: #5a6872;
+  --line: #d3dade;
+  --teal: #0e6e73;
+  --teal-ink: #0b5f63;
+  --teal-soft: #dcefee;
+  --ring: #9be3dd;
+  --water: #c6d9e3;
+  --land: #dce6dc;
+  --contour: #b9c6cd;
+  --contour-strong: #8fa5b0;
+  --warn: #6b4e00;
+  --warn-bg: #fff4d6;
+  --radius: 6px;
+  --max: 1160px;
+  --gutter: clamp(16px, 4vw, 40px);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f171c;
+    --surface: #152129;
+    --sunk: #0b1216;
+    --ink: #e6eef2;
+    --ink-2: #c3d0d7;
+    --muted: #93a3ad;
+    --line: #26343d;
+    --teal: #1a8a90;
+    --teal-ink: #7fd8d1;
+    --teal-soft: #12333a;
+    --ring: #5fc9c1;
+    --water: #173241;
+    --land: #17291f;
+    --contour: #22343d;
+    --contour-strong: #35505c;
+    --warn: #ffd98a;
+    --warn-bg: #3a2e10;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f171c; --surface: #152129; --sunk: #0b1216; --ink: #e6eef2; --ink-2: #c3d0d7; --muted: #93a3ad;
+  --line: #26343d; --teal: #1a8a90; --teal-ink: #7fd8d1; --teal-soft: #12333a; --ring: #5fc9c1; --water: #173241;
+  --land: #17291f; --contour: #22343d; --contour-strong: #35505c; --warn: #ffd98a; --warn-bg: #3a2e10; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Overpass Variable", system-ui, "Segoe UI", Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+}
+img { max-width: 100%; height: auto; display: block; }
+a { color: var(--teal-ink); text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; border-radius: 3px; }
+code, .mono { font-family: "Overpass Mono", ui-monospace, Consolas, monospace; font-size: 0.86em; }
+code { background: var(--sunk); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: var(--sunk); padding: 14px 16px; border-radius: var(--radius); overflow-x: auto; font-size: 14px; line-height: 1.5; }
+pre code { background: none; padding: 0; }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 16px; top: 12px; background: var(--surface); padding: 8px 12px; z-index: 10; }
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); }
+
+/* Header */
+.site-head { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.site-head .wrap { display: flex; align-items: center; gap: 24px; min-height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 800; letter-spacing: -0.01em; font-size: 18px; }
+.brand small { font-weight: 500; color: var(--muted); font-size: 13px; }
+.nav { display: flex; gap: 4px; margin-left: auto; align-items: center; flex-wrap: wrap; }
+.nav a { color: var(--ink-2); text-decoration: none; padding: 6px 10px; border-radius: 5px; font-size: 15px; font-weight: 600; }
+.nav a:hover, .nav a[aria-current="page"] { color: var(--ink); background: var(--sunk); }
+.nav .nav-cta { background: var(--teal); color: #fff; }
+.nav .nav-cta:hover { background: var(--teal-ink); color: #fff; }
+.menu-btn { display: none; margin-left: auto; background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 6px; padding: 6px 10px; font: inherit; font-weight: 700; }
+@media (max-width: 860px) {
+  .menu-btn { display: inline-block; }
+  .nav { display: none; position: absolute; top: 60px; left: 0; right: 0; background: var(--paper); border-bottom: 1px solid var(--line); padding: 8px var(--gutter) 14px; flex-direction: column; align-items: stretch; }
+  .nav[data-open="true"] { display: flex; }
+}
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 10px 18px; border-radius: var(--radius); font-weight: 700; text-decoration: none; border: 1.5px solid var(--teal); color: var(--teal-ink); background: transparent; font-size: 16px; }
+.btn:hover { background: var(--teal-soft); }
+.btn.primary { background: var(--teal); color: #fff; }
+.btn.primary:hover { background: var(--teal-ink); border-color: var(--teal-ink); }
+.btn .sub { font-weight: 500; font-size: 13px; opacity: 0.85; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+/* Hero */
+.hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
+.hero .contours { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(24px, 5vw, 64px); align-items: center; padding-block: clamp(40px, 8vw, 96px) clamp(40px, 7vw, 84px); }
+.hero h1 { font-size: clamp(38px, 5.6vw, 66px); line-height: 1.02; letter-spacing: -0.035em; font-weight: 850; margin: 0 0 20px; font-stretch: 90%; }
+.hero p.lede { font-size: clamp(18px, 1.6vw, 21px); color: var(--ink-2); max-width: 34em; margin: 0 0 28px; }
+.hero .meta { margin-top: 16px; color: var(--muted); font-size: 14px; }
+.shot { border-radius: 10px; border: 1px solid var(--line); box-shadow: 0 20px 50px -20px rgba(10, 30, 40, 0.35); background: var(--surface); overflow: hidden; }
+.shot img { width: 100%; }
+.coord { position: absolute; font-family: "Overpass Mono", monospace; font-size: 11px; color: var(--muted); letter-spacing: 0.02em; }
+@media (max-width: 860px) { .hero-grid { grid-template-columns: minmax(0, 1fr); } .coord { display: none; } }
+
+/* Sections */
+section.band { padding: clamp(48px, 7vw, 88px) 0; border-bottom: 1px solid var(--line); }
+section.band.sunk { background: var(--sunk); }
+h2 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 14px; font-weight: 800; }
+h3 { font-size: 20px; margin: 0 0 6px; letter-spacing: -0.01em; }
+.section-lede { color: var(--ink-2); max-width: 44em; margin: 0 0 36px; font-size: 18px; }
+
+/* The legend: features as a map legend (swatch, then the entry). */
+.legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 34px 48px; }
+.legend-group h3 { display: flex; align-items: center; gap: 10px; font-size: 15px; text-transform: none; color: var(--ink); margin-bottom: 10px; }
+.legend-group ul { list-style: none; margin: 0; padding: 0; }
+.legend-group li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 15.5px; color: var(--ink-2); }
+.sw { width: 18px; height: 12px; margin-top: 6px; border-radius: 2px; }
+.sw.fill { background: var(--teal-soft); border: 1.5px solid var(--teal); }
+.sw.line { height: 0; border-top: 3px solid var(--teal); margin-top: 11px; border-radius: 0; }
+.sw.dash { height: 0; border-top: 2.5px dashed var(--contour-strong); margin-top: 11px; border-radius: 0; }
+.sw.point { width: 12px; height: 12px; border-radius: 50%; background: var(--teal); margin-left: 3px; }
+.sw.water { background: var(--water); border: 1.5px solid #7aa3b8; }
+.sw.land { background: var(--land); border: 1.5px solid #8fb07f; }
+.sw.ring { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--teal); box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 5px var(--ring); margin-top: 5px; }
+
+/* Offline steps: a real sequence. */
+.steps { counter-reset: s; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 28px; list-style: none; padding: 0; margin: 0 0 32px; }
+.steps li { counter-increment: s; position: relative; padding-left: 52px; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: -2px; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: var(--teal-ink); border: 2px solid var(--teal); }
+.facts { display: flex; flex-wrap: wrap; gap: 10px 26px; padding: 0; list-style: none; margin: 0; color: var(--ink-2); font-size: 15px; }
+.facts li::before { content: "◦ "; color: var(--teal); font-weight: 800; }
+
+/* Two-column feature with an image. */
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 5vw, 56px); align-items: center; }
+.split.flip > :first-child { order: 2; }
+@media (max-width: 860px) { .split, .split.flip { grid-template-columns: minmax(0, 1fr); } .split.flip > :first-child { order: 0; } }
+
+.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+.gallery figure { margin: 0; }
+.gallery figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+
+/* Tables (downloads, requirements, packs). */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+/* Markdown tables (docs) have no wrapper: let them scroll on narrow screens. */
+.prose > table { display: block; overflow-x: auto; max-width: 100%; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 13px; color: var(--muted); font-weight: 700; background: var(--sunk); }
+tr:last-child td { border-bottom: none; }
+td .sha { display: inline-block; min-width: 16.5ch; font-family: "Overpass Mono", monospace; font-size: 11.5px; color: var(--muted); word-break: break-all; }
+
+.note { border-left: 4px solid var(--teal); background: var(--teal-soft); padding: 12px 16px; border-radius: 0 var(--radius) var(--radius) 0; margin: 18px 0; }
+.note.warn { border-color: #c08b00; background: var(--warn-bg); color: var(--warn); }
+.tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--sunk); color: var(--ink-2); vertical-align: middle; }
+.tag.ok { background: var(--teal-soft); color: var(--teal-ink); }
+
+/* Docs */
+.doc { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 48px; padding-block: 40px 72px; }
+.doc nav { position: sticky; top: 84px; align-self: start; font-size: 15px; }
+.doc nav h4 { margin: 18px 0 6px; font-size: 13px; color: var(--muted); }
+.doc nav a { display: block; padding: 4px 0; color: var(--ink-2); text-decoration: none; }
+.doc nav a[aria-current="page"] { color: var(--teal-ink); font-weight: 700; }
+.prose { max-width: 46em; }
+.prose h1 { font-size: clamp(32px, 4vw, 44px); letter-spacing: -0.03em; line-height: 1.08; margin: 0 0 14px; }
+.prose h2 { font-size: 26px; margin: 40px 0 10px; }
+.prose h3 { margin: 26px 0 6px; }
+.prose li { margin: 4px 0; }
+.prose img { border: 1px solid var(--line); border-radius: 8px; margin: 14px 0; }
+@media (max-width: 860px) { .doc { grid-template-columns: minmax(0, 1fr); gap: 16px; } .doc nav { position: static; } }
+
+.page { padding-block: 44px 80px; }
+.page-head { padding-block: 52px 28px; border-bottom: 1px solid var(--line); margin-bottom: 36px; }
+.page-head h1 { font-size: clamp(34px, 4.6vw, 52px); letter-spacing: -0.03em; line-height: 1.05; margin: 0 0 10px; }
+.page-head p { color: var(--ink-2); font-size: 18px; max-width: 44em; margin: 0; }
+
+details { border-top: 1px solid var(--line); padding: 14px 0; }
+details summary { cursor: pointer; font-weight: 700; font-size: 17px; }
+details[open] summary { margin-bottom: 8px; }
+
+/* CTA band */
+.cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
+.cta h2 { margin: 0; }
+
+/* Footer */
+.site-foot { padding: 44px 0 56px; color: var(--muted); font-size: 14.5px; }
+.foot-grid { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 28px; }
+.foot-grid h4 { color: var(--ink); font-size: 14px; margin: 0 0 8px; }
+.foot-grid a { display: block; color: var(--muted); text-decoration: none; padding: 3px 0; }
+.foot-grid a:hover { color: var(--ink); }
+@media (max-width: 760px) { .foot-grid { grid-template-columns: 1fr 1fr; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }

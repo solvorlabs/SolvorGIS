@@ -97,6 +97,33 @@ test("ING-01: upload, review and import a CSV with a bad row; unsupported files 
   await page.getByRole("button", { name: "Done" }).click().catch(() => undefined);
 });
 
+test("ING-02: drag-and-drop import: files dropped on Add data are probed and imported like chosen ones", async ({ page }) => {
+  await signInAndOpen(page);
+  await addDataPanel(page);
+  // A real drop event carrying a GeoJSON file, as the browser sends when a file is dragged in.
+  const dt = await page.evaluateHandle(() => {
+    const d = new DataTransfer();
+    const fc = {
+      type: "FeatureCollection",
+      features: [
+        { type: "Feature", properties: { name: "Dropped A" }, geometry: { type: "Point", coordinates: [4.358, 52.012] } },
+        { type: "Feature", properties: { name: "Dropped B" }, geometry: { type: "Point", coordinates: [4.361, 52.009] } },
+      ],
+    };
+    d.items.add(new File([JSON.stringify(fc)], "dropped-points.geojson", { type: "application/geo+json" }));
+    return d;
+  });
+  await page.getByTestId("dropzone").dispatchEvent("dragover", { dataTransfer: dt });
+  await page.getByTestId("dropzone").dispatchEvent("drop", { dataTransfer: dt });
+  const item = page.getByTestId("import-item").first();
+  await expect(item).toContainText("dropped-points");
+  await expect(item.getByTestId("probe-crs")).toContainText("EPSG:4326");
+  await page.getByTestId("import-run").click();
+  await expect(item.getByTestId("import-result")).toContainText("Imported 2 of 2");
+  await expect(layerItem(page, "dropped-points")).toBeVisible();
+  await page.getByRole("button", { name: "Done" }).click().catch(() => undefined);
+});
+
 test("ING-02..05: WMS live layer, WFS and OGC API snapshots, REST refresh with ETag; unsupported service and CRS are readable", async ({ page }) => {
   // The fixture feed starts from its three stations (state is per server process).
   await page.request.post(`${FX}/_admin/rest`, {
@@ -228,11 +255,29 @@ test("EDIT-01..05: working copy of a public layer — table edit, calculator, fi
   await expect(table).toContainText("revision 5");
 
   // Attribute filter (EDIT-03): the expression language, same rows as the API query.
+  const rowsOf = async () => Number(((await table.locator("h2").textContent()) ?? "").match(/· ([\d,]+) rows/)?.[1]?.replace(/,/g, ""));
+  const allRows = await rowsOf();
   await table.getByTestId("table-filter").fill('"area_ha" > 1');
   await table.getByTestId("table-filter").press("Enter");
-  const filtered = Number(((await table.locator("h2").textContent()) ?? "").match(/· ([\d,]+) rows/)?.[1]?.replace(/,/g, ""));
+  // Wait for the filtered count (the heading updates when the query returns).
+  await expect.poll(rowsOf, { timeout: 20_000 }).not.toBe(allRows);
+  const filtered = await rowsOf();
   expect(filtered).toBeGreaterThan(0);
+  expect(filtered).toBeLessThan(allRows);
   await table.getByRole("button", { name: "Clear filter" }).click();
+
+  // Visual query builder (EDIT-04): the same condition built from controls gives the same rows,
+  // and shows the expression it runs.
+  await table.getByRole("button", { name: "Query builder" }).click();
+  const qb = table.getByTestId("query-builder");
+  await qb.getByLabel("Condition 1 field").selectOption("area_ha");
+  await qb.getByLabel("Condition 1 operator").selectOption(">");
+  await qb.getByLabel("Condition 1 value").fill("1");
+  await expect(qb.getByTestId("qb-expression")).toHaveText('"area_ha" > 1');
+  await qb.getByTestId("qb-run").click();
+  await expect(table.locator("h2")).toContainText(`· ${filtered.toLocaleString("en-US")} rows`);
+  await table.getByRole("button", { name: "Clear filter" }).click();
+  await table.getByRole("button", { name: "Query builder" }).click();
 
   // Draw a polygon (EDIT-04), then validate the layer.
   await layerItem(page, copyName).getByTestId("start-editing").click();

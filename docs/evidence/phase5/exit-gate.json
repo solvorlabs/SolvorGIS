@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-27T00:40:10+0530",
+  "generated": "2026-11-27T22:03:36+0530",
   "platform": "win32",
   "oracle": {
     "contours": {
@@ -179,7 +179,7 @@
   },
   "web": {
     "exit": 0,
-    "seconds": 37.7,
+    "seconds": 37.5,
     "expected": 3,
     "unexpected": 0,
     "tests": [
@@ -199,18 +199,18 @@
   },
   "web3d": {
     "terrainTiles": 9,
-    "terrainSample": "http://127.0.0.1:8787/api/v1/projects/project_01M8CM7WBPZQ4CGAVK1ZR3AC5Q/elevation/terrain/public%3Acopernicus.elevation/14/8390/5411.png",
+    "terrainSample": "http://127.0.0.1:8787/api/v1/projects/project_01M8EXNX97S1EDA6KTP4318MWN/elevation/terrain/public%3Acopernicus.elevation/14/8390/5411.png",
     "extrudedFeatures": 4726,
     "frames": {
       "frames": 383,
       "p50": 8.300000000000182,
-      "p95": 8.400000000001455,
+      "p95": 8.400000000000546,
       "max": 8.5
     },
     "memory": {
-      "before": 20611689,
-      "during": 66899159,
-      "after": 64167123
+      "before": 20666947,
+      "during": 67008915,
+      "after": 64149727
     },
     "mappedText": "Height 21 m (mapped)",
     "estimatedText": "Height about 18 m (estimated: storeys \u00d7 3 m)",
@@ -223,7 +223,7 @@
   },
   "desktop": {
     "exit": 0,
-    "seconds": 40.7,
+    "seconds": 41.4,
     "expected": 1,
     "unexpected": 0,
     "tests": [
@@ -235,18 +235,18 @@
   },
   "desktop3d": {
     "terrainTiles": 10,
-    "terrainSample": "http://solvor.localhost/terrain/project_01M8CM917A3X8CVTPD5HD7YGME/public%3Acopernicus.elevation/14/8390/5411.png",
+    "terrainSample": "http://solvor.localhost/terrain/project_01M8EXQ1W0FR9QFQKY228XDQQN/public%3Acopernicus.elevation/14/8390/5411.png",
     "extrudedFeatures": 7253,
     "frames": {
-      "frames": 382,
+      "frames": 381,
       "p50": 8.300000000001091,
       "p95": 8.400000000001455,
       "max": 16.69999999999891
     },
     "memory": {
-      "before": 682254336,
-      "during": 1989758976,
-      "after": 904294400
+      "before": 668147712,
+      "during": 2020397056,
+      "after": 904802304
     },
     "mappedText": "Height 21 m (mapped)",
     "estimatedText": "Height about 18 m (estimated: storeys \u00d7 3 m)",

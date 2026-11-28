@@ -18,6 +18,7 @@ import { PopulationPanel } from "./components/Population";
 import { ComparePanel, MapSplit } from "./components/Compare";
 import { DashboardPanel, FilterChip } from "./components/Dashboard";
 import { PrintPanel } from "./components/Print";
+import { notify } from "./notify";
 import { HelpPanel } from "./components/Help";
 import { ProductTour } from "./components/Tour";
 import { ContextMenuHost } from "./components/ContextMenu";
@@ -201,7 +202,16 @@ export function WorkspaceView({ ws, onExit, topBarExtra, publicBaseUrl, onOpenPr
 
 export function Workspace({ transport, catalog, project, onExit, registerFlush, topBarExtra, publicBaseUrl, onOpenProject, tour = true }: WorkspaceProps) {
   const ws = useMemo(
-    () => createWorkspace({ transport, catalog, projectId: project.id, revision: project.revision, doc: project.document }),
+    () =>
+      createWorkspace({
+        transport,
+        catalog,
+        projectId: project.id,
+        revision: project.revision,
+        doc: project.document,
+        // A project saved by a newer version opens read-only: nothing here may overwrite it.
+        ...(project.newerSchema ? { readOnly: true } : {}),
+      }),
     // A new store per opened project.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [project.id, project.revision === 0],
@@ -225,6 +235,9 @@ export function Workspace({ transport, catalog, project, onExit, registerFlush, 
     document.addEventListener("visibilitychange", onHide);
     if (project.recoveredFromRevision) ws.getState().announce(`Recovered from revision ${project.recoveredFromRevision}: the latest save was incomplete.`);
     if (project.migratedFrom?.length) ws.getState().announce("This project was upgraded to the current format. A backup copy was kept.");
+    if (project.newerSchema) {
+      notify(`This project was saved by a newer version of Solvor GIS (project format ${project.newerSchema}). It is open read-only; install the newer version to edit it.`, { ms: 15000 });
+    }
     void loadDatasets(ws);
     // Scheduled service refresh (rate-limited by the host): check once a minute.
     const t = ws.getState().transport;

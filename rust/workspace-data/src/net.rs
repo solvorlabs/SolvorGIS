@@ -117,8 +117,9 @@ fn read_limited(mut r: Response, max: u64) -> Result<Vec<u8>> {
     {
         bail!("the response is {} MB, more than the {} MB limit", len >> 20, max >> 20);
     }
+    let url = r.url().to_string();
     let mut buf = Vec::new();
-    (&mut r).take(max + 1).read_to_end(&mut buf)?;
+    (&mut r).take(max + 1).read_to_end(&mut buf).map_err(|e| read_error(&url, e))?;
     if buf.len() as u64 > max {
         bail!("the response is larger than the {} MB limit", max >> 20);
     }
@@ -131,6 +132,7 @@ fn status_error(r: &Response, url: &str) -> anyhow::Error {
         401 | 403 => " (the service needs credentials or refused access)",
         404 => " (not found)",
         429 => " (the service is rate limiting requests; try again later)",
+        502..=504 => " (the service is unavailable or overloaded; try again later)",
         500..=599 => " (the service had an internal error)",
         _ => "",
     };
@@ -264,10 +266,18 @@ fn net_error(url: &str, e: reqwest::Error) -> anyhow::Error {
     } else if e.is_connect() {
         anyhow!("could not connect to {} (offline, or the service is down)", short(url))
     } else if e.is_redirect() {
-        anyhow!("{}: {e}", short(url))
+        anyhow!("{} redirected too many times or to an address that is not allowed", short(url))
+    } else if e.is_body() || e.is_decode() {
+        anyhow!("the answer from {} ended early or was damaged; try again", short(url))
+    } else if e.is_request() {
+        anyhow!("{} closed the connection without answering (the service may be down)", short(url))
     } else {
         anyhow!("request to {} failed: {e}", short(url))
     }
+}
+
+fn read_error(url: &str, _e: std::io::Error) -> anyhow::Error {
+    anyhow!("the answer from {} ended early or was damaged; try again", short(url))
 }
 
 #[cfg(test)]

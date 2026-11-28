@@ -440,6 +440,11 @@ export interface UserDataApi {
   listPackages?(projectId: string): Promise<Array<{ token: string; name: string; totalBytes: number; createdAt: string; manifestUrl: string; containerUrl: string }>>;
   /** Desktop: package download/install and storage. */
   packages?: PackageApi;
+  /** Desktop: signed tool packs (the routing worker), installed from local media. */
+  tools?: {
+    list(): Promise<{ tools: Array<{ id: string; version: string; verified: boolean; versions: string[] }>; platform: string }>;
+    importFile(file: File): Promise<{ tool: { id: string; version: string; previous?: string | null } }>;
+  };
   /** Desktop: probe files dropped from the operating system (paths). */
   probePaths?(paths: string[]): Promise<ProbeResult>;
   /** Phase 3: analysis jobs, chains and recipes. */

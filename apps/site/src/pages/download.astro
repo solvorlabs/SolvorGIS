@@ -1,0 +1,103 @@
+---
+import Base from "../layouts/Base.astro";
+import { SITE, file, installer, packs, size, toolPacks } from "../data/site";
+
+const sig = file("desktop", ".exe.sig");
+const offline = file("desktop", "-offline-setup.exe");
+const planned = [
+  { name: "Netherlands", parts: "Map, Buildings, Search, Routing, Population, Imagery and Elevation (around Utrecht)", est: "~4–6.5 GB (all parts, compressed)" },
+  { name: "Australia", parts: "Map, Buildings, Search, Routing, Population, Imagery and Elevation (around Sydney)", est: "~2.6–4.5 GB" },
+  { name: "India", parts: "Map, Buildings, Search, Routing, Population, Imagery and Elevation (around Delhi)", est: "~4.5–8 GB" },
+];
+---
+<Base title="Download" description={`Download Solvor GIS ${SITE.version} for Windows, region packs for offline work, and tool packs. Checksums and older versions included.`}>
+  <div class="wrap">
+    <header class="page-head">
+      <h1>Download Solvor GIS {SITE.version}</h1>
+      <p>Released {SITE.released}. Free to use. Read <a href="/requirements/">system requirements</a> and the <a href="/changelog/">changelog</a>.</p>
+    </header>
+
+    <h2 id="desktop">Desktop</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Platform</th><th>Download</th><th>Size</th><th>SHA-256</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Windows 11 x64</strong><br /><span class="tag ok">Supported</span></td>
+            <td>{installer ? <a class="btn primary" href={installer.url}>Installer (.exe)</a> : "—"}<br /><small>Per user, no administrator rights needed. Downloads WebView2 if missing.</small></td>
+            <td>{installer ? size(installer.bytes) : ""}</td>
+            <td><span class="sha">{installer?.sha256}</span></td>
+          </tr>
+          <tr>
+            <td><strong>Windows 11 x64, offline installer</strong></td>
+            <td>{offline ? <a class="btn" href={offline.url}>Offline installer (.exe)</a> : <span class="tag">Coming with the next build</span>}<br /><small>Carries the WebView2 runtime, for computers that are never online.</small></td>
+            <td>{offline ? size(offline.bytes) : "~250 MB"}</td>
+            <td><span class="sha">{offline?.sha256 ?? ""}</span></td>
+          </tr>
+          <tr>
+            <td><strong>macOS</strong> (Apple silicon, Intel)</td>
+            <td><span class="tag">Not available yet</span></td><td></td><td></td>
+          </tr>
+          <tr>
+            <td><strong>Linux</strong> (AppImage, DEB)</td>
+            <td><span class="tag">Not available yet</span></td><td></td><td></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note warn">This build is signed with a test certificate, so Windows SmartScreen may say the publisher is unknown. Choose <em>More info → Run anyway</em> after checking the SHA-256 below. A trusted certificate comes with a later release.</p>
+    <p>Updates are signed too{sig ? <> (<a href={sig.url}>update signature</a>)</> : ""}; the app checks for them only when you ask (About → Check for updates).</p>
+
+    <h2 id="regions">Region packs</h2>
+    <p>A region pack makes an area fully offline: map, search, directions, drive-time areas, population, elevation and imagery. Install it in the app with <strong>Offline → Package file → Import .sgispack</strong>, or see <a href="/docs/offline/">all the ways to install a region</a>.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Region</th><th>Contents</th><th>Download</th><th>Size</th><th>SHA-256</th></tr></thead>
+        <tbody>
+          {packs.map((p) => (
+            <tr>
+              <td><strong>{p.title}</strong>{p.dataSet && <><br /><small class="mono">{p.dataSet.version}</small></>}</td>
+              <td>Map, buildings, search, routing, population, imagery, elevation{p.title?.startsWith("Delft") ? " (also built into the app)" : ""}</td>
+              <td><a class="btn" href={p.url}>.sgispack</a></td>
+              <td>{size(p.bytes)}</td>
+              <td><span class="sha">{p.sha256}</span></td>
+            </tr>
+          ))}
+          {planned.map((p) => (
+            <tr>
+              <td><strong>{p.name}</strong><br /><span class="tag">Coming soon</span></td>
+              <td>{p.parts}. You'll be able to choose the parts.</td>
+              <td>—</td>
+              <td>{p.est}</td>
+              <td></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="tools">Tool packs</h2>
+    <p>The routing engine ships with the app. A signed tool pack updates or repairs it without a connection: <strong>Offline → Tools → Install a tool pack</strong>.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tool</th><th>Download</th><th>Size</th><th>SHA-256</th></tr></thead>
+        <tbody>
+          {toolPacks.map((t) => (
+            <tr><td><strong>Routing worker</strong><br /><small class="mono">{t.title}</small></td><td><a class="btn" href={t.url}>.sgistool</a></td><td>{size(t.bytes)}</td><td><span class="sha">{t.sha256}</span></td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="verify">Check a download</h2>
+    <p>In PowerShell, compare the result with the SHA-256 in the table:</p>
+    <pre><code>Get-FileHash .\Solvor-GIS_{SITE.version}_x64-setup.exe -Algorithm SHA256</code></pre>
+    <p>All checksums: <a href={`${SITE.downloads}/${SITE.version}/SHA256SUMS.txt`}>SHA256SUMS.txt</a> · Software components: <a href={`${SITE.downloads}/${SITE.version}/sbom.json`}>sbom.json</a> (CycloneDX)</p>
+
+    <h2 id="previous">Previous versions</h2>
+    <p>{SITE.version} is the first release. Older installers will be listed here, so you can always go back; a project saved by a newer version opens read-only in an older one and is never overwritten.</p>
+
+    <h2 id="server">Self-hosting the web app</h2>
+    <p>The hosted server (API and web app) is published for administrators: <a href={file("server", ".zip")?.url}>server bundle for Windows x64</a> and <a href={file("web", ".zip")?.url}>web app files</a>. See the deployment guide in the <a href={SITE.github} rel="noopener">source repository</a> (<code>infra/vm/README.md</code>).</p>
+  </div>
+</Base>

@@ -1,0 +1,16 @@
+---
+import Base from "../layouts/Base.astro";
+import Contours from "../components/Contours.astro";
+---
+<Base title="Page not found" description="This page doesn't exist.">
+  <section class="hero">
+    <Contours rings={10} />
+    <div class="wrap hero-grid" style="grid-template-columns:1fr">
+      <div>
+        <h1>Off the map.</h1>
+        <p class="lede">This page doesn't exist, or it has moved.</p>
+        <div class="btn-row"><a class="btn primary" href="/">Go to the home page</a><a class="btn" href="/docs/">Documentation</a></div>
+      </div>
+    </div>
+  </section>
+</Base>

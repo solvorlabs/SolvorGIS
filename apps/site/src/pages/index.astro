@@ -1,0 +1,114 @@
+---
+import Base from "../layouts/Base.astro";
+import Contours from "../components/Contours.astro";
+import { SITE, installer, size } from "../data/site";
+
+const legend = [
+  { title: "Explore the map", sw: "fill", items: ["Layers and groups, street, satellite and terrain basemaps", "Identify, highlight and select by click, box, polygon or distance", "Bookmarks, coordinates, measurement, split view with linked panes"] },
+  { title: "Bring your data", sw: "line", items: ["Shapefile, GeoJSON, GeoPackage, KML, CSV and Excel, GeoTIFF and COG, JPEG2000, GeoParquet", "Live WMS, WFS, OGC API, REST and STAC sources that refresh", "Drag and drop, batch import, automatic coordinate systems"] },
+  { title: "Edit and query", sw: "dash", items: ["Attribute table, field calculator, visual query builder", "Draw, reshape, snap, split and merge, with undo and redo", "Validation and repair; every layer keeps its lineage"] },
+  { title: "Analyse", sw: "ring", items: ["Buffer, clip, overlay, joins, nearest, clusters and density", "Raster calculator, reclassify, weighted overlay, zonal statistics", "Chains, batches, history and replayable recipes"] },
+  { title: "Imagery, terrain and water", sw: "land", items: ["Satellite search, band combinations, cloud masks, indices, change over time", "Slope, aspect, hillshade, contours, profiles and 3D", "Flow direction and accumulation, watersheds and streams"] },
+  { title: "Places, routes and people", sw: "point", items: ["Search places and addresses; what's here and what's nearby", "Directions, best stop order, drive-time areas, travel matrices", "Population in any area, by age and sex where available"] },
+  { title: "Print and publish", sw: "water", items: ["Styles, labels, legends and charts that filter the map", "Print layouts to PDF, SVG, PNG, JPEG and georeferenced GeoTIFF", "Publish a read-only web map with a link"] },
+];
+---
+<Base title={SITE.name} description="Solvor GIS is a desktop GIS for public data that works fully offline: maps, editing, analysis, imagery, terrain, routing and print, with a web app on the same projects. Free download for Windows.">
+  <section class="hero">
+    <Contours />
+    <span class="coord" style="right: 3%; top: 14%">52.0116° N · 4.3571° E</span>
+    <span class="coord" style="left: 3%; bottom: 8%">elevation +2 m</span>
+    <div class="wrap hero-grid">
+      <div>
+        <h1>A GIS that keeps working when the network doesn't.</h1>
+        <p class="lede">
+          Solvor GIS brings maps, editing, analysis, satellite imagery, terrain, search, routing and print to your desktop.
+          Install a region once and work with the network unplugged. Online, the same tools work anywhere in the world.
+        </p>
+        <div class="btn-row">
+          <a class="btn primary" href="/download/">
+            Download for Windows
+            {installer && <span class="sub">{size(installer.bytes)} · v{SITE.version}</span>}
+          </a>
+          <a class="btn" href="/try/">Try it online</a>
+        </div>
+        <p class="meta">Free · No account needed on the desktop · Windows 11 x64</p>
+      </div>
+      <div class="shot">
+        <img src="/screens/workspace.png" alt="The Solvor GIS workspace: a city map with buildings, roads and water, the layer list on the left and the Analyze panel on the right." width="1600" height="1000" />
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="features">
+    <div class="wrap">
+      <h2>Everything a GIS workstation needs, in one workspace</h2>
+      <p class="section-lede">
+        181 capabilities from the public-data feature list, each with its own test. Start on a map; Browse Data, Layers, Inspect, Analyze and Share are always one click away.
+      </p>
+      <div class="legend">
+        {legend.map((g) => (
+          <div class="legend-group">
+            <h3><span class={`sw ${g.sw}`} aria-hidden="true"></span>{g.title}</h3>
+            <ul>{g.items.map((i) => <li><span></span><span>{i}</span></li>)}</ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="band sunk">
+    <div class="wrap split">
+      <div>
+        <h2>Offline is the normal case, not a fallback</h2>
+        <p class="section-lede">Out in the field, on a ship or behind a strict firewall, Solvor GIS works with the data on your computer. Nothing quietly reaches for the internet.</p>
+        <ol class="steps">
+          <li><h3>Install</h3>The installer carries everything: GDAL, PROJ, the routing engine and a small example region. No other software to add.</li>
+          <li><h3>Add a region pack</h3>Install a signed pack for a city or country from a link, a download or a USB stick. Choose only the parts you need.</li>
+          <li><h3>Unplug</h3>Search, routing, population, terrain, imagery, editing, analysis and print all keep working.</li>
+        </ol>
+        <ul class="facts">
+          <li>Signed packs, checked file by file</li>
+          <li>Projects never emptied by missing data</li>
+          <li>No telemetry</li>
+        </ul>
+      </div>
+      <div class="shot"><img src="/screens/directions.png" alt="Directions from the station to the town hall on a street map, with a drive-time area and the number of people who live within it." width="1600" height="1000" loading="lazy" /></div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap split flip">
+      <div>
+        <h2>Online, it works anywhere</h2>
+        <p class="section-lede">Outside your installed regions, the same panels use free public services: basemaps, place search, OpenStreetMap layers for the view, directions and drive-time areas, elevation and population, for any place on Earth.</p>
+        <p>Every download shows its progress and can be cancelled; layers you fetch are saved in the project and work offline afterwards.</p>
+      </div>
+      <div class="shot"><img src="/screens/anywhere.png" alt="Browse Data showing layers available for a city outside the installed region, with a download in progress." width="1600" height="1000" loading="lazy" /></div>
+    </div>
+  </section>
+
+  <section class="band sunk">
+    <div class="wrap">
+      <h2>See it in use</h2>
+      <div class="gallery">
+        <figure><div class="shot"><img src="/screens/terrain.png" alt="3D terrain with building heights." width="1600" height="1000" loading="lazy" /></div><figcaption>3D terrain and buildings, offline.</figcaption></figure>
+        <figure><div class="shot"><img src="/screens/imagery.png" alt="Two satellite images of the same area side by side in linked panes." width="1600" height="1000" loading="lazy" /></div><figcaption>Compare two satellite dates with linked panes.</figcaption></figure>
+        <figure><div class="shot"><img src="/screens/print.png" alt="A print layout with title, legend, north arrow and scale bar." width="1600" height="1000" loading="lazy" /></div><figcaption>Print layouts to PDF, SVG and images.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap cta">
+      <div>
+        <h2>Get Solvor GIS {SITE.version}</h2>
+        <p class="section-lede" style="margin:0">For Windows 11 x64. Region packs, checksums and older versions are on the download page.</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn primary" href="/download/">Download</a>
+        <a class="btn" href="/docs/getting-started/">Getting started</a>
+      </div>
+    </div>
+  </section>
+</Base>

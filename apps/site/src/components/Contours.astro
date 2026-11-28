@@ -1,0 +1,31 @@
+---
+/**
+ * Topographic contour lines (deterministic, generated at build time): rings around two summits,
+ * the same motif as the app icon's contour rings. Decorative; hidden from assistive technology.
+ */
+interface Props { class?: string; rings?: number }
+const { class: cls = "contours", rings = 14 } = Astro.props;
+const W = 1600, H = 900;
+const summits = [
+  { x: 1180, y: 330, r0: 26, step: 34, seed: 1.7 },
+  { x: 320, y: 760, r0: 30, step: 40, seed: 4.1 },
+];
+function ring(cx: number, cy: number, r: number, seed: number): string {
+  const n = 96;
+  const pts: string[] = [];
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const wobble = 1 + 0.10 * Math.sin(3 * a + seed) + 0.06 * Math.sin(5 * a + seed * 2.3) + 0.04 * Math.sin(9 * a + seed * 0.7 + r / 90);
+    const rr = r * wobble * (1 + 0.18 * Math.cos(a - seed));
+    pts.push(`${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * 0.78 * Math.sin(a)).toFixed(1)}`);
+  }
+  return `M${pts.join("L")}Z`;
+}
+const paths = summits.flatMap((s) => Array.from({ length: rings }, (_, k) => ({ d: ring(s.x, s.y, s.r0 + k * s.step, s.seed), index: k % 5 === 4 })));
+---
+<svg class={cls} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <rect width={W} height={H} fill="var(--paper)" />
+  {paths.map((p) => (
+    <path d={p.d} fill="none" stroke={p.index ? "var(--contour-strong)" : "var(--contour)"} stroke-width={p.index ? 1.6 : 1} opacity="0.75" />
+  ))}
+</svg>

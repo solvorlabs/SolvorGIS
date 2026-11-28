@@ -18,6 +18,12 @@ export interface HostInfo {
   fullscreen?: { startup: boolean; set(on: boolean): void };
   /** Save a text file somewhere the person can find it; resolves to a message ("Saved C:\…"). */
   saveFile?: (name: string, text: string) => Promise<string>;
+  /** Desktop: signed app updates, checked only when the person asks. */
+  updates?: {
+    check(): Promise<{ current: string; available: { version: string; notes?: string | null; date?: string | null } | null }>;
+    /** Download, verify the signature, install and restart. */
+    install(): Promise<void>;
+  };
 }
 
 let info: HostInfo = { app: "Solvor GIS", version: "0.1.0", host: "web", platform: browserName(), details: {} };

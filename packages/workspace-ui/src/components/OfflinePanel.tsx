@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { GuideLink } from "./Guides";
-import { type Estimate, type HostedPackage, type InstalledPackage, type PackageRequest, type StorageInfo, errorText, formatBytes } from "../data";
+import { type Estimate, type HostedPackage, type InstalledPackage, type PackageRequest, type StorageInfo, type UserDataApi, errorText, formatBytes } from "../data";
 import { packageBasemap } from "../basemaps";
 import { onlineAllowed, outsideRegion } from "../online";
 import { type Workspace, useWs } from "../store";
@@ -292,6 +292,7 @@ function DevicePackages({ ws, onOpenProject }: { ws: Workspace; onOpenProject?: 
           });
         }} />
       </div>
+      {transport.data?.tools && <ToolPacks tools={transport.data.tools} />}
       <h3>Build from this device</h3>
       {form}
       <div className="catalog-actions">
@@ -350,6 +351,68 @@ function DevicePackages({ ws, onOpenProject }: { ws: Workspace; onOpenProject?: 
       )}
       {msg && <p className="service-message" role="status" data-testid="offline-message">{msg}</p>}
     </>
+  );
+}
+
+/** Signed tool packs (desktop): what is installed, and installing one from local media. */
+function ToolPacks({ tools }: { tools: NonNullable<UserDataApi["tools"]> }) {
+  const [list, setList] = useState<Awaited<ReturnType<typeof tools.list>> | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const reload = () => void tools.list().then(setList).catch((e) => setMsg(errorText(e)));
+  useEffect(reload, [tools]);
+  const label: Record<string, string> = { "routing-worker": "Routing (directions, drive-time areas, travel matrices)" };
+  return (
+    <section aria-labelledby="tools-h" data-testid="tool-packs">
+      <h3 id="tools-h">Tools</h3>
+      <p className="muted small">
+        Routing ships with the app. A signed tool pack (.sgistool) updates or repairs it from local media, without a connection; the signature and
+        every file are checked before it is used, and the previous version is kept.
+      </p>
+      {list && list.tools.length > 0 && (
+        <ul className="pkg-list">
+          {list.tools.map((t) => (
+            <li key={t.id}>
+              <strong>{label[t.id] ?? t.id}</strong> <span className="muted">version {t.version}</span>{" "}
+              {t.verified ? <span className="badge">verified</span> : <span className="warning small">damaged: the bundled version is used</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="catalog-actions">
+        <button type="button" className="btn" disabled={busy} onClick={() => input.current?.click()} data-tip="Install a signed tool pack file">
+          {busy ? "Checking…" : "Install a tool pack…"}
+        </button>
+        <input
+          ref={input}
+          type="file"
+          accept=".sgistool"
+          hidden
+          data-testid="tool-file-input"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (!f) return;
+            setBusy(true);
+            setMsg(null);
+            tools
+              .importFile(f)
+              .then((r) => {
+                setMsg(`Installed ${label[r.tool.id] ?? r.tool.id} ${r.tool.version}${r.tool.previous ? ` (version ${r.tool.previous} is kept)` : ""}. It is used from the next route.`);
+                reload();
+              })
+              .catch((err) => setMsg(errorText(err)))
+              .finally(() => setBusy(false));
+          }}
+        />
+      </div>
+      {msg && (
+        <p className="service-message" role="status" data-testid="tool-message">
+          {msg}
+        </p>
+      )}
+    </section>
   );
 }
 

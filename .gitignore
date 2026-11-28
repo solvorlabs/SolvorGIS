@@ -23,3 +23,6 @@ apps/desktop/src-tauri/gen/
 # python bytecode
 __pycache__/
 *.pyc
+
+# Astro generated types
+.astro/

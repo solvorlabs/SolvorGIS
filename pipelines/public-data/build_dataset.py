@@ -1,6 +1,12 @@
-"""Build the Phase 1 public data set: one immutable, signed, versioned directory.
+"""Build a public data set (region pack): one immutable, signed, versioned directory.
 
-    pixi run python pipelines/public-data/build_dataset.py [--keep-work]
+    pixi run python pipelines/public-data/build_dataset.py [--pin regions/<id>.pin.json] [--keep-work]
+
+Without --pin it builds the bundled example region (dataset.pin.json). Any other region is
+described by a pin file of the same shape; pipelines/public-data/make_region.py writes one for
+any place (OpenStreetMap extract, Sentinel-2 scene, DEM tiles and WorldPop files resolved from
+the bounding box). Large regions can limit imagery and elevation to an area of interest
+(`sentinel2.bbox`, `dem.bbox`).
 
 Output: .build/datasets/<id>/<version>/ with
   osm-<region>.pmtiles        vector tiles (feature IDs == feature store FIDs)
@@ -58,7 +64,9 @@ ogr.UseExceptions()
 osr.UseExceptions()
 
 HERE = Path(__file__).resolve().parent
-PIN = json.loads((HERE / "dataset.pin.json").read_text())
+PIN_PATH = HERE / "dataset.pin.json"
+PIN = json.loads(PIN_PATH.read_text())
+DEFAULT_ID = PIN["id"]
 DOWNLOADS = BUILD_ROOT / "downloads"
 UA = {"User-Agent": "SolvorDatasetBuilder/0.1"}
 KEY_FILE = BUILD_ROOT / "keys" / "dataset-signing.ed25519"
@@ -251,9 +259,9 @@ def worldpop(out_dir: Path, bbox: list[float]) -> dict:
                           "total": round(float(np.nansum(arr)), 3)})
         years.append({"year": int(year), "fields": flist})
     if changed:
-        pin = json.loads((HERE / "dataset.pin.json").read_text(encoding="utf-8"))
+        pin = json.loads(PIN_PATH.read_text(encoding="utf-8"))
         pin["worldpop"]["sha256"] = pinned
-        (HERE / "dataset.pin.json").write_text(json.dumps(pin, indent=2) + "\n", encoding="utf-8")
+        PIN_PATH.write_text(json.dumps(pin, indent=2) + "\n", encoding="utf-8")
     return {"years": years, "bbox": bbox}
 
 
@@ -367,7 +375,10 @@ def to_float(v: str | None) -> float | None:
 def build_feature_store(pbf: Path, out: Path) -> dict[str, int]:
     if out.exists():
         out.unlink()
-    src = gdal.OpenEx(str(pbf), gdal.OF_VECTOR, open_options=["INTERLEAVED_READING=NO"])
+    # Interleaved reading: country-size extracts overflow the OSM driver's per-layer buffers
+    # ("Too many features have accumulated"). Two passes keep the original precedence: points and
+    # lines first, then areas (a way kept as a road line is not also kept as an area).
+    src = gdal.OpenEx(str(pbf), gdal.OF_VECTOR, open_options=["INTERLEAVED_READING=YES"])
     drv = ogr.GetDriverByName("GPKG")
     dst = drv.CreateDataSource(str(out))
     srs = osr.SpatialReference()
@@ -401,10 +412,19 @@ def build_feature_store(pbf: Path, out: Path) -> dict[str, int]:
         lyr.CreateFeature(feat)
         counts[layer] += 1
 
+    def osm_features(wanted: tuple[str, ...]):
+        src.ResetReading()
+        while True:
+            f, lyr = src.GetNextFeature()
+            if f is None:
+                return
+            name = lyr.GetName()
+            if name in wanted:
+                yield name, f
+
     dst.StartTransaction()
-    for lname in ("points", "lines", "multipolygons"):
-        lyr = src.GetLayerByName(lname)
-        for f in lyr:
+    for wanted in (("points", "lines"), ("multipolygons",)):
+        for lname, f in osm_features(wanted):
             t = tags_of(f)
             if lname == "points":
                 fid = int(f.GetField("osm_id")) * 10 + 1
@@ -476,6 +496,12 @@ def vector_tiles(gpkg: Path, out: Path) -> None:
                                                  "MAX_FEATURES=400000"])
 
 
+def ne_filter() -> list[float]:
+    """The overview covers the region and its surroundings (about 25° east-west, 15° north-south)."""
+    w, s, e, n = PIN["bbox"]
+    return [max(-180.0, w - 25), max(-85.0, s - 15), min(180.0, e + 25), min(85.0, n + 15)]
+
+
 def overview_tiles(work: Path, out: Path) -> None:
     gpkg = work / "overview.gpkg"
     if gpkg.exists():
@@ -485,7 +511,7 @@ def overview_tiles(work: Path, out: Path) -> None:
         shp = Path(rel).stem + ".shp"
         gdal.VectorTranslate(str(gpkg), f"/vsizip/{z.as_posix()}/{shp}", format="GPKG", layerName=name,
                              accessMode="append" if gpkg.exists() else None,
-                             spatFilter=[-12, 35, 32, 72], dstSRS="EPSG:4326",
+                             spatFilter=ne_filter(), dstSRS="EPSG:4326",
                              SQLStatement=f"SELECT * FROM {Path(rel).stem}" if name != "places" else
                              f"SELECT name, pop_max, featurecla FROM {Path(rel).stem}")
     if out.exists():
@@ -516,21 +542,21 @@ def raster_pmtiles(src_3857: Path, out: Path, work: Path, tile_format: str, leve
 def imagery(work: Path, out: Path) -> dict:
     item = requests.get(PIN["sentinel2"]["stacItem"], headers=UA, timeout=60).json()
     href = item["assets"][PIN["sentinel2"]["asset"]]["href"]
-    w, s, e, n = PIN["bbox"]
+    w, s, e, n = PIN["sentinel2"].get("bbox", PIN["bbox"])
     warped = work / "imagery-3857.tif"
     gdal.Warp(str(warped), f"/vsicurl/{href}", dstSRS="EPSG:3857", outputBounds=(w, s, e, n),
               outputBoundsSRS="EPSG:4326", resampleAlg="bilinear", dstAlpha=True, format="GTiff",
               creationOptions=["TILED=YES", "COMPRESS=DEFLATE"])
     raster_pmtiles(warped, out, work, "WEBP", [2, 4, 8, 16, 32], "imagery")
     return {"href": href, "datetime": item["properties"]["datetime"],
-            "cloud_cover": item["properties"].get("eo:cloud_cover")}
+            "cloud_cover": item["properties"].get("eo:cloud_cover"), "bbox": [w, s, e, n]}
 
 
 def elevation(work: Path, dem_out: Path, hillshade_out: Path) -> dict:
     tiles = [fetch(u, DOWNLOADS / "dem" / Path(u).name) for u in PIN["dem"]["tiles"]]
     vrt = work / "dem.vrt"
     gdal.BuildVRT(str(vrt), [str(t) for t in tiles])
-    w, s, e, n = PIN["bbox"]
+    w, s, e, n = PIN["dem"].get("bbox", PIN["bbox"])
     m = 0.01
     dem_out.parent.mkdir(parents=True, exist_ok=True)
     if dem_out.exists():
@@ -540,14 +566,16 @@ def elevation(work: Path, dem_out: Path, hillshade_out: Path) -> dict:
     dem3857 = work / "dem-3857.tif"
     gdal.Warp(str(dem3857), str(dem_out), dstSRS="EPSG:3857", xRes=20, yRes=20, resampleAlg="bilinear")
     hs = work / "hillshade-3857.tif"
-    # Delft is nearly flat: exaggerate so dikes, polders and canals read as relief.
-    gdal.DEMProcessing(str(hs), str(dem3857), "hillshade", multiDirectional=True, zFactor=6, computeEdges=True)
+    # Flat regions are exaggerated (pin `dem.zFactor`) so dikes, polders and canals read as relief.
+    gdal.DEMProcessing(str(hs), str(dem3857), "hillshade", multiDirectional=True, zFactor=PIN["dem"].get("zFactor", 1),
+                       computeEdges=True)
     hs_rgb = work / "hillshade-rgb.tif"
     gdal.Translate(str(hs_rgb), str(hs), bandList=[1, 1, 1], format="GTiff")
     raster_pmtiles(hs_rgb, hillshade_out, work, "PNG", [2, 4, 8, 16], "hillshade")
     ds = gdal.Open(str(dem_out))
     a = ds.GetRasterBand(1).ReadAsArray()
-    return {"min_m": float(a.min()), "max_m": float(a.max()), "size": [ds.RasterXSize, ds.RasterYSize]}
+    return {"min_m": float(a.min()), "max_m": float(a.max()), "size": [ds.RasterXSize, ds.RasterYSize],
+            "bbox": [w, s, e, n], "zFactor": PIN["dem"].get("zFactor", 1)}
 
 
 def glyphs(out_dir: Path) -> None:
@@ -630,13 +658,18 @@ def sign(catalog: dict) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--keep-work", action="store_true")
+    ap.add_argument("--pin", type=Path, default=None, help="region pin file (default: the bundled example region)")
     ap.add_argument("--routing-graph", type=Path, default=None,
                     help="prebuilt region graph directory (build_graphs.py --region)")
     args = ap.parse_args()
+    global PIN, PIN_PATH
+    if args.pin is not None:
+        PIN_PATH = args.pin.resolve()
+        PIN = json.loads(PIN_PATH.read_text(encoding="utf-8"))
     if args.routing_graph is None:
         default = ROOT / ".build" / "graphs" / f"region-{PIN['id']}"
         args.routing_graph = default if default.exists() else None
-    region = "delft"
+    region = PIN.get("slug") or PIN["id"].removeprefix("solvor-")
     work = BUILD_ROOT / "dataset-work" / PIN["id"]
     stage = work / "stage"
     if stage.exists():
@@ -652,10 +685,10 @@ def main() -> None:
     if pinned and digest != pinned:
         print(f"  header block differs from the pinned file; the OSM data blocks match ({data_digest[:12]})", flush=True)
     if not pinned or not pinned_data:
-        pin = json.loads((HERE / "dataset.pin.json").read_text())
+        pin = json.loads(PIN_PATH.read_text(encoding="utf-8"))
         pin["osm"]["sha256"] = pinned or digest
         pin["osm"]["dataSha256"] = data_digest
-        (HERE / "dataset.pin.json").write_text(json.dumps(pin, indent=2) + "\n", encoding="utf-8")
+        PIN_PATH.write_text(json.dumps(pin, indent=2) + "\n", encoding="utf-8")
     snapshot = validate_timestamp(osm_timestamps(src), PIN["osm"]["timestamp"])
     print(f"  OSM snapshot {snapshot}", flush=True)
     clip = work / f"{region}.osm.pbf"
@@ -759,21 +792,21 @@ def main() -> None:
             [("name", S), ("admin_level", "integer"), ("ref", S)], "name",
             {"color": "#ece4f4", "outlineColor": "#7a4f9a"}),
         {"logicalId": "sentinel2.truecolour", "revisionId": PIN["sentinel2"]["revisionId"],
-         "title": "Sentinel-2 true colour (4 April 2025)", "provider": "Copernicus / Element 84 Earth Search",
+         "title": f"Sentinel-2 true colour ({human_date(img['datetime'])})", "provider": "Copernicus / Element 84 Earth Search",
          "kind": "raster", "description": f"10 m true-colour image, scene cloud cover {img['cloud_cover']:.2f} %.",
-         "licence": "Copernicus Sentinel data terms", "attribution": S2_ATTR, "bounds": PIN["bbox"],
+         "licence": "Copernicus Sentinel data terms", "attribution": s2_attr(img), "bounds": img["bbox"],
          "timestamp": img["datetime"], "resolution": "10 m", "crs": "EPSG:32631 (tiled as EPSG:3857)",
          "bytes": size["imagery.pmtiles"], "tiles": {"source": "imagery"}},
         {"logicalId": "copernicus.hillshade", "revisionId": PIN["dem"]["revisionId"],
          "title": "Hillshade (Copernicus DEM)", "provider": "Copernicus DEM GLO-30", "kind": "raster",
-         "description": "Multidirectional hillshade, vertical exaggeration ×6.", "licence": "Copernicus DEM licence",
-         "attribution": DEM_ATTR, "bounds": PIN["bbox"], "timestamp": "2021", "resolution": "30 m",
+         "description": f"Multidirectional hillshade, vertical exaggeration ×{dem['zFactor']:g}.", "licence": "Copernicus DEM licence",
+         "attribution": DEM_ATTR, "bounds": dem["bbox"], "timestamp": "2021", "resolution": "30 m",
          "crs": "EPSG:4326 (tiled as EPSG:3857)", "bytes": size["hillshade.pmtiles"],
          "tiles": {"source": "hillshade"}},
         {"logicalId": "copernicus.elevation", "revisionId": PIN["dem"]["revisionId"],
          "title": "Elevation (Copernicus DEM GLO-30)", "provider": "Copernicus DEM GLO-30", "kind": "elevation",
          "description": f"Surface elevation for spot samples, {dem['min_m']:.1f}–{dem['max_m']:.1f} m (EGM2008).",
-         "licence": "Copernicus DEM licence", "attribution": DEM_ATTR, "bounds": PIN["bbox"], "timestamp": "2021",
+         "licence": "Copernicus DEM licence", "attribution": DEM_ATTR, "bounds": dem["bbox"], "timestamp": "2021",
          "resolution": "1 arc-second (≈30 m)", "crs": "EPSG:4326", "bytes": size["elevation/dem.tif"],
          "raster": {"path": "elevation/dem.tif", "units": "m", "verticalDatum": "EGM2008"}},
         {"logicalId": "worldpop.population", "revisionId": PIN["worldpop"]["revisionId"],
@@ -802,7 +835,7 @@ def main() -> None:
             "overview": {"path": "overview.pmtiles", "type": "vector", "minzoom": 0, "maxzoom": 7,
                          "attribution": NE_ATTR},
             "imagery": {"path": "imagery.pmtiles", "type": "raster", "minzoom": 9, "maxzoom": 14, "tileSize": 256,
-                        "attribution": S2_ATTR},
+                        "attribution": s2_attr(img)},
             "hillshade": {"path": "hillshade.pmtiles", "type": "raster", "minzoom": 9, "maxzoom": 13,
                           "tileSize": 256, "attribution": DEM_ATTR},
         },
@@ -834,11 +867,23 @@ def main() -> None:
               "total_bytes": sum(e["bytes"] for e in entries), "files": len(entries)}
     report6 = {"version": version, "osmSnapshot": snapshot, "products": products, "search": search_stats,
                "routing": graph, "population": pop}
-    write_json(ROOT / "docs" / "evidence" / "phase6" / "dataset-build.json", report6)
-    write_json(ROOT / "docs" / "evidence" / "phase1" / "dataset-build.json", report)
+    if PIN["id"] == DEFAULT_ID and args.pin is None:
+        write_json(ROOT / "docs" / "evidence" / "phase6" / "dataset-build.json", report6)
+        write_json(ROOT / "docs" / "evidence" / "phase1" / "dataset-build.json", report)
+    else:
+        write_json(out.parent / f"build-{version}.json", {**report, **report6})
     if not args.keep_work:
         shutil.rmtree(work / "stage", ignore_errors=True)
     print(json.dumps(report, indent=1))
+
+
+def human_date(iso: str) -> str:
+    d = dt.date.fromisoformat(iso[:10])
+    return f"{d.day} {d:%B %Y}"
+
+
+def s2_attr(img: dict) -> str:
+    return f"Contains modified Copernicus Sentinel data {img['datetime'][:4]}"
 
 
 def validate_catalog(catalog: dict) -> list[str]:
