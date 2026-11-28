@@ -1,5 +1,5 @@
 /**
- * Phase 7 cartography: classification, renderer → MapLibre expressions, label templates and
+ * Cartography: classification, renderer → MapLibre expressions, label templates and
  * legends. The print renderer (rust/workspace-data/src/cartography) implements the same rules,
  * checked against the shared cases in tests/cartography/cases.json:
  *

@@ -1,4 +1,4 @@
-//! Renderer, label and legend rules for print (Phase 7, decision 0022).
+//! Renderer, label and legend rules for print (decision 0022).
 //!
 //! The same rules as `packages/workspace-ui/src/cartography.ts` (map), checked by both against
 //! `tests/cartography/cases.json`: classes from stored breaks (a value equal to a break is in

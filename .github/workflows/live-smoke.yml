@@ -23,10 +23,10 @@ jobs:
           cache: true
       - name: Range/CORS behaviour of pinned sources
         run: pixi run python tests/proofs/source_probes.py --out live-source-probes.json
-      - name: Pinned Phase 1 data set inputs are still served
+      - name: Pinned public data set inputs are still served
         run: pixi run python pipelines/public-data/check_pins.py
-      - name: Phase 4 services (CDSE STAC cloud filter, Earth Search COGs, NOAA NCEI, Open-Meteo)
-        run: pixi run python tests/proofs/phase4_live.py
+      - name: Imagery services (CDSE STAC cloud filter, Earth Search COGs, NOAA NCEI, Open-Meteo)
+        run: pixi run python tests/proofs/imagery_live.py
       - name: Re-download large fixtures and compare digests
         run: |
           rm -rf fixtures/large/data

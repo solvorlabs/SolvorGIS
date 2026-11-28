@@ -79,7 +79,7 @@ export function BrowsePanel({ ws }: { ws: Workspace }) {
                 type="button"
                 className="btn"
                 disabled
-                title={transport.kind === "local" ? "Already available offline on this device" : "Offline packs: desktop app download planner (Phase 2)"}
+                title={transport.kind === "local" ? "Already available offline on this device" : "Offline packs are downloaded in the desktop app"}
               >
                 {transport.kind === "local" ? "Available offline" : "Download for offline"}
               </button>

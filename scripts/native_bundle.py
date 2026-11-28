@@ -2,12 +2,12 @@
 
     pixi run python scripts/native_bundle.py [--out DIR]
 
-* core bundle: gdal.dll (or libgdal), cairo.dll and freetype.dll (map print and export, Phase 7)
+* core bundle: gdal.dll (or libgdal), cairo.dll and freetype.dll (map print and export)
   and their non-system shared-library closure, GDAL_DATA, and PROJ data (proj.db) — shipped with
   the desktop shell.
 * optional packs: the GDAL plugins for Arrow/Parquet and OpenJPEG plus whatever they add
   beyond the core closure — measured to decide pack boundaries (decision 0002).
-Writes <out>/bundle-manifest.json and docs/evidence/phase0/native-sizes.json.
+Writes <out>/bundle-manifest.json and .build/evidence/proofs/native-sizes.json.
 """
 
 from __future__ import annotations
@@ -74,7 +74,7 @@ def summarize(files: dict[str, Path]) -> dict:
 def main() -> None:
     if sys.platform != "win32":
         raise SystemExit("native_bundle.py currently implements the Windows closure walk; "
-                         "Linux/macOS use ldd/otool in Phase 0 CI (not yet run)")
+                         "Linux/macOS use ldd/otool in CI (not yet run)")
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=ROOT / "apps" / "desktop" / "src-tauri" / "native")
     args = ap.parse_args()
@@ -126,7 +126,7 @@ def main() -> None:
         "optional_increments": plugin_sets,
         "core_bundle_total_bytes": manifest["total_bytes"],
     }
-    write_json(ROOT / "docs" / "evidence" / "phase0" / "native-sizes.json", report)
+    write_json(ROOT / ".build" / "evidence" / "proofs" / "native-sizes.json", report)
     mib = lambda b: round(b / 1048576, 1)  # noqa: E731
     print(json.dumps({"core_dlls_mib": mib(report["core_gdal_closure"]["bytes"]),
                       "core_dlls_zip_mib": mib(report["core_gdal_closure"]["zip_bytes"]),

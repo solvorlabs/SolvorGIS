@@ -53,7 +53,7 @@ export function exampleProject(catalog: DataSetCatalog): ProjectDocument {
   ];
   doc.views = [{ id: "main", center: [4.3577, 52.0118], zoom: 16, bearing: 0, pitch: 0 }];
   doc.firstUseTask = "inspect-building";
-  // Phase 7: a chart and dashboard over the buildings, an A4 layout of the view, and a split
+  // A chart and dashboard over the buildings, an A4 layout of the view, and a split
   // view (off) that compares the street map with the satellite imagery.
   const leaves = doc.layerTree.flatMap((n) => (n.kind === "group" ? n.children : [n]));
   const buildings = leaves.find((n) => n.kind === "layer" && n.source.datasetLogicalId === "osm.buildings");

@@ -32,7 +32,7 @@
 6. **Distance and time objectives.** Stock `auto` costing with `shortest: true` reproduces the
    distance-optimal oracle route exactly. A custom costing extension is **not** needed.
 
-## Evidence (`docs/evidence/phase0/routing-proof.json`, `graph-build.json`)
+## Evidence (measured by `pixi run bench`; `.build/evidence/proofs/routing-proof.json`, `graph-build.json`)
 
 Synthetic oracle, all on Windows using Linux-built tiles:
 

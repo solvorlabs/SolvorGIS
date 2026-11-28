@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation and FAQ
+    url: https://gis.solvor.co.in/faq/
+    about: Answers to common questions and fixes for installation problems.
+  - name: Security problem
+    url: https://github.com/solvorlabs/SolvorGIS/security/advisories/new
+    about: Report security problems privately, not as an issue.
+  - name: Other questions
+    url: https://gis.solvor.co.in/support/
+    about: Contact options for anything else.

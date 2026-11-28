@@ -1,4 +1,4 @@
-"""Assemble the release folder: dist/release/<version>/ (Phase 8, "finally pack everything").
+"""Assemble the release folder: dist/release/<version>/ (everything that ships).
 
     pixi run python scripts/release.py [--offline-installer] [--repro] [--base-url URL]
 
@@ -123,9 +123,6 @@ def main() -> int:
         if r.returncode == 0:
             copy(inst, out / "desktop", f"Solvor-GIS_{VERSION}_x64-offline-setup.exe")
             record["desktop"]["offlineInstaller"] = True
-        # package-desktop rewrites the Phase 0/1 installer evidence; keep the committed copies.
-        subprocess.run(["git", "checkout", "--", "docs/evidence/phase0/installer.json", "docs/evidence/phase1/installed-desktop.json"], cwd=ROOT,
-                       capture_output=True)
     if a.repro:
         exe = ROOT / "target" / "release" / "solvor-desktop.exe"
         before = pe_digest_without_signature(exe)
@@ -172,7 +169,7 @@ def main() -> int:
     # Documents.
     docs = out / "docs"
     for p in [ROOT / "docs" / "release" / n for n in ("release-notes.md", "platform-support.md", "data-provenance.md", "offline-workflow.md",
-                                                   "known-gaps.md", "acceptance.md")] + [ROOT / "docs" / "licences" / "THIRD_PARTY_NOTICES.md"]:
+                                                   "known-gaps.md")] + [ROOT / "docs" / "licences" / "THIRD_PARTY_NOTICES.md"]:
         if p.exists():
             copy(p, docs)
     (out / "sbom.json").write_text(json.dumps(sbom(), indent=1) + "\n", encoding="utf-8")
@@ -183,7 +180,7 @@ def main() -> int:
     record["files"] = [{"path": p.relative_to(out).as_posix(), "bytes": p.stat().st_size} for p in files]
     record["totalMiB"] = round(sum(p.stat().st_size for p in files) / 1048576, 1)
     (out / "release.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
-    ev = ROOT / "docs" / "evidence" / "phase8" / "release.json"
+    ev = ROOT / ".build" / "evidence" / "release" / "release.json"
     ev.parent.mkdir(parents=True, exist_ok=True)
     ev.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in record.items() if k != "files"}, indent=1))

@@ -1,6 +1,7 @@
 // Capture the website's screenshots from the real web app (hosted API on 127.0.0.1:8787).
 //   node apps/site/scripts/capture.mjs [--only workspace,directions,...]
 // Writes apps/site/public/screens/*.png at 1600 × 1000.
+/* global document */
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
@@ -35,12 +36,6 @@ const shot = async (name) => {
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(OUT, `${name}.png`) });
   console.log("saved", name);
-};
-const command = async (label) => {
-  const box = page.getByLabel(/^Search places, addresses, coordinates/);
-  await box.fill(label);
-  await page.getByRole("option", { name: label }).first().dispatchEvent("mousedown");
-  await page.waitForTimeout(500);
 };
 const map = () => page.locator('[data-testid="map"]');
 

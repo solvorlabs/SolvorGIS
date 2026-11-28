@@ -1,4 +1,4 @@
-//! Desktop adapter for Phase 7: field summaries, chart aggregates, and print-layout preview and
+//! Desktop cartography adapter: field summaries, chart aggregates, and print-layout preview and
 //! export against the project on this device. Same scene, labels and validation as the hosted
 //! API; exports land in the export folder (`SOLVOR_EXPORT_DIR` or Downloads/Solvor GIS exports).
 

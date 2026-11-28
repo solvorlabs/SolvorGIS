@@ -1,4 +1,4 @@
-//! Solvor desktop shell (Phase 0 proof build).
+//! Solvor desktop shell.
 //!
 //! * `solvor://pack/<id>`   serves verified local pack bytes with HTTP Range semantics.
 //! * `solvor://tiles/<layer>/<z>/<x>/<y>.png` renders Web Mercator tiles from any-CRS
@@ -115,7 +115,7 @@ fn sample_memory() -> Value {
 
 /// The start screen (or a stage after it) is ready for input: time since the process started
 /// and the private memory of the app's processes. With `SOLVOR_STARTUP_REPORT=<file>` (the
-/// Phase 8 budget harness) one JSON line per stage is appended to that file. `delayMs` samples
+/// release budget harness) one JSON line per stage is appended to that file. `delayMs` samples
 /// memory later, so a test can detach its debugger first (attached tools inflate memory).
 #[tauri::command]
 fn app_ready(state: tauri::State<'_, Arc<AppState>>, stage: String, delay_ms: Option<u64>) -> Value {

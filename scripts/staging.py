@@ -1,4 +1,4 @@
-"""Production-like staging stack on this machine, with checks and a backup/restore drill (Phase 8).
+"""Production-like staging stack on this machine, with checks and a backup/restore drill (release gate).
 
     pixi run python scripts/staging.py up          # database, migrations, versioned web build, API, TLS edge
     pixi run python scripts/staging.py check       # TLS, cache rules, isolation, least privilege, publish/revoke, alerts
@@ -18,7 +18,7 @@ What makes it production-like:
 
 A cloud deployment replaces Caddy's local CA with an ACME certificate, puts a CDN in front with
 the same cache rules, and runs the same `migrate` step and service account; see infra/staging/README.md.
-Writes docs/evidence/phase8/staging.json.
+Writes .build/evidence/release/staging.json.
 """
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ from pathlib import Path
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests" / "phase1"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests" / "gates" / "core"))
 from toolenv import BUILD_ROOT, ROOT, sha256_file  # noqa: E402
 import postgis_native  # noqa: E402
 
@@ -49,7 +49,7 @@ API_PORT = 8781
 RESTORE_API_PORT = 8782
 EDGE = "https://localhost:8443"
 DB = "solvor_staging"
-EVIDENCE = ROOT / "docs" / "evidence" / "phase8" / "staging.json"
+EVIDENCE = ROOT / ".build" / "evidence" / "release" / "staging.json"
 CADDY_PIN = json.loads((ROOT / "infra" / "staging" / "caddy.pin.json").read_text(encoding="utf-8"))
 
 

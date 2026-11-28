@@ -1,4 +1,4 @@
-"""Authenticode-sign one file with the Phase 0 *test* certificate (Tauri signCommand hook).
+"""Authenticode-sign one file with the development *test* certificate (Tauri signCommand hook).
 
     python sign_windows.py <file>
 

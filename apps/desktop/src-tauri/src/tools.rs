@@ -37,7 +37,11 @@ pub async fn tools_list(ud: U<'_>) -> Result<Value, CommandError> {
 
 /// Install a tool pack from an earlier raw upload (or a path), after verifying it.
 #[tauri::command]
-pub async fn tools_install(ud: U<'_>, path: Option<String>, upload_id: Option<String>) -> Result<Value, CommandError> {
+pub async fn tools_install(
+    ud: U<'_>,
+    path: Option<String>,
+    upload_id: Option<String>,
+) -> Result<Value, CommandError> {
     let ud = ud.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
         let file = match (path, upload_id) {

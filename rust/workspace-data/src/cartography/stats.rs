@@ -1,4 +1,4 @@
-//! Field summaries (for classification) and aggregates (for charts), Phase 7.
+//! Field summaries (for classification) and aggregates (for charts).
 //!
 //! * **Summaries** read every row up to [`MAX_ROWS`]; numeric fields return exact count, nulls,
 //!   min, max and mean plus an ascending sample of at most [`SAMPLE`] values (evenly spaced over

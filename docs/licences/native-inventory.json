@@ -429,7 +429,7 @@
     },
     {
       "package": "Rust crates (see Cargo.lock)",
-      "license": "various permissive; cargo-about in Phase 8",
+      "license": "various permissive (see Cargo.lock)",
       "component": "all"
     },
     {

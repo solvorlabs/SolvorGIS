@@ -7,7 +7,7 @@
 The large manifest is signed with Ed25519 over its canonical JSON (sorted keys,
 no whitespace, `signature` removed). The trusted public key is checked in at
 fixtures/large/signing-key.pub; a manifest signed by any other key is rejected.
-The Phase 0 key is a development key kept outside the repository
+The signing key is a development key kept outside the repository
 (~/.solvor-build/keys/fixture-signing.ed25519); see docs/decisions/0003-fixtures.md.
 """
 

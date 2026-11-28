@@ -2,7 +2,7 @@
 //!
 //! The same scene renders to PDF and SVG (vector paths, embedded font subsets via a
 //! pinned FreeType face) and to PNG/JPEG in bounded horizontal bands so memory does
-//! not grow with output size. Phase 0 proof; Phase 7 extends the scene model.
+//! not grow with output size. [`map`] holds the map scene model used by print layouts.
 
 pub mod map;
 pub mod memory;

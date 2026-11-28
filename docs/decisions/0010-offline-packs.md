@@ -15,7 +15,7 @@ timestamp. Verification happens **before** use: the shell hashes every pack entr
 and refuses to start on a mismatch. Data is served only by manifest entry ID, with bounded
 range responses.
 
-## Source delivery paths (measured `docs/evidence/phase0/source-probes.json`)
+## Source delivery paths (measured by `tests/proofs/source_probes.py`)
 
 | Source | Range | Browser CORS | Path |
 | --- | --- | --- | --- |

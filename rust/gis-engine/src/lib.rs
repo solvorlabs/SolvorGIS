@@ -1,6 +1,6 @@
 //! Solvor GIS engine.
 //!
-//! Phase 0 scope: the native toolchain proof. `selftest` lists the GDAL drivers that
+//! Includes the native toolchain proof: `selftest` lists the GDAL drivers that
 //! are actually available in the packaged runtime, decodes one sample per required
 //! format, verifies georeferenced raster round-trips and checks offline CRS grids.
 //! Native handles stay inside this crate; callers receive serializable reports.

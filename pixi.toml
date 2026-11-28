@@ -1,6 +1,6 @@
 # Native toolchain and automation targets for Solvor GIS.
 #
-# pixi pins every non-Rust native input (GDAL/PROJ/GEOS, Cairo, GRASS, the
+# pixi pins every non-Rust native input (GDAL/PROJ/GEOS, Cairo, the
 # Valhalla build dependencies, CMake, Ninja, Node and pnpm) per target triple
 # in pixi.lock. Rust is pinned separately by rust-toolchain.toml.
 # See docs/setup.md for prerequisites and docs/decisions/0002-native-toolchain.md.
@@ -44,9 +44,6 @@ pypdf = "*"
 overturemaps = "==2.1.1"
 pmtiles = "==3.8.1"
 
-[feature.hydrology.dependencies]
-grass = "8.5.*"
-
 [feature.routing.dependencies]
 libboost-headers = "*"
 libprotobuf = "*"
@@ -57,7 +54,7 @@ lz4-c = "*"
 [feature.pack.dependencies]
 pixi-pack = "*"
 
-# Dependency-size measurement environments (decision 0002, Phase 0 step 4)
+# Dependency-size measurement environments (decision 0002, toolchain proofs)
 [feature.size-core.dependencies]
 libgdal-core = "3.12.*"
 python = "3.12.*"
@@ -74,7 +71,6 @@ python = "3.12.*"
 
 [environments]
 default = { solve-group = "main" }
-hydrology = { features = ["hydrology"], no-default-feature = true }
 routing = { features = ["routing"], solve-group = "main" }
 pack = { features = ["pack"], no-default-feature = true }
 size-core = { features = ["size-core"], no-default-feature = true }
@@ -110,7 +106,7 @@ description = "Verify checked-in fixtures and fetch/verify large fixtures from t
 
 [tasks.bench]
 cmd = "python scripts/solvor.py bench"
-description = "Run the Phase 0 proof benchmarks and write results to docs/evidence"
+description = "Run the toolchain proof benchmarks and write results to .build/evidence/proofs"
 
 [tasks.package-desktop]
 cmd = "python scripts/solvor.py package-desktop"
@@ -118,43 +114,43 @@ description = "Build and test-sign the desktop installer for the current OS"
 
 [tasks.dataset]
 cmd = "python scripts/solvor.py dataset"
-description = "Build the signed Phase 1 public data set from pinned upstream inputs"
+description = "Build the signed public data set from pinned upstream inputs"
 
 [tasks.dev-api]
 cmd = "python scripts/solvor.py dev-api"
 description = "Start PostGIS (docker compose) and the hosted API on 127.0.0.1:8787"
 
-[tasks.exit-gate]
-cmd = "python scripts/solvor.py exit-gate"
-description = "Phase 1 exit gate: hosted web and offline desktop end-to-end tests plus parity"
+[tasks.gate-core]
+cmd = "python scripts/solvor.py gate-core"
+description = "Core gate: hosted web and offline desktop end-to-end tests plus parity"
 
-[tasks.exit-gate-phase3]
-cmd = "python scripts/solvor.py exit-gate-phase3"
-description = "Phase 3 exit gate: reference analysis chain vs an independent oracle (web + desktop), cancel/retry trial"
+[tasks.gate-analysis]
+cmd = "python scripts/solvor.py gate-analysis"
+description = "Analysis gate: reference analysis chain vs an independent oracle (web + desktop), cancel/retry trial"
 
-[tasks.exit-gate-phase4]
-cmd = "python scripts/solvor.py exit-gate-phase4"
-description = "Phase 4 exit gate: STAC online/offline, cloud-masked NDVI, change, stations and zonal vs independent oracles; web/desktop parity"
+[tasks.gate-imagery]
+cmd = "python scripts/solvor.py gate-imagery"
+description = "Imagery gate: STAC online/offline, cloud-masked NDVI, change, stations and zonal vs independent oracles; web/desktop parity"
 
-[tasks.exit-gate-phase5]
-cmd = "python scripts/solvor.py exit-gate-phase5"
+[tasks.gate-terrain]
+cmd = "python scripts/solvor.py gate-terrain"
 
-[tasks.exit-gate-phase6]
-cmd = "python scripts/solvor.py exit-gate-phase6"
-description = "Phase 6 exit gate: products, search, routing oracles, catchment population vs WorldPop; offline desktop; parity"
+[tasks.gate-location]
+cmd = "python scripts/solvor.py gate-location"
+description = "Location gate: products, search, routing oracles, catchment population vs WorldPop; offline desktop; parity"
 
-[tasks.exit-gate-phase8]
-cmd = "python scripts/solvor.py exit-gate-phase8"
-description = "Phase 8 exit gate: acceptance record, browser matrix, staging with backup/restore, offline walkthrough on the installed app, budgets, Phase 1-7 gates again"
+[tasks.gate-release]
+cmd = "python scripts/solvor.py gate-release"
+description = "Release gate: acceptance record, browser matrix, staging with backup/restore, offline walkthrough on the installed app, budgets, every area gate again"
 
 [tasks.release]
 cmd = "python scripts/solvor.py release"
 description = "Assemble dist/release/<version>/: installers, update manifest, tool and region packs, web and server bundles, SBOM, checksums"
 
-[tasks.exit-gate-phase7]
-cmd = "python scripts/solvor.py exit-gate-phase7"
-description = "Phase 7 exit gate: linked imagery comparison, chart filter, styles, print and every export format; clean offline install; independent readers; parity"
+[tasks.gate-cartography]
+cmd = "python scripts/solvor.py gate-cartography"
+description = "Cartography gate: linked imagery comparison, chart filter, styles, print and every export format; clean offline install; independent readers; parity"
 
-[tasks.exit-gate-phase2]
-cmd = "python scripts/solvor.py exit-gate-phase2"
-description = "Phase 2 exit gate: one import per driver, services, editing, offline package download/resume/edit"
+[tasks.gate-data]
+cmd = "python scripts/solvor.py gate-data"
+description = "Data gate: one import per driver, services, editing, offline package download/resume/edit"

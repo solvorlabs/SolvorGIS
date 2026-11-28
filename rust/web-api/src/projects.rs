@@ -135,7 +135,9 @@ pub async fn get(
     // Saved by a newer app: return it as stored, read-only (saves over it are refused).
     let schema = doc["schemaVersion"].as_i64().unwrap_or(0);
     if schema > solvor_contracts::PROJECT_SCHEMA_VERSION {
-        return Ok(Json(json!({"id": id, "revision": revision, "document": doc, "migratedFrom": [], "newerSchema": schema})));
+        return Ok(Json(
+            json!({"id": id, "revision": revision, "document": doc, "migratedFrom": [], "newerSchema": schema}),
+        ));
     }
     // Roll older documents forward on read (the stored copy stays recoverable in project_revisions).
     let (doc, migrated) = migrate_document(doc).map_err(ApiError::internal)?;

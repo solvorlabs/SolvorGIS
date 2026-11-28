@@ -1,4 +1,4 @@
-//! Hosted analysis jobs (Phase 3): submission, history, cancel / retry, chains and recipes.
+//! Hosted analysis jobs: submission, history, cancel / retry, chains and recipes.
 //!
 //!   GET  /api/v1/tools                                     tool catalogue (no auth)
 //!   GET|POST /api/v1/projects/{pid}/jobs                   history / submit a job, batch or chain

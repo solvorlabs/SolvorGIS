@@ -1,4 +1,4 @@
-//! Raster and Earth-observation analysis (Phase 4, decision 0019).
+//! Raster and Earth-observation analysis (decision 0019).
 //!
 //! Every raster tool runs on one explicit **target grid** (CRS, geotransform, size). Inputs on
 //! that grid are read directly in windows; inputs on another grid are resampled onto it through

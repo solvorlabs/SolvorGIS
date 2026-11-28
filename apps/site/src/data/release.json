@@ -69,14 +69,6 @@
    "url": "https://gis.solvor.co.in/downloads/0.1.0/desktop/Solvor-GIS_0.1.0_x64-setup.exe.sig"
   },
   {
-   "path": "docs/acceptance.md",
-   "kind": "docs",
-   "name": "acceptance.md",
-   "bytes": 26789,
-   "sha256": "23b697f7413d5c603fd9194726c57fb1f06a02a35e0b19a6ee3ba453a3411f40",
-   "url": "https://gis.solvor.co.in/downloads/0.1.0/docs/acceptance.md"
-  },
-  {
    "path": "docs/data-provenance.md",
    "kind": "docs",
    "name": "data-provenance.md",
@@ -88,8 +80,8 @@
    "path": "docs/known-gaps.md",
    "kind": "docs",
    "name": "known-gaps.md",
-   "bytes": 3500,
-   "sha256": "c1664d432e2b042296b8f7dcfcd15311908f9e69d833cb7deb0dc29668964994",
+   "bytes": 3507,
+   "sha256": "1a3ea5cb6f50ae3fcb0cc3f8d5215b06ef089475566aa3b7903a3a03ae7742a8",
    "url": "https://gis.solvor.co.in/downloads/0.1.0/docs/known-gaps.md"
   },
   {
@@ -104,24 +96,24 @@
    "path": "docs/platform-support.md",
    "kind": "docs",
    "name": "platform-support.md",
-   "bytes": 3332,
-   "sha256": "37a98efd5cce966cad1b444da2b4f72079f4332cd0a8420538898e636bf0766e",
+   "bytes": 3335,
+   "sha256": "94570cdb8bc34e0a0e81051d5b19a45ef8d0b0887b1aebe25029cb5e3bee5856",
    "url": "https://gis.solvor.co.in/downloads/0.1.0/docs/platform-support.md"
   },
   {
    "path": "docs/release-notes.md",
    "kind": "docs",
    "name": "release-notes.md",
-   "bytes": 3539,
-   "sha256": "a144ece41ca00885d97d3206a551771b7edb7be90161c9da9f66699cb1aef895",
+   "bytes": 3529,
+   "sha256": "e3b776ebe7177c931e9f6d0fa9332395ffa2511222edf680ff94f9f1ef5eebaf",
    "url": "https://gis.solvor.co.in/downloads/0.1.0/docs/release-notes.md"
   },
   {
    "path": "docs/THIRD_PARTY_NOTICES.md",
    "kind": "docs",
    "name": "THIRD_PARTY_NOTICES.md",
-   "bytes": 3526,
-   "sha256": "a6a497361e0ed918760115e71c114ee32d2cc2c1215a23f62156ddbe569c5920",
+   "bytes": 3509,
+   "sha256": "a233aad07ef53c2aa34f1a6265ca262fadf10d21fb112bb54fc5efdb36ffac33",
    "url": "https://gis.solvor.co.in/downloads/0.1.0/docs/THIRD_PARTY_NOTICES.md"
   },
   {

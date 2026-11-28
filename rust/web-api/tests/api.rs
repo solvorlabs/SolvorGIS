@@ -334,7 +334,7 @@ async fn per_user_quotas_refuse_with_a_reason_and_an_action() {
 active_jobs_per_user = 0
 uploads_mb_per_user = 0
 datasets_per_user = 0
-"
+",
     )
     .await
     else {
@@ -346,8 +346,15 @@ datasets_per_user = 0
         call(&h.app, "POST", "/api/v1/projects", Some(&a), Some(json!({"document": example()})), true).await;
     let pid = created.body["id"].as_str().unwrap().to_string();
     // Datasets: at the limit, a working copy is refused with a reason and an action.
-    let wc = call(&h.app, "POST", &format!("/api/v1/projects/{pid}/datasets/copy-public"), Some(&a),
-        Some(json!({"logicalId": "osm.water"})), true).await;
+    let wc = call(
+        &h.app,
+        "POST",
+        &format!("/api/v1/projects/{pid}/datasets/copy-public"),
+        Some(&a),
+        Some(json!({"logicalId": "osm.water"})),
+        true,
+    )
+    .await;
     assert_eq!(wc.status, StatusCode::TOO_MANY_REQUESTS, "{:?}", wc.body);
     assert_eq!(wc.body["code"], "quota_exceeded");
     assert!(wc.body["action"].as_str().unwrap().contains("Remove layers"));
@@ -376,9 +383,15 @@ async fn metrics_need_the_monitoring_token_and_count_errors_and_queues() {
     unsafe { std::env::remove_var("SOLVOR_METRICS_TOKEN") };
     assert_eq!(call(&h.app, "GET", "/api/v1/metrics", None, None, false).await.status, StatusCode::NOT_FOUND);
     unsafe { std::env::set_var("SOLVOR_METRICS_TOKEN", "monitor-only") };
-    assert_eq!(call(&h.app, "GET", "/api/v1/metrics", None, None, false).await.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        call(&h.app, "GET", "/api/v1/metrics", None, None, false).await.status,
+        StatusCode::UNAUTHORIZED
+    );
     // Produce a typed error and a 4xx.
-    assert_eq!(call(&h.app, "GET", "/api/v1/no-such-route", None, None, false).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(
+        call(&h.app, "GET", "/api/v1/no-such-route", None, None, false).await.status,
+        StatusCode::NOT_FOUND
+    );
     let req = Request::builder()
         .method("GET")
         .uri("/api/v1/metrics")
@@ -389,9 +402,19 @@ async fn metrics_need_the_monitoring_token_and_count_errors_and_queues() {
     assert_eq!(res.status(), StatusCode::OK);
     let text = String::from_utf8(res.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
     assert!(text.contains("# TYPE solvor_http_responses_total counter"), "{text}");
-    assert!(text.lines().any(|l| l.starts_with("solvor_http_responses_total{class=\"4xx\"} ") && !l.ends_with(" 0")), "{text}");
+    assert!(
+        text.lines()
+            .any(|l| l.starts_with("solvor_http_responses_total{class=\"4xx\"} ") && !l.ends_with(" 0")),
+        "{text}"
+    );
     assert!(text.lines().any(|l| l.starts_with("solvor_api_errors_total{code=\"not_found\"} ")), "{text}");
-    for name in ["solvor_jobs_queued", "solvor_jobs_oldest_queued_seconds", "solvor_jobs_stale_leases", "solvor_upstream_throttled_total", "solvor_download_errors_total"] {
+    for name in [
+        "solvor_jobs_queued",
+        "solvor_jobs_oldest_queued_seconds",
+        "solvor_jobs_stale_leases",
+        "solvor_upstream_throttled_total",
+        "solvor_download_errors_total",
+    ] {
         assert!(metric(&text, name).is_some(), "{name} missing: {text}");
     }
     assert!(metric(&text, "solvor_database_bytes").unwrap() > 1_000_000.0);

@@ -35,7 +35,7 @@
    budget (the Phase 0 installer is 30.7 MiB), so it is tracked as an optimisation rather than
    a blocker.
 
-## Evidence (`docs/evidence/phase0/gis-selftest.json`, `native-sizes.json`)
+## Evidence (measured by `pixi run bench`; `.build/evidence/proofs/gis-selftest.json`, `native-sizes.json`)
 
 All 16 self-test checks pass:
 

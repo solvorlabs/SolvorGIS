@@ -31,7 +31,7 @@ zlib and the VC++ runtime. No copyleft obligations.
 
 MapLibre GL JS (BSD-3-Clause), pmtiles (BSD-3-Clause), React (MIT), Tauri, wry and
 webview2-com (Apache-2.0 OR MIT). The full list of Rust crates and JS packages is generated with
-`cargo about` / `pnpm licenses list` in Phase 8.
+`cargo about` / `pnpm licenses list`.
 
 ## Fonts and data
 
@@ -40,7 +40,7 @@ Noto Sans (OFL-1.1) is embedded in exports. Data licences and attribution string
 ODbL (share-alike applies to derived databases distributed in packs). Copernicus data carries
 attribution, WorldPop is CC BY 4.0, and NOAA and Natural Earth are public domain.
 
-Phase 6 products (decision 0021): the place-search index and the routing graph are derived
+Search and routing products (decision 0021): the place-search index and the routing graph are derived
 databases of OSM and carry ODbL-1.0 with the OSM attribution in the catalogue. The WorldPop
 population rasters (Global2 R2025A) carry CC BY 4.0 with "WorldPop (www.worldpop.org),
 University of Southampton". The desktop installer ships the routing worker (Valhalla 3.9.3, MIT)

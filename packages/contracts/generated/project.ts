@@ -448,7 +448,7 @@ export interface LayerStyle {
   label?: LabelStyle;
 }
 /**
- * How features are coloured (Phase 7). Breaks and categories are stored, so the map, the legend and every export use the same classes.
+ * How features are coloured. Breaks and categories are stored, so the map, the legend and every export use the same classes.
  */
 export interface Renderer {
   type: "single" | "categorized" | "graduated" | "choropleth" | "heatmap" | "rules";
@@ -553,7 +553,7 @@ export interface TimeSlider {
   enabled?: boolean;
 }
 /**
- * Split view (Phase 7): a second pane with its own basemap, layers and view; linked panes share centre, scale and bearing.
+ * Split view: a second pane with its own basemap, layers and view; linked panes share centre, scale and bearing.
  */
 export interface Comparison {
   enabled: boolean;
@@ -570,7 +570,7 @@ export interface Comparison {
   };
 }
 /**
- * Print layout (Phase 7). Dimensions are physical (mm); the map frame is the page minus its margins.
+ * Print layout. Dimensions are physical (mm); the map frame is the page minus its margins.
  */
 export interface PrintLayout {
   id: string;

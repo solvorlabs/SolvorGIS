@@ -135,29 +135,29 @@ export interface WorkspaceState {
   styleLayers: UserLayerInfo[];
   missingDatasets: string[];
   mapReady: boolean;
-  /** Phase 2: user datasets of this project by id (revision drives tile/data reloads). */
+  /** User datasets of this project by id (revision drives tile/data reloads). */
   datasets: Record<string, DatasetRecord>;
   tableDatasetId: string | null;
   detailsDatasetId: string | null;
   editing: EditingState | null;
   packageProgress: Record<string, PackageProgress>;
-  /** Phase 3: recent analysis jobs of the project (newest first) and the ids whose outputs are
+  /** Recent analysis jobs of the project (newest first) and the ids whose outputs are
    * added to the map when they finish (submitted in this session). */
   jobs: JobRecord[];
   trackedJobs: string[];
-  /** Phase 4: time-enabled layers without data in the current frame. */
+  /** Time-enabled layers without data in the current frame. */
   timeGaps: string[];
   /** Pixel values at a clicked point of a raster layer (identify reads the file, not the tiles). */
   rasterValues: { lngLat: LngLat; layerName: string; datasetId: string; values: PixelValues } | null;
   /** When set, the next map click goes here instead of identify (e.g. a control point). */
   pick: ((p: LngLat) => void) | null;
-  /** Phase 5: the 3D scene (transient; GPU resources are dropped when it is switched off). */
+  /** The 3D scene (transient; GPU resources are dropped when it is switched off). */
   view3d: View3d;
-  /** Phase 6: route, stops and the last chosen place drawn on the map (transient). */
+  /** Route, stops and the last chosen place drawn on the map (transient). */
   overlay: RouteOverlay;
-  /** Phase 6: stops of the Directions panel (search results and map clicks add to it). */
+  /** Stops of the Directions panel (search results and map clicks add to it). */
   routeStops: Array<PlaceRef | null>;
-  /** Phase 7: the chart filter applied to the map (transient; never saved). */
+  /** The chart filter applied to the map (transient; never saved). */
   crossFilter: CrossFilter | null;
   /** The loaded online, offline-area or custom basemap merged into the map style (transient). */
   baseStyle: BaseStyle | null;

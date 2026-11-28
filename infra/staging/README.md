@@ -2,7 +2,7 @@
 
 `scripts/staging.py` runs a production-like staging stack on one Windows machine and proves it.
 A cloud deployment uses the same pieces with managed equivalents. Evidence:
-[docs/evidence/phase8/staging.json](../../docs/evidence/phase8/staging.json).
+`.build/evidence/release/staging.json`.
 
 ```powershell
 pixi run python scripts/staging.py all     # up, check, backup/restore drill, writes the evidence

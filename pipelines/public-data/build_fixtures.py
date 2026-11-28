@@ -1,4 +1,4 @@
-"""Build the Phase 0 fixture set from pinned public sources and synthetic oracles.
+"""Build the fixture set from pinned public sources and synthetic oracles.
 
 Usage (repository root):
     pixi run python pipelines/public-data/build_fixtures.py [--only NAME ...] [--offline]
@@ -782,7 +782,7 @@ def build_fonts() -> None:
 # ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------
-# Earth-observation fixtures with real quality masks (Phase 4)
+# Earth-observation fixtures with real quality masks
 # ---------------------------------------------------------------------------
 # A partly cloudy Sentinel-2 date over the same Firenze clip: SCL has cloud shadow (3) and
 # medium/high-probability cloud (8, 9) over about 9 % of the clip, so cloud masks are tested

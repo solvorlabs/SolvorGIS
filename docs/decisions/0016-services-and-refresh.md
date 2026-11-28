@@ -61,8 +61,8 @@ destroy the last good copy.
 * `rust/workspace-data/tests/services.rs` runs against `tests/services/fixture_server.py` and
   covers every kind, axis swap, paging, ETag 304, changed data, the broken upstream, and
   refusals.
-* The `tests/phase2/exit_gate.py` API sweep, and `phase2-web.spec.ts` *ING-02..05* in the
-  hosted UI. See [phase2 evidence](../evidence/phase2/README.md).
+* The `tests/gates/data/gate.py` API sweep, and `data-web.spec.ts` *ING-02..05* in the
+  hosted UI. See the data gate (`tests/gates/data/gate.py`).
 
 ## Revisit when
 

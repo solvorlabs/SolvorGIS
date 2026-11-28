@@ -1,0 +1,41 @@
+{
+ "note": "GRASS r.watershed results on the synthetic valley (workers/hydrology proof, GRASS 8.5); the terrain gate's drainage oracle.",
+ "passed": true,
+ "checks": {
+  "d8_west_of_floor_flow_E": true,
+  "d8_east_of_floor_flow_W": true,
+  "d8_floor_flows_S": true,
+  "upstream_count_floor": true,
+  "upstream_count_outlet": true,
+  "basin_cells_at_outlet": true,
+  "basin_area_m2": true,
+  "stream_on_valley_floor": true,
+  "stream_length_m": true
+ },
+ "stream_length_m": 200.0,
+ "accumulation_floor": [
+  21,
+  42,
+  63,
+  84,
+  105,
+  126,
+  147,
+  168,
+  189,
+  210,
+  231,
+  252,
+  273,
+  294,
+  315,
+  336,
+  357,
+  378,
+  399,
+  420,
+  441
+ ],
+ "basin_cells": 441,
+ "aoi_cells_flagged_clipped_upstream": 441
+}

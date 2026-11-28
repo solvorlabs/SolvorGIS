@@ -1,4 +1,4 @@
-"""Phase 0 step 6b: Cairo export proof.
+"""Toolchain proof: Cairo export.
 
     pixi run python tests/proofs/print_proof.py
 
@@ -8,7 +8,7 @@
 2. Renders it with `solvor-print-proof` to PDF + SVG (vector), PNG + JPEG at A3/300 dpi
    and one ~180 MP PNG, each mode in a separate process to measure peak memory.
 3. Validates the outputs with independent readers (pypdf, XML parser, GDAL PNG/JPEG).
-Writes docs/evidence/phase0/print-proof.json.
+Writes .build/evidence/proofs/print-proof.json.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from toolenv import ROOT, write_json  # noqa: E402
 gdal.UseExceptions()
 ogr.UseExceptions()
 OUT = ROOT / "tests" / "proof-output" / "print"
-EVIDENCE = ROOT / "docs" / "evidence" / "phase0" / "print-proof.json"
+EVIDENCE = ROOT / ".build" / "evidence" / "proofs" / "print-proof.json"
 FIX = ROOT / "fixtures"
 A3 = (420.0, 297.0)
 
@@ -100,7 +100,7 @@ def build_scene() -> Path:
         "raster": {"png": "raster.png", "bounds": [minx, miny, maxx, maxy]},
         "paths": paths,
         "labels": labels,
-        "title": {"text": "Firenze — Solvor Phase 0 print proof (Sentinel‑2, 13 June 2025)", "x_mm": 10,
+        "title": {"text": "Firenze — Solvor print proof (Sentinel‑2, 13 June 2025)", "x_mm": 10,
                   "y_mm": 15, "size_pt": 16},
         "attribution": {"text": "© OpenStreetMap contributors, Protomaps · Contains modified Copernicus Sentinel "
                                 "data 2025", "x_mm": 10, "y_mm": 291, "size_pt": 7},

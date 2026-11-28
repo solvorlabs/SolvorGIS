@@ -1,5 +1,5 @@
 /**
- * Phase 6 UI: WorldPop population — year and field selectors (only the fields present in the
+ * Population UI: WorldPop population — year and field selectors (only the fields present in the
  * downloaded product), count or density maps, and estimated population inside polygons with
  * the source product, year, units and boundary rule shown with the result.
  */

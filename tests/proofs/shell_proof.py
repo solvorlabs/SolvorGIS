@@ -1,4 +1,4 @@
-"""Phase 0 step 3: desktop shell proof in the real platform webview.
+"""Toolchain proof: desktop shell in the real platform webview.
 
     pixi run python tests/proofs/shell_proof.py [--build] [--runs N] [--exe PATH]
 
@@ -7,7 +7,7 @@ Sentinel-2 TCI / Copernicus DEM COGs with native GDAL byte ranges. Offline runs 
 identical PMTiles and DEM bytes (and TCI clips of the same scenes) from a verified local
 pack, with the webview network blocked by WebView2 proxy/resolver switches and GDAL
 network sources refused at the transport boundary.
-Writes raw reports to tests/proof-output/shell/ and a summary to docs/evidence/phase0/shell-proof.json.
+Writes raw reports to tests/proof-output/shell/ and a summary to .build/evidence/proofs/shell-proof.json.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from nativeenv import native_env  # noqa: E402
 from toolenv import ROOT, sha256_file, write_json  # noqa: E402
 
 OUT = ROOT / "tests" / "proof-output" / "shell"
-EVIDENCE = ROOT / "docs" / "evidence" / "phase0" / "shell-proof.json"
+EVIDENCE = ROOT / ".build" / "evidence" / "proofs" / "shell-proof.json"
 FIX = ROOT / "fixtures"
 
 

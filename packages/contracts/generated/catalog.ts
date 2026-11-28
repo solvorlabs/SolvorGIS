@@ -94,7 +94,7 @@ export interface CatalogDataset {
   titleAttribute?: string;
   defaultStyle?: LayerStyle;
   /**
-   * Population product: years and the fields present in the downloaded product (Phase 6).
+   * Population product: years and the fields present in the downloaded product.
    */
   population?: {
     product: string;
@@ -186,7 +186,7 @@ export interface LayerStyle {
   label?: LabelStyle;
 }
 /**
- * How features are coloured (Phase 7). Breaks and categories are stored, so the map, the legend and every export use the same classes.
+ * How features are coloured. Breaks and categories are stored, so the map, the legend and every export use the same classes.
  */
 export interface Renderer {
   type: "single" | "categorized" | "graduated" | "choropleth" | "heatmap" | "rules";
@@ -271,7 +271,7 @@ export interface Signature {
   value: string;
 }
 /**
- * Independently downloadable outputs of the OSM preprocessing job (Phase 6): map tiles, the search index and the routing graph. Each records the OSM revision and snapshot time it was built from; hosts refuse a product whose manifest does not match the file.
+ * Independently downloadable outputs of the OSM preprocessing job: map tiles, the search index and the routing graph. Each records the OSM revision and snapshot time it was built from; hosts refuse a product whose manifest does not match the file.
  */
 export interface Products {
   tiles?: {

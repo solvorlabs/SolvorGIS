@@ -123,7 +123,7 @@ const INDICES: &[(&str, &str)] = &[
     ("evi", "EVI (enhanced vegetation)"),
 ];
 
-/// Raster, imagery and time-series tools (Phase 4).
+/// Raster, imagery and time-series tools.
 fn raster_catalogue() -> Vec<Value> {
     let (rs, sc, invalid) = ("resampling", "scaling", "invalid");
     vec![

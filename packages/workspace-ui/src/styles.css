@@ -292,7 +292,7 @@ input[type="search"], input[type="text"], input[type="number"], input[type="emai
   .panel-close { display: inline-flex; }
 }
 
-/* ---------------- Phase 2: add data, table, editing, details, offline ---------------- */
+/* ---------------- Add data, table, editing, details, offline ---------------- */
 .dropzone { border: 2px dashed var(--line); border-radius: 10px; padding: 16px; text-align: center; margin: 8px 0 12px; }
 .dropzone.over { border-color: var(--accent); background: var(--accent-soft); }
 .url-import { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 12px; }
@@ -354,7 +354,7 @@ ol.lineage li { margin-bottom: 8px; }
 .picker-pack { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 8px; }
 .picker-pack label { display: grid; gap: 4px; font-size: 13px; }
 
-/* Phase 3: analysis */
+/* Analysis */
 .analysis-form { display: grid; gap: 8px; }
 .analysis-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .analysis-input { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; display: grid; gap: 6px; margin: 0; }
@@ -369,7 +369,7 @@ ol.lineage li { margin-bottom: 8px; }
 .replay-resolve { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; font-size: 13px; }
 .replay-resolve li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 4px; }
 
-/* Phase 4: imagery, georeferencing, time bar, raster display and charts */
+/* Imagery, georeferencing, time bar, raster display and charts */
 .time-bar { position: absolute; left: 50%; transform: translateX(-50%); bottom: 34px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: min(860px, calc(100% - 32px)); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: var(--radius); padding: 6px 10px; font-size: 13px; z-index: 2; }
 .time-bar input[type="range"] { flex: 1 1 180px; min-width: 120px; }
 .time-bar .time-frame { font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -393,11 +393,11 @@ ol.lineage li { margin-bottom: 8px; }
   .time-bar { bottom: 60px; left: 8px; right: 8px; transform: none; max-width: none; }
 }
 
-/* Phase 5: terrain panel */
+/* Terrain panel */
 .legend { list-style: none; padding: 0; margin: 4px 0; display: grid; gap: 4px; font-size: 12px; }
 .legend .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -2px; border: 1px solid var(--line); }
 
-/* Phase 6: directions, place inputs, population */
+/* Directions, place inputs, population */
 .place-input { position: relative; }
 .place-input .suggestions { position: absolute; left: 0; right: 0; top: 100%; margin: 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); z-index: 30; max-height: 260px; overflow: auto; }
 .place-input .suggestions li { padding: 6px 8px; cursor: pointer; }
@@ -413,7 +413,7 @@ ol.lineage li { margin-bottom: 8px; }
 .small { font-size: 0.85em; }
 .job-note { border-top: 1px solid var(--line); margin-top: 6px; }
 
-/* ---------------- Phase 7: split view, symbology, dashboard, print ---------------- */
+/* ---------------- Split view, symbology, dashboard, print ---------------- */
 .map-split { position: absolute; inset: 0; display: flex; }
 .map-split .pane { position: relative; flex: 1; min-width: 0; min-height: 0; }
 .map-split.split.orient-stacked { flex-direction: column; }

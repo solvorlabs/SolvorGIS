@@ -6,10 +6,10 @@ import { SITE } from "../data/site";
   <div class="wrap page prose">
     <h1>Terms of use</h1>
     <p><small>Last updated {SITE.released}.</small></p>
-    <p class="note warn">Before publishing: replace <strong>[LEGAL ENTITY]</strong> and <strong>[COUNTRY]</strong>, and confirm the software licence in section 1 matches the repository's licence file.</p>
+    <p class="note warn">Before publishing: replace <strong>[LEGAL ENTITY]</strong> and <strong>[COUNTRY]</strong>.</p>
 
     <h2>1. The software</h2>
-    <p>Solvor GIS is provided by [LEGAL ENTITY] free of charge. You may install it on any number of computers and use it for any lawful purpose, including commercial work. Its source code is published at <a href={SITE.github} rel="noopener">{SITE.github.replace("https://", "")}</a> under the licence stated there. Third-party components are listed with their licences in <a href={`${SITE.downloads}/${SITE.version}/docs/THIRD_PARTY_NOTICES.md`}>THIRD_PARTY_NOTICES.md</a>.</p>
+    <p>Solvor GIS is provided by [LEGAL ENTITY] free of charge. You may install it on any number of computers and use it for any lawful purpose, including commercial work. Its source code is published at <a href={SITE.github} rel="noopener">{SITE.github.replace("https://", "")}</a> under the <a href={`${SITE.github}/blob/main/LICENSE`} rel="noopener">MIT License</a>. Third-party components are listed with their licences in <a href={`${SITE.downloads}/${SITE.version}/docs/THIRD_PARTY_NOTICES.md`}>THIRD_PARTY_NOTICES.md</a>.</p>
 
     <h2>2. Data and attribution</h2>
     <p>Maps and data come from public sources with their own licences, for example OpenStreetMap (ODbL: © OpenStreetMap contributors), Copernicus Sentinel and DEM data, WorldPop (CC BY 4.0) and Natural Earth. You must follow those licences when you share maps or data, including attribution; the app adds the attributions of the layers you use to exports and printed maps. Each layer's source and licence is shown in its details.</p>

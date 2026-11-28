@@ -1,4 +1,4 @@
-//! Job backbone (ANALYSIS-05 and the Phase 3 runner): state machine, chains, recipes, isolated
+//! Job backbone (ANALYSIS-05 and the analysis job runner): state machine, chains, recipes, isolated
 //! workers, cancellation with a kill after the grace period, scratch budgets, interruption,
 //! staging clean-up and reproducible re-runs.
 
@@ -471,7 +471,7 @@ fn scratch_budget_and_typed_input_errors() {
     assert_eq!(e.code, "missing_resource");
 }
 
-/// Phase 4: rasters as inputs (read in place from the blob store), a chain of NDVI on two dates
+/// Rasters as inputs (read in place from the blob store), a chain of NDVI on two dates
 /// and the change between them, a time series with dates filled from the datasets, and the
 /// validity time carried onto the results. A vector where a raster is expected is refused.
 #[test]

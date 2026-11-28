@@ -66,8 +66,11 @@ pub async fn update_install(app: AppHandle) -> Result<(), CommandError> {
     else {
         return Err(err("not_found", "no update is available"));
     };
-    u.download_and_install(|_, _| {}, || {})
-        .await
-        .map_err(|e| err("upstream_unavailable", format!("the update did not install; the current version is unchanged ({e})")))?;
+    u.download_and_install(|_, _| {}, || {}).await.map_err(|e| {
+        err(
+            "upstream_unavailable",
+            format!("the update did not install; the current version is unchanged ({e})"),
+        )
+    })?;
     app.restart();
 }

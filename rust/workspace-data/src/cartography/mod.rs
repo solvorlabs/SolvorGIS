@@ -1,4 +1,4 @@
-//! Phase 7 cartography: renderer rules for print, field summaries and chart aggregates, print
+//! Cartography: renderer rules for print, field summaries and chart aggregates, print
 //! scenes and the export runner (decision 0022).
 
 pub mod print;

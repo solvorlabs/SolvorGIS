@@ -1,4 +1,4 @@
-//! Hosted adapter for Phase 4: imagery search and assets, pixel values, dataset time, weather
+//! Hosted Earth-observation adapter: imagery search and assets, pixel values, dataset time, weather
 //! sources and georeferencing fits. Every handler runs the shared `solvor-workspace-data` code
 //! against the owner- and project-scoped store, like the desktop commands.
 
@@ -215,7 +215,7 @@ pub fn weather_snapshot(
     Ok(json!({"dataset": rec}))
 }
 
-// ------------------------------------------------------------------ Phase 5: elevation
+// ------------------------------------------------------------------ Elevation
 
 /// Elevation sources of a project: the data set's DEMs and the project's single-band rasters.
 fn elevation_sources(

@@ -68,7 +68,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       maxPitch: 0,
       dragRotate: true,
       keyboard: true,
-      // Memory budget (Phase 8): keep a bounded tile cache, so panning around a dense project does
+      // Memory budget: keep a bounded tile cache, so panning around a dense project does
       // not grow the renderer and GPU memory without limit.
       maxTileCacheSize: TILE_CACHE_TILES,
       maxTileCacheZoomLevels: 3,
@@ -576,7 +576,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
     }
   }, [view3d.enabled]);
 
-  // --- Phase 6 route overlay: re-applied after every restyle (a diffed style resets source data)
+  // --- Route overlay: re-applied after every restyle (a diffed style resets source data)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;

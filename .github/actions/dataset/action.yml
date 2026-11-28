@@ -1,6 +1,6 @@
 name: dataset
 description: >
-  The signed Phase 1 public data set. Restored from the cache, or built from the pinned
+  The signed public data set. Restored from the cache, or built from the pinned
   upstream inputs on a cache miss. With the DATASET_SIGNING_KEY secret, the data set is signed
   with the release key. Without it, the build signs with a throwaway key and replaces the
   public key in this checkout, so the run stays self-consistent.
@@ -21,7 +21,7 @@ runs:
           .build/datasets
           pipelines/public-data/dataset-signing-key.pub
         key: dataset-${{ runner.os }}-${{ hashFiles('pipelines/public-data/dataset.pin.json', 'pipelines/public-data/build_dataset.py') }}
-    # Phase 6: the routing graph is built in the Linux `graphs` job (container); the build
+    # The routing graph is built in the Linux `graphs` job (container); the build
     # reuses it when its OSM data digest matches the routing cut.
     - name: Region routing graph (from the graphs job)
       if: steps.cache.outputs.cache-hit != 'true'

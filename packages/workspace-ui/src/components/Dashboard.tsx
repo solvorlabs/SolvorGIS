@@ -1,5 +1,5 @@
 /**
- * Charts and the saved dashboard (Phase 7). Charts read aggregates from the host (the same
+ * Charts and the saved dashboard. Charts read aggregates from the host (the same
  * store or public file the map draws). Clicking a bar applies an explicit filter to the map
  * (`crossFilter`, shown as a chip with reset); the chart that set it keeps showing every bar,
  * other charts of the same layer show the filtered numbers, and nothing the map does feeds back

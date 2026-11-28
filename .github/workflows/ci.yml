@@ -1,10 +1,10 @@
 # Continuous integration on native runners.
 #
-# Windows is the verified platform (Phases 0 and 1); its jobs are required. Linux jobs run as
+# Windows is the verified platform (toolchain proofs and core gate); its jobs are required. Linux jobs run as
 # `experimental` (allowed to fail) until their proofs are done. macOS runners are not available
 # to this repository's GitHub plan (run 44532795699: "The configuration 'macos-14-arm64-us-xl' is
 # not supported"; macos-13 is retired), so macOS is left out until a runner is available.
-# See docs/evidence/phase0/README.md and docs/evidence/phase1/README.md.
+# See tests/proofs/README.md and docs/setup.md.
 name: ci
 
 on:
@@ -48,8 +48,8 @@ jobs:
       - name: Test (lint, types, contracts, Rust, fixtures, toolchain, proofs; networking not required)
         run: pixi run test
 
-  phase1:
-    name: phase 1 exit gate (windows)
+  gate-core:
+    name: core gate (windows)
     needs: [test, graphs]
     runs-on: windows-2025
     timeout-minutes: 120
@@ -72,21 +72,21 @@ jobs:
         env:
           SOLVOR_TEST_DATABASE_URL: postgres://solvor:solvor-dev@127.0.0.1:54329/solvor
         run: pixi run python scripts/solvor.py cargo test --locked -p solvor-gis-engine -p solvor-project-store -p solvor-web-api
-      - name: Exit gate (hosted web e2e, offline desktop sessions, desktop/hosted parity)
+      - name: Core gate (hosted web e2e, offline desktop sessions, desktop/hosted parity)
         env:
-          SOLVOR_EXIT_GATE_DB: native
-        run: pixi run exit-gate
+          SOLVOR_GATE_DB: native
+        run: pixi run gate-core
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: phase1-evidence
+          name: core-evidence
           path: |
-            docs/evidence/phase1
+            .build/evidence/core
             tests/proof-output
           if-no-files-found: warn
 
-  phase2:
-    name: phase 2 exit gate (windows)
+  gate-data:
+    name: data gate (windows)
     needs: [test, graphs]
     runs-on: windows-2025
     timeout-minutes: 150
@@ -111,22 +111,22 @@ jobs:
           $env:SOLVOR_PYTHON = (pixi run python -c "import sys; print(sys.executable)").Trim()
           pixi run python scripts/solvor.py cargo test --locked -p solvor-workspace-data
           pixi run python scripts/solvor.py cargo test --locked -p solvor-web-api --test userdata
-      - name: Exit gate (driver sweep, services, hosted UI, package download/resume, offline editing)
+      - name: Data gate (driver sweep, services, hosted UI, package download/resume, offline editing)
         env:
-          SOLVOR_EXIT_GATE_DB: native
-        run: pixi run exit-gate-phase2
+          SOLVOR_GATE_DB: native
+        run: pixi run gate-data
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: phase2-evidence
+          name: data-evidence
           path: |
-            docs/evidence/phase2
-            tests/proof-output/phase2
+            .build/evidence/data
+            tests/proof-output/data
             tests/proof-output/e2e
           if-no-files-found: warn
 
-  phase3:
-    name: phase 3 exit gate (windows)
+  gate-analysis:
+    name: analysis gate (windows)
     needs: [test, graphs]
     runs-on: windows-2025
     timeout-minutes: 150
@@ -150,22 +150,22 @@ jobs:
         run: |
           pixi run python scripts/solvor.py cargo test --locked -p solvor-workspace-data --test analysis --test jobs
           pixi run python scripts/solvor.py cargo test --locked -p solvor-web-api --test jobs
-      - name: Exit gate (oracle-checked chain on web and desktop, cancel/retry trial, interrupted-job recovery)
+      - name: Analysis gate (oracle-checked chain on web and desktop, cancel/retry trial, interrupted-job recovery)
         env:
-          SOLVOR_EXIT_GATE_DB: native
-        run: pixi run exit-gate-phase3
+          SOLVOR_GATE_DB: native
+        run: pixi run gate-analysis
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: phase3-evidence
+          name: analysis-evidence
           path: |
-            docs/evidence/phase3
-            tests/proof-output/phase3
+            .build/evidence/analysis
+            tests/proof-output/analysis
             tests/proof-output/e2e
           if-no-files-found: warn
 
-  phase4:
-    name: phase 4 exit gate (windows)
+  gate-imagery:
+    name: imagery gate (windows)
     needs: [test, graphs]
     runs-on: windows-2025
     timeout-minutes: 150
@@ -185,22 +185,22 @@ jobs:
         run: pixi run python scripts/postgis_native.py start
       - name: Raster/EO engine, imagery and weather services, raster job chains
         run: pixi run python scripts/solvor.py cargo test --locked -p solvor-workspace-data --test raster --test eo --test services --test jobs
-      - name: Exit gate (STAC online/offline, cloud-masked NDVI, change, stations, zonal vs oracles; web/desktop parity)
+      - name: Imagery gate (STAC online/offline, cloud-masked NDVI, change, stations, zonal vs oracles; web/desktop parity)
         env:
-          SOLVOR_EXIT_GATE_DB: native
-        run: pixi run exit-gate-phase4
+          SOLVOR_GATE_DB: native
+        run: pixi run gate-imagery
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: phase4-evidence
+          name: imagery-evidence
           path: |
-            docs/evidence/phase4
-            tests/proof-output/phase4
+            .build/evidence/imagery
+            tests/proof-output/imagery
             tests/proof-output/e2e
           if-no-files-found: warn
 
-  phase5:
-    name: phase 5 exit gate (windows)
+  gate-terrain:
+    name: terrain gate (windows)
     needs: [test, graphs]
     runs-on: windows-2025
     timeout-minutes: 150
@@ -220,22 +220,22 @@ jobs:
         run: pixi run python scripts/postgis_native.py start
       - name: Terrain and hydrology engine against the analytic and GRASS oracles
         run: pixi run python scripts/solvor.py cargo test --locked -p solvor-workspace-data --test terrain --test raster --test jobs
-      - name: Exit gate (contours, profile, hillshade, drainage vs oracles; 3D offline; web/desktop parity)
+      - name: Terrain gate (contours, profile, hillshade, drainage vs oracles; 3D offline; web/desktop parity)
         env:
-          SOLVOR_EXIT_GATE_DB: native
-        run: pixi run exit-gate-phase5
+          SOLVOR_GATE_DB: native
+        run: pixi run gate-terrain
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: phase5-evidence
+          name: terrain-evidence
           path: |
-            docs/evidence/phase5
-            tests/proof-output/phase5
+            .build/evidence/terrain
+            tests/proof-output/terrain
             tests/proof-output/e2e
           if-no-files-found: warn
 
-  phase6:
-    name: phase 6 exit gate (windows)
+  gate-location:
+    name: location gate (windows)
     needs: [test, graphs, routing]
     runs-on: windows-2025
     timeout-minutes: 150
@@ -261,24 +261,24 @@ jobs:
           key: postgis-${{ hashFiles('infra/postgis-native.pin.json') }}
       - name: PostGIS (native)
         run: pixi run python scripts/postgis_native.py start
-      - name: Search, routing (Phase 0 oracle through the routing client) and population engine
+      - name: Search, routing (routing proof oracle through the routing client) and population engine
         run: pixi run python scripts/solvor.py cargo test --locked -p solvor-workspace-data --test location
-      - name: Exit gate (products, search, routing oracles, catchment population; offline desktop; parity)
+      - name: Location gate (products, search, routing oracles, catchment population; offline desktop; parity)
         env:
-          SOLVOR_EXIT_GATE_DB: native
-        run: pixi run exit-gate-phase6
+          SOLVOR_GATE_DB: native
+        run: pixi run gate-location
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: phase6-evidence
+          name: location-evidence
           path: |
-            docs/evidence/phase6
-            tests/proof-output/phase6
+            .build/evidence/location
+            tests/proof-output/location
             tests/proof-output/e2e
           if-no-files-found: warn
 
-  phase7:
-    name: phase 7 exit gate (windows)
+  gate-cartography:
+    name: cartography gate (windows)
     needs: [test, graphs, routing]
     runs-on: windows-2025
     timeout-minutes: 150
@@ -306,17 +306,17 @@ jobs:
         run: pixi run python scripts/postgis_native.py start
       - name: Cartography rules, summaries, label placement and every export format
         run: pixi run python scripts/solvor.py cargo test --locked -p solvor-workspace-data --test cartography
-      - name: Exit gate (linked comparison, chart filter, styles, print; clean offline install; independent readers; parity)
+      - name: Cartography gate (linked comparison, chart filter, styles, print; clean offline install; independent readers; parity)
         env:
-          SOLVOR_EXIT_GATE_DB: native
-        run: pixi run exit-gate-phase7
+          SOLVOR_GATE_DB: native
+        run: pixi run gate-cartography
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: phase7-evidence
+          name: cartography-evidence
           path: |
-            docs/evidence/phase7
-            tests/proof-output/phase7
+            .build/evidence/cartography
+            tests/proof-output/cartography
             tests/proof-output/e2e
           if-no-files-found: warn
 
@@ -332,7 +332,7 @@ jobs:
           locked: true
           cache: true
       - run: pixi run python pipelines/public-data/build_graphs.py
-      # Phase 6: the data set's routing graph (region + boundary buffer), reused by the Windows
+      # The data set's routing graph (region + boundary buffer), reused by the Windows
       # data set builds, which cannot run the Linux container.
       - run: pixi run python pipelines/public-data/build_graphs.py --region
       - uses: actions/upload-artifact@v7
@@ -369,16 +369,16 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: routing-evidence-${{ matrix.os }}
-          path: docs/evidence/phase0/routing-proof.json
+          path: .build/evidence/proofs/routing-proof.json
       - uses: actions/upload-artifact@v7
         with:
           name: routing-worker-${{ matrix.os }}
           path: workers/routing/dist
 
-  # The size and hydrology-pack proofs measure Windows packaging (self-extracting tool pack,
-  # native bundle); Linux packaging is not implemented yet, so this job is Windows-only.
+  # The size proof measures Windows packaging (native bundle); Linux packaging is not
+  # implemented yet, so this job is Windows-only.
   proofs:
-    name: phase 0 proofs (${{ matrix.os }})
+    name: toolchain proofs (${{ matrix.os }})
     needs: test
     strategy:
       fail-fast: false
@@ -393,10 +393,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
-          environments: default hydrology pack
-      - name: Toolchain, size, hydrology and print proofs
-        run: pixi run bench --only selftest sizes hydrology print
+          environments: default pack
+      - name: Toolchain, size and print proofs
+        run: pixi run bench --only selftest sizes print
       - uses: actions/upload-artifact@v7
         with:
-          name: phase0-evidence-${{ matrix.os }}
-          path: docs/evidence/phase0
+          name: proofs-evidence-${{ matrix.os }}
+          path: .build/evidence/proofs

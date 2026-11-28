@@ -1,4 +1,4 @@
-//! Phase 7: renderer, label and legend rules shared with the map (tests/cartography/cases.json),
+//! Cartography: renderer, label and legend rules shared with the map (tests/cartography/cases.json),
 //! field summaries and chart aggregates, label collision, and a print scene exported to every
 //! format with each file read back.
 
@@ -249,9 +249,13 @@ fn ink(path: &Path, px_mm: f64, x_mm: f64, y_mm: f64, w_mm: f64, h_mm: f64) -> u
     let ds = gdal::Dataset::open(path).unwrap();
     let (x0, y0) = ((x_mm * px_mm) as isize, (y_mm * px_mm) as isize);
     let (w, h) = ((w_mm * px_mm) as usize, (h_mm * px_mm) as usize);
-    let band = |i: usize| ds.rasterband(i).unwrap().read_as::<u8>((x0, y0), (w, h), (w, h), None).unwrap().data().to_vec();
+    let band = |i: usize| {
+        ds.rasterband(i).unwrap().read_as::<u8>((x0, y0), (w, h), (w, h), None).unwrap().data().to_vec()
+    };
     let (r, g, b) = (band(1), band(2), band(3));
-    (0..r.len()).filter(|&i| 0.299 * f64::from(r[i]) + 0.587 * f64::from(g[i]) + 0.114 * f64::from(b[i]) < 100.0).count()
+    (0..r.len())
+        .filter(|&i| 0.299 * f64::from(r[i]) + 0.587 * f64::from(g[i]) + 0.114 * f64::from(b[i]) < 100.0)
+        .count()
 }
 
 #[test]

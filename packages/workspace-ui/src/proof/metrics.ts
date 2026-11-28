@@ -1,4 +1,4 @@
-/** Frame-time, long-task and network accounting used by the Phase 0 shell proof. */
+/** Frame-time, long-task and network accounting used by the desktop shell proof. */
 
 export interface FrameStats {
   frames: number;

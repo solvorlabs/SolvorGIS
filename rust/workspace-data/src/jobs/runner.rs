@@ -231,7 +231,7 @@ fn remove_staging(dir: &Path) {
     }
 }
 
-/// Routing graph and population product for tools that need them (Phase 6).
+/// Routing graph and population product for tools that need them.
 fn resolve_resources(host: &dyn JobHost, job: &JobRecord) -> Result<crate::location::Resources, JobError> {
     let mut res = crate::location::Resources::default();
     let tool = &job.spec.tool;

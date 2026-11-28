@@ -1,6 +1,6 @@
 /**
- * Desktop (Tauri + WebView2) with networking blocked: the same Phase 1 flows against the local
- * adapter and the on-disk data set. Started by tests/phase1/exit_gate.py, which launches the app
+ * Desktop (Tauri + WebView2) with networking blocked: the same core flows against the local
+ * adapter and the on-disk data set. Started by tests/gates/core/gate.py, which launches the app
  * with --remote-debugging-port, a fresh workspace, and relaunches it between the two sessions.
  */
 import { writeFileSync } from "node:fs";
@@ -90,7 +90,7 @@ test("@session1 offline first launch, inspect, exact selection, edit, measure, t
   await page.getByRole("button", { name: "Bookmarks", exact: true }).click();
   await page.getByLabel("Bookmark name").fill("Oude Kerk");
   await page.getByRole("button", { name: "Save current view" }).click();
-  await page.getByLabel("Project name").fill("Desktop exit gate");
+  await page.getByLabel("Project name").fill("Desktop gate");
 
   // Measurement and DEM elevation sample against the independent expectation
   await jumpTo(page, [4.3571, 52.0116], 15);
@@ -127,9 +127,9 @@ test("@session1 offline first launch, inspect, exact selection, edit, measure, t
 
 test("@session2 relaunch and reopen: the saved project is intact", async () => {
   await expect(page.getByRole("heading", { name: "Recent projects" })).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Desktop exit gate", exact: true }).click();
+  await page.getByRole("button", { name: "Desktop gate", exact: true }).click();
   await waitMapIdle(page);
-  await expect(page.getByLabel("Project name")).toHaveValue("Desktop exit gate");
+  await expect(page.getByLabel("Project name")).toHaveValue("Desktop gate");
   await expect(page.getByRole("slider", { name: "Buildings opacity" })).toHaveValue("40");
   await expect(page.getByRole("radio", { name: "Terrain" })).toBeChecked();
   const tree = page.getByRole("list", { name: "Layer tree, top layer first" });
@@ -139,7 +139,7 @@ test("@session2 relaunch and reopen: the saved project is intact", async () => {
   await page.getByRole("button", { name: "Oude Kerk", exact: true }).click();
   await waitMapIdle(page);
   const stats = (await invoke("list_projects")) as Array<{ name: string; revision: number }>;
-  expect(stats.find((s) => s.name === "Desktop exit gate")?.revision).toBeGreaterThan(1);
+  expect(stats.find((s) => s.name === "Desktop gate")?.revision).toBeGreaterThan(1);
 
   // Parity capture: fixed queries through the local adapter (compared with hosted by the runner).
   if (process.env.SOLVOR_PARITY_OUT) {

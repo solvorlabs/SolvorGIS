@@ -1,5 +1,5 @@
 /**
- * Phase 5 UI: elevation sources (spacing, units, datum, bounds, documentation), line profiles at
+ * Terrain UI: elevation sources (spacing, units, datum, bounds, documentation), line profiles at
  * an explicit interval with gaps, and the 3D scene (terrain, exaggeration, buildings with
  * mapped, estimated or unknown heights).
  */

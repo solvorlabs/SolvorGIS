@@ -1,5 +1,5 @@
 /**
- * Hosted web: MAP-01..03 and OUT-04 flows plus the Phase 1 exit gate (open a public layer,
+ * Hosted web: MAP-01..03 and OUT-04 flows plus the core gate (open a public layer,
  * inspect and select it, reorder and change opacity, save and reopen, open a shared map in a
  * narrow browser, unpublish propagation, account isolation).
  */
@@ -287,12 +287,12 @@ test("save and reopen: durable intent persists, transient selection does not", a
   await expect(tree.locator(":scope > li").nth(1)).toHaveAttribute("aria-label", "Base data");
   await expect(page.getByTestId("feature-popup")).toHaveCount(0);
   // Rename (autosaved) and reopen from the project list
-  await page.getByLabel("Project name").fill("Delft exit gate");
+  await page.getByLabel("Project name").fill("Delft gate");
   await saved(page);
   await page.getByRole("button", { name: "All projects" }).click();
-  await page.getByRole("button", { name: "Delft exit gate", exact: true }).click();
+  await page.getByRole("button", { name: "Delft gate", exact: true }).click();
   await waitMapIdle(page);
-  await expect(page.getByLabel("Project name")).toHaveValue("Delft exit gate");
+  await expect(page.getByLabel("Project name")).toHaveValue("Delft gate");
 });
 
 async function anonymousNarrow(browser: Browser) {
@@ -317,7 +317,7 @@ test("OUT-04: publish a revision, open it read-only in a narrow anonymous browse
 
   const { ctx, page: viewer } = await anonymousNarrow(browser);
   await viewer.goto(new URL(publicUrl, baseURL).toString());
-  await expect(viewer.getByRole("heading", { name: "Delft exit gate" })).toBeVisible();
+  await expect(viewer.getByRole("heading", { name: "Delft gate" })).toBeVisible();
   await waitMapIdle(viewer);
   // Map-first narrow layout: layers drawer closed, no horizontal page scroll, read-only.
   await expect(viewer.getByRole("region", { name: "Layers" })).toHaveCount(0);

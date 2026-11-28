@@ -1,4 +1,4 @@
-# Production-like staging. Separate data plane, least-privilege credentials (Phase 8).
+# Production-like staging. Separate data plane, least-privilege credentials.
 environment = "staging"
 
 [api]

@@ -1,4 +1,4 @@
-//! Phase 6 routes: place search, reverse lookup, coordinate parsing, routes and stop
+//! Location routes: place search, reverse lookup, coordinate parsing, routes and stop
 //! optimization. The hosted data set and the desktop use the same `LocationService`, so the same
 //! search index and routing graph give the same answers.
 

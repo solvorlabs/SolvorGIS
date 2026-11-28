@@ -1,10 +1,10 @@
-"""Phase 0 step 5: load Linux-built Valhalla graph tiles in the packaged routing worker
+"""Toolchain proof: load Linux-built Valhalla graph tiles in the packaged routing worker
 and check route, optimize, matrix and isochrone answers against the independent oracle.
 
     pixi run python tests/proofs/routing_proof.py
 
 Requires workers/routing/dist/<triple>/ (workers/routing/build.py) and .build/graphs/
-(pipelines/public-data/build_graphs.py). Writes docs/evidence/phase0/routing-proof.json.
+(pipelines/public-data/build_graphs.py). Writes .build/evidence/proofs/routing-proof.json.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from toolenv import ROOT, target_triple, write_json  # noqa: E402
 
 GRAPHS = ROOT / ".build" / "graphs"
 ORACLE = json.loads((ROOT / "fixtures/small/osm/synthetic-restrictions.expected.json").read_text())
-EVIDENCE = ROOT / "docs" / "evidence" / "phase0" / "routing-proof.json"
+EVIDENCE = ROOT / ".build" / "evidence" / "proofs" / "routing-proof.json"
 
 
 def worker_exe() -> Path:

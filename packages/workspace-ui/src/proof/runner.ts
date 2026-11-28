@@ -1,5 +1,5 @@
 /**
- * Phase 0 desktop shell proof, run inside the real webview.
+ * Desktop shell proof, run inside the real webview.
  *
  * 1. Environment: WebGL2, workers, OffscreenCanvas, ImageBitmap.
  * 2. 2D: PMTiles basemap (network ranges online / verified local bytes offline), frame trace.

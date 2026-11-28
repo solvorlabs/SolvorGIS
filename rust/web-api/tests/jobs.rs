@@ -1,4 +1,4 @@
-//! Phase 3 hosted jobs: PostgreSQL claims with SKIP LOCKED and fenced leases, a chain over public
+//! Hosted jobs: PostgreSQL claims with SKIP LOCKED and fenced leases, a chain over public
 //! layers through the HTTP API (buffer → clip to a municipality → spatial join with boundaries),
 //! history, cancel and retry, recipes and reproducible replay, owner isolation.
 //!

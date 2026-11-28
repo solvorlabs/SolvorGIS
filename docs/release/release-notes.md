@@ -6,8 +6,8 @@ format.
 
 ## What it does
 
-All 181 capabilities in the public-data feature list are implemented and each has a named,
-verified test (the item-by-item record is [acceptance.md](acceptance.md)):
+181 capabilities are implemented, and each has a named, verified test in the end-to-end gates
+(`tests/gates`):
 
 - **Map workspace:** layers and groups, basemaps (installed, online and your own), bookmarks,
   measurement, identify, selection, split view with linked panes, and 3D terrain with buildings.
@@ -32,7 +32,7 @@ verified test (the item-by-item record is [acceptance.md](acceptance.md)):
 - **Works anywhere:** outside the installed regions, the same tools use free online services
   (decision 0024).
 
-## New in the release round (Phase 8)
+## Also in this release
 
 - **Region packs for any area,** built from pinned public sources and signed. Installing one gives
   a fully offline region: map, search, routing, population, elevation and imagery. This release

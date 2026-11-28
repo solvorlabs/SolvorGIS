@@ -1,4 +1,4 @@
-//! Operational metrics for alerting (Prometheus text format), Phase 8.
+//! Operational metrics for alerting (Prometheus text format).
 //!
 //! `GET /api/v1/metrics` with `Authorization: Bearer $SOLVOR_METRICS_TOKEN`; without that
 //! variable the route answers 404, so a deployment exposes metrics only to its monitoring.
@@ -30,7 +30,8 @@ use axum::{
 
 use crate::{Shared, error::ApiError};
 
-static RESPONSES: [AtomicU64; 5] = [AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0)];
+static RESPONSES: [AtomicU64; 5] =
+    [AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0)];
 static UPSTREAM_THROTTLED: AtomicU64 = AtomicU64::new(0);
 static DOWNLOAD_ERRORS: AtomicU64 = AtomicU64::new(0);
 static ERRORS: Mutex<BTreeMap<&'static str, u64>> = Mutex::new(BTreeMap::new());
@@ -97,9 +98,16 @@ pub async fn metrics(State(state): State<Shared>, headers: HeaderMap) -> Result<
     let Ok(token) = std::env::var("SOLVOR_METRICS_TOKEN") else {
         return Err(ApiError::not_found());
     };
-    let given = headers.get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("Bearer "));
+    let given = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "));
     if token.is_empty() || given != Some(token.as_str()) {
-        return Err(ApiError::new(StatusCode::UNAUTHORIZED, "permission_denied", "metrics need the monitoring token"));
+        return Err(ApiError::new(
+            StatusCode::UNAUTHORIZED,
+            "permission_denied",
+            "metrics need the monitoring token",
+        ));
     }
     let (queued, oldest): (i64, Option<f64>) = sqlx::query_as(
         "SELECT count(*), EXTRACT(EPOCH FROM (clock_timestamp() - min(created_at)))::float8 FROM jobs WHERE state = 'queued'",
@@ -110,7 +118,8 @@ pub async fn metrics(State(state): State<Shared>, headers: HeaderMap) -> Result<
         sqlx::query_as("SELECT count(*) FROM jobs WHERE state IN ('running', 'cancel_requested') AND lease_expires < clock_timestamp()")
             .fetch_one(&state.db)
             .await?;
-    let (db_bytes,): (i64,) = sqlx::query_as("SELECT pg_database_size(current_database())").fetch_one(&state.db).await?;
+    let (db_bytes,): (i64,) =
+        sqlx::query_as("SELECT pg_database_size(current_database())").fetch_one(&state.db).await?;
     let st = state.clone();
     let storage = tokio::task::spawn_blocking(move || storage_bytes(&st)).await.unwrap_or(0);
 
@@ -126,7 +135,11 @@ pub async fn metrics(State(state): State<Shared>, headers: HeaderMap) -> Result<
         "solvor_http_responses_total",
         "counter",
         "HTTP responses by status class.",
-        classes.iter().enumerate().map(|(i, c)| (format!("{{class=\"{c}\"}}"), RESPONSES[i].load(Ordering::Relaxed) as f64)).collect(),
+        classes
+            .iter()
+            .enumerate()
+            .map(|(i, c)| (format!("{{class=\"{c}\"}}"), RESPONSES[i].load(Ordering::Relaxed) as f64))
+            .collect(),
     );
     let errors = ERRORS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
     metric(
@@ -135,12 +148,42 @@ pub async fn metrics(State(state): State<Shared>, headers: HeaderMap) -> Result<
         "Typed API errors by code.",
         errors.iter().map(|(c, n)| (format!("{{code=\"{c}\"}}"), *n as f64)).collect(),
     );
-    metric("solvor_upstream_throttled_total", "counter", "Upstream services that refused or throttled a request.", vec![(String::new(), UPSTREAM_THROTTLED.load(Ordering::Relaxed) as f64)]);
-    metric("solvor_download_errors_total", "counter", "Failed package and file downloads and URL imports.", vec![(String::new(), DOWNLOAD_ERRORS.load(Ordering::Relaxed) as f64)]);
+    metric(
+        "solvor_upstream_throttled_total",
+        "counter",
+        "Upstream services that refused or throttled a request.",
+        vec![(String::new(), UPSTREAM_THROTTLED.load(Ordering::Relaxed) as f64)],
+    );
+    metric(
+        "solvor_download_errors_total",
+        "counter",
+        "Failed package and file downloads and URL imports.",
+        vec![(String::new(), DOWNLOAD_ERRORS.load(Ordering::Relaxed) as f64)],
+    );
     metric("solvor_jobs_queued", "gauge", "Jobs waiting to run.", vec![(String::new(), queued as f64)]);
-    metric("solvor_jobs_oldest_queued_seconds", "gauge", "Age of the oldest queued job.", vec![(String::new(), oldest.unwrap_or(0.0))]);
-    metric("solvor_jobs_stale_leases", "gauge", "Running jobs whose lease expired (lost worker).", vec![(String::new(), stale as f64)]);
-    metric("solvor_storage_bytes", "gauge", "Bytes in the object store.", vec![(String::new(), storage as f64)]);
-    metric("solvor_database_bytes", "gauge", "Size of the project database.", vec![(String::new(), db_bytes as f64)]);
+    metric(
+        "solvor_jobs_oldest_queued_seconds",
+        "gauge",
+        "Age of the oldest queued job.",
+        vec![(String::new(), oldest.unwrap_or(0.0))],
+    );
+    metric(
+        "solvor_jobs_stale_leases",
+        "gauge",
+        "Running jobs whose lease expired (lost worker).",
+        vec![(String::new(), stale as f64)],
+    );
+    metric(
+        "solvor_storage_bytes",
+        "gauge",
+        "Bytes in the object store.",
+        vec![(String::new(), storage as f64)],
+    );
+    metric(
+        "solvor_database_bytes",
+        "gauge",
+        "Size of the project database.",
+        vec![(String::new(), db_bytes as f64)],
+    );
     Ok(([(header::CONTENT_TYPE, "text/plain; version=0.0.4")], out).into_response())
 }

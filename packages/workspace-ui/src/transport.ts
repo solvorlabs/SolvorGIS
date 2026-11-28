@@ -92,9 +92,9 @@ export interface Transport {
   unpublish?(token: string): Promise<void>;
   /** Desktop: save a ready-to-publish snapshot for publishing when back online. */
   saveSnapshot?(projectId: string): Promise<string>;
-  /** Phase 2: user datasets, services, packages. */
+  /** User datasets, services, packages. */
   data?: UserDataApi;
-  // Phase 0 proof hooks (desktop only)
+  // Shell proof hooks (desktop only)
   sampleMemory(): Promise<unknown>;
   hostStats(): Promise<unknown>;
   report(report: unknown): Promise<void>;

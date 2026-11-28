@@ -55,7 +55,7 @@ pub struct PackageRequest {
     pub user_layers: Vec<String>,
     #[serde(default = "yes")]
     pub include_imagery: bool,
-    /// Phase 6 products: the place-search index, the routing graph and the population rasters.
+    /// Whole-region products: the place-search index, the routing graph and the population rasters.
     /// They cover the whole region and are copied whole (not cut to the area).
     #[serde(default = "yes")]
     pub include_search: bool,

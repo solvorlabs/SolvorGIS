@@ -8,7 +8,7 @@
 (`dataset.pin.json`) into **one immutable, versioned, signed directory**
 `.build/datasets/<id>/<version>/`. Phase 1 builds one region, `solvor-delft`
 (version `2026.11.19-5c051529`, 23 files, 51.8 MiB; see
-[dataset-build.json](../evidence/phase1/dataset-build.json)).
+`.build/evidence/core/dataset-build.json`, written by `pixi run dataset`).
 
 | Output | Built from | How |
 | --- | --- | --- |

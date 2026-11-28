@@ -1,4 +1,4 @@
-"""Deterministic local fixture server for the Phase 2 service adapters (no network).
+"""Deterministic local fixture server for the data gate's service adapters (no network).
 
     pixi run python tests/services/fixture_server.py [--port 8790]
 

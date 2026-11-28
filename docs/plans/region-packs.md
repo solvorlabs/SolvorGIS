@@ -1,6 +1,6 @@
 # Plan: country region packs, a customizable catalogue and downloads from gis.solvor.co.in
 
-Status: plan, 2026-11-27. Scope: complete ("all-part") packs for the **Netherlands**, **Australia**
+Status: design plan, not yet implemented (2026-11-27). Scope: complete ("all-part") packs for the **Netherlands**, **Australia**
 and **India**; how users choose and download them; compression; and the builder changes needed
 before country-size builds.
 
@@ -108,7 +108,7 @@ builds much faster and smaller.
     - splitting a country into several packs;
     - a builder that streams the whole pipeline.
 
-**Expected build times on 16 cores, 32 GB RAM, NVMe:**
+**Expected build times on a 16-core machine with 32 GB RAM and NVMe storage:**
 
 | Country | Builder today | After 3.1–3.7 |
 | --- | --- | --- |
@@ -120,9 +120,9 @@ builds much faster and smaller.
 
 ### 4.1 One after another
 
-| Order | This machine (150 GB free) | Your VM (100 GB free, Ubuntu) |
+| Order | Windows workstation (150 GB free) | Linux server (100 GB free, Ubuntu) |
 | --- | --- | --- |
-| Australia → Netherlands → India | Builder today: ~14–15 h. After §3: ~2.5–3.5 h. Peak disk = the largest single build (India). | Same order. Builder today: ~15–18 h (VM cores and disks are usually slower; routing is faster on Linux). After §3: ~3–4 h. Clean work files after each build. |
+| Australia → Netherlands → India | Builder today: ~14–15 h. After §3: ~2.5–3.5 h. Peak disk = the largest single build (India). | Same order. Builder today: ~15–18 h (server cores and disks are often slower; routing is faster on Linux). After §3: ~3–4 h. Clean work files after each build. |
 
 ### 4.2 In parallel
 
@@ -131,8 +131,8 @@ don't touch each other's files. Most steps use one core, so three builds use the
 
 | Machine | Builder today | After §3 |
 | --- | --- | --- |
-| This machine | **Not advisable for all three.** Peaks add up to 110–155 GB against 150 GB free, and the population step for Australia and India runs out of memory. Australia and the Netherlands together is possible. | **All three at once.** Peaks ~70–85 GB, memory ~10–15 GB in total. Done in about the time of the longest (India), ~1.5 h. |
-| VM | **No** (disk). | **Yes, but tight:** ~70–85 GB peak against 100 GB. Run Australia and the Netherlands together, then India; or all three with the work folder on a second disk. |
+| Workstation | **Not advisable for all three.** Peaks add up to 110–155 GB against 150 GB free, and the population step for Australia and India runs out of memory. Australia and the Netherlands together is possible. | **All three at once.** Peaks ~70–85 GB, memory ~10–15 GB in total. Done in about the time of the longest (India), ~1.5 h. |
+| Server | **No** (disk). | **Yes, but tight:** ~70–85 GB peak against 100 GB. Run Australia and the Netherlands together, then India; or all three with the work folder on a second disk. |
 
 Command shape (after §3), one process per country:
 
@@ -153,7 +153,7 @@ pixi run python pipelines/public-data/make_region.py --name India --id solvor-in
 
 The areas of interest are Sydney and Delhi; the Netherlands uses Utrecht.
 
-### 4.3 Building on the VM (Ubuntu 24.04)
+### 4.3 Building on a Linux server (Ubuntu 24.04)
 
 The builder has run only on Windows so far. Its tools (GDAL, osmium, PROJ, Rust, Docker for
 Valhalla) are all available on Ubuntu through the same pixi environment, so it should work, but:
@@ -231,14 +231,14 @@ overall. The Netherlands would shrink from ~10–13 GB to ~4–6.5 GB.
 - Keep map tiles as they are: PMTiles with gzip tiles, which browsers and MapLibre read directly.
   Re-encoding tiles with zstd would break the hosted viewer.
 - **Effect on hosting:** all three countries with every part, compressed, are about **11–19 GB**.
-  That fits on the VM with plenty of room, and nearly fits the free 15 GB of Google Drive.
+  That fits comfortably on a small server, or on most file-hosting plans.
 
 ## 7. Distribution from gis.solvor.co.in
 
-### 7.1 Files on the VM (served by Caddy, with HTTPS and range requests for resume)
+### 7.1 Files on the download server (static files over HTTPS, with range requests for resume)
 
 ```
-/srv/solvor/downloads/
+downloads/
   index.json                     signed list of regions (name, bbox, version, parts, sizes, links)
   desktop/0.1.0/                 installers, update signature, latest.json
   tool-packs/                    *.sgistool
@@ -286,7 +286,7 @@ the region files.
 | 4 | §6 zstd parts and compressed `.sgispack` (container v2) | 2–2.5× smaller downloads | 0.5–1 day |
 | 5 | §5.2 partial installs in the app; "Not installed" layers; Add parts | Customizable installs | 1 day |
 | 6 | §5.3 and §7 catalogue (`index.json`), Offline → Download a region, Install from link with parts | In-app catalogue | 1–2 days |
-| 7 | Build NL, AU and IN in parallel (§4.2); upload to the VM; publish `index.json` | Three countries online | ~2 h of building + upload |
+| 7 | Build NL, AU and IN in parallel (§4.2); upload to the download server; publish `index.json` | Three countries online | ~2 h of building + upload |
 | 8 | Tests: partial install offline, add a part later, resume after interruption, tampered part rejected, update to a new version downloads only changed parts; country budgets (route 100 km, first use) | Evidence for the release record | 0.5 day |
 
 **Acceptance checks**

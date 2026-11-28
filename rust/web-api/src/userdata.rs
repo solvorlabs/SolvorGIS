@@ -1,4 +1,4 @@
-//! Hosted adapter for user data (Phase 2): uploads, import, attribute table, editing, filters,
+//! Hosted adapter for user data: uploads, import, attribute table, editing, filters,
 //! reprojection, export, services, refresh and offline packages. Every operation runs the shared
 //! `solvor-workspace-data` code against an owner- and project-scoped PostGIS store.
 

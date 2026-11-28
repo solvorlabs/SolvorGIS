@@ -1,4 +1,4 @@
-//! Terrain and hydrology (Phase 5, decision 0020).
+//! Terrain and hydrology (decision 0020).
 //!
 //! Surface tools (slope, aspect, hillshade) and hydrology work on a **projected, metric grid**.
 //! A DEM in a geographic CRS is first resampled onto the UTM grid of its centre, with the method

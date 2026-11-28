@@ -1,4 +1,4 @@
-//! Desktop analysis jobs (Phase 3): a SQLite job store in the workspace, a runner whose workers
+//! Desktop analysis jobs: a SQLite job store in the workspace, a runner whose workers
 //! start this executable with `--analysis-worker` (isolated processes), and the commands the
 //! shared workspace UI calls. On start, jobs that were running when the app closed are marked
 //! failed (`interrupted`, retryable) and queued jobs resume.

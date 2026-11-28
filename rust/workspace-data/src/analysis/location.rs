@@ -1,7 +1,7 @@
 // JobError is only built on failure (see analysis/mod.rs).
 #![allow(clippy::result_large_err)]
 
-//! Routing and population tools run as jobs (Phase 6, decision 0021): origin–destination
+//! Routing and population tools run as jobs (decision 0021): origin–destination
 //! matrices, isochrone polygons and exact service areas. Population estimates and maps live in
 //! [`crate::location::population`].
 
@@ -237,7 +237,7 @@ pub fn isochrone(
     stats.insert("method".into(), json!("isochrone polygon (approximate grid contour)"));
     stats.insert("data".into(), serde_json::to_value(r.data_age()).unwrap_or(Value::Null));
     let warnings = vec![
-        "Isochrone polygons are contoured on a grid and approximate the reachable area: they can fall short of or exceed the exact reach by up to a few hundred metres (Phase 0 measured 225–263 m on the oracle graph). Use a service area for exact reachable roads.".to_string(),
+        "Isochrone polygons are contoured on a grid and approximate the reachable area: they can fall short of or exceed the exact reach by up to a few hundred metres (measured at 225–263 m on the reference test graph). Use a service area for exact reachable roads.".to_string(),
         format!("Graph coverage: {} with a {:.0} km boundary buffer; areas beyond it are not reached.", r.graph.region, r.graph.buffer_m / 1000.0),
     ];
     io::vector_output(w, &w0, stats, warnings)

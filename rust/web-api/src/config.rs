@@ -20,7 +20,7 @@ pub struct Config {
     pub quotas: QuotasConfig,
 }
 
-/// Per-user limits on shared hosted resources (Phase 8). Refusals say which limit and how to
+/// Per-user limits on shared hosted resources. Refusals say which limit and how to
 /// free room; nothing is deleted on the user's behalf.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]
@@ -39,7 +39,7 @@ impl Default for QuotasConfig {
     }
 }
 
-/// Analysis job runner (Phase 3).
+/// Analysis job runner.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]
 pub struct JobsConfig {

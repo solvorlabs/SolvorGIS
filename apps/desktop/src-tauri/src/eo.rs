@@ -1,4 +1,4 @@
-//! Desktop adapter for Phase 4: the same imagery, pixel value, time, weather and georeferencing
+//! Desktop Earth-observation adapter: the same imagery, pixel value, time, weather and georeferencing
 //! operations as the hosted API, against the project's own GeoPackage and blob store.
 
 use std::sync::Arc;
@@ -168,7 +168,7 @@ pub fn weather_snapshot(
     Ok(json!({"dataset": weather::snapshot(st, kind, url, q, body["name"].as_str().map(str::to_string), p)?}))
 }
 
-// ------------------------------------------------------------------ Phase 5: elevation
+// ------------------------------------------------------------------ Elevation
 
 type W<'a> = tauri::State<'a, Arc<crate::workspace::LocalWorkspace>>;
 

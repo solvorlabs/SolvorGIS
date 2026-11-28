@@ -50,7 +50,7 @@ fn v4_to_v5(mut doc: Value) -> Value {
     doc
 }
 
-/// v4 (Phase 7) added layer renderers and labels, the split view, print layouts, charts and
+/// v4 added layer renderers and labels, the split view, print layouts, charts and
 /// dashboards; all optional, so every v3 document is a valid v4 document once bumped.
 fn v3_to_v4(mut doc: Value) -> Value {
     doc["schemaVersion"] = json!(4);

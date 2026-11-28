@@ -21,7 +21,7 @@ names what would close it.
   were not available.
 - **Screen readers.** Automated accessibility scans (axe, WCAG 2.1 A/AA) pass and keyboard use is
   tested, but no person has tested with NVDA, Narrator or VoiceOver.
-- **The 5-person navigation test** from the plan (`docs/evidence/phase7/navigation-test.md`).
+- **The 5-person navigation test** (`docs/release/navigation-test.md`).
 - **The offline walkthrough with an OS-level network block.** It passes with the app's offline
   switch and a dead proxy. The run with Windows Firewall rules needs an administrator prompt.
 - **Upgrade across a project-format change between released versions.** This is the first release,

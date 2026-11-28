@@ -1,5 +1,5 @@
 //! Hydrology on a conditioned DEM (replaces the GRASS tool pack of decision 0005 for the
-//! in-app tools; its Phase 0 results are the oracle in the tests).
+//! in-app tools; its recorded results are the oracle in the tests).
 //!
 //! 1. **Conditioning**: Priority-Flood+ε (Barnes, Lehman and Mulla 2014). Cells on the region
 //!    edge and next to NoData seed the flood; every depression is raised to its spill level plus

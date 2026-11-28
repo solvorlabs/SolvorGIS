@@ -1,8 +1,12 @@
 # Decision records
 
 Each record states the decision, the evidence behind it (benchmark or delivery reason) and
-what would make us revisit it. Measurements are in [`docs/evidence/phase0`](../evidence/phase0/README.md)
-[`docs/evidence/phase1`](../evidence/phase1/README.md) [`docs/evidence/phase2`](../evidence/phase2/README.md) and [`docs/evidence/phase3`](../evidence/phase3/README.md).
+what would make us revisit it. Measurements were taken with the proofs
+in `tests/proofs` (`pixi run bench`) and the end-to-end gates in `tests/gates` (`pixi run gate-<area>`);
+rerunning them writes fresh results to `.build/evidence/`.
+
+The records were written during development, which ran in numbered phases (Phase 0 toolchain
+proofs through Phase 8 release hardening); some records mention the phase they belong to.
 
 | # | Decision | Status |
 | --- | --- | --- |
@@ -30,4 +34,4 @@ what would make us revisit it. Measurements are in [`docs/evidence/phase0`](../e
 | [0022](0022-comparison-cartography-charts-print.md) | Project schema v4 with typed styles, labels, comparison, layouts, charts and dashboards; one styling rule set in TS and Rust with shared cases; linked panes by origin tag per frame; explicit chart cross-filter; one versioned print scene for preview and every export, staged and read back | Accepted |
 | [0023](0023-basemaps-online-offline-custom.md) | Online basemaps from free providers by default (OpenFreeMap, VersaTiles, EOX 2016, AWS Terrain Tiles) merged under the project's layers; offline areas downloaded within provider limits with style, fonts and sprite; your own basemaps (style/XYZ/PMTiles links, PMTiles/MBTiles files, images); project schema v5; how-to guides | Accepted |
 | [0024](0024-works-anywhere.md) | Outside the installed region (online, never in test sessions): Photon place search and reverse lookup; start location for new projects; identify basemap features; elevation, profiles and 3D from AWS Terrain Tiles and basemap buildings; every data set layer for the view (OpenStreetMap via Overpass, imagery search, Terrain basemap); directions, stop order, drive-time areas and travel matrices via the FOSSGIS Valhalla server; nearby places; Copernicus DEM for the view (terrain tools); WorldPop population; the basemap inside offline packages; the on-screen basemap printed as an image for the exact frame | Accepted |
-| [0025](0025-release-hardening.md) | Windows-only first release; acceptance record generated from the matrix with verified per-capability assertions; region packs for any area and a country pack; signed tool packs and signed, on-request updates; newer-format projects open read-only; offline installer; production-like staging (separate data plane, least-privilege accounts, TLS edge with CDN cache rules, backup/restore drill), metrics and alerts, per-user quotas; outage simulations; budgets measured in the real app | Accepted (open items listed) |
+| [0025](0025-release-hardening.md) | Windows-only first release; per-capability test assertions; region packs for any area and a country pack; signed tool packs and signed, on-request updates; newer-format projects open read-only; offline installer; production-like staging (separate data plane, least-privilege accounts, TLS edge with CDN cache rules, backup/restore drill), metrics and alerts, per-user quotas; outage simulations; budgets measured in the real app | Accepted (open items listed) |

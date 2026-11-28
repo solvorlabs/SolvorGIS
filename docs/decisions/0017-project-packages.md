@@ -69,7 +69,7 @@ byte-exact subset of the pinned version, and its catalog says so.
 
 `rust/workspace-data/tests/packages.rs` covers planning, an interrupted and resumed transfer
 through a throttled server, container round trips, deduplication, corruption repair and GC.
-The [Phase 2 exit gate](../evidence/phase2/README.md) covers a hosted build from the UI, a
+The data gate (`tests/gates/data/gate.py`) covers a hosted build from the UI, a
 desktop download interrupted by closing the app, a resume after relaunch (HTTP 206 seen by the
 proxy), and reopening and editing with networking blocked.
 

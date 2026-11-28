@@ -1,4 +1,4 @@
-//! Search, coordinates, routing and population (Phase 6, decision 0021).
+//! Search, coordinates, routing and population (decision 0021).
 //!
 //! [`LocationService`] bundles what one installed data set offers: the regional search index,
 //! the routing graph (through the routing worker) and the WorldPop product. The hosted API and

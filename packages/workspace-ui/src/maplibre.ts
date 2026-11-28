@@ -16,5 +16,5 @@ export function ensureMapLibre(): void {
 }
 
 /** Tiles kept per source beyond those on screen (MapLibre's default grows with the viewport):
- * bounded for the desktop memory budget (Phase 8). */
+ * bounded for the desktop memory budget. */
 export const TILE_CACHE_TILES = 60;

@@ -11,7 +11,7 @@ Phase 8 finishes the first release:
 - the offline walkthrough on an installed app;
 - failure tests;
 - the performance budgets;
-- an item-by-item acceptance record for all 181 capabilities.
+- a named test assertion for each of the 181 capabilities.
 
 The owner limited this release to Windows (Linux and macOS are not tested). A trusted
 code-signing certificate and a cloud account are pending, so signing uses the test certificate and
@@ -23,11 +23,11 @@ staging runs on the reference machine.
    listed as not supported in this release ([platform support](../release/platform-support.md)).
    The web app is supported on Chromium (Edge, Chrome), WebKit (Safari) and phones. Firefox is
    untested for now (its test build would not start on the reference machine).
-2. **Acceptance record generated from the matrix.** `tests/phase8/traceability.py` reads the
-   traceability matrix, checks that each case has proof in a passing gate, and requires one named
-   assertion per capability (`docs/release/feature-evidence.json`). Every pointer (a file and an
-   exact string in it) is verified mechanically. The output is `docs/release/acceptance.md`. Seven
-   capabilities had no assertion of their own, so tests were added for them:
+2. **One test assertion per capability.** During development an acceptance record was generated
+   from the internal capability list, checking that every capability has a named assertion in a
+   passing gate. That record and its generator were internal and are not part of the public
+   repository; the assertions themselves are in the gates. Seven capabilities had no assertion of
+   their own, so tests were added for them:
    - single-symbol rendering (shared map/print case);
    - heatmap styling;
    - scale-dependent labels;
@@ -98,8 +98,7 @@ staging runs on the reference machine.
 
 ## Consequences
 
-- The release gate (`pixi run python tests/phase8/exit_gate.py`) collects:
-  - the acceptance record;
+- The release gate (`pixi run python tests/gates/release/gate.py`) collects:
   - the browser matrix;
   - staging;
   - the walkthrough;

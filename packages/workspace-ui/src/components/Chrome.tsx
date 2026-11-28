@@ -97,7 +97,7 @@ export function useCommands(ws: Workspace, query: string): Command[] {
   }, [query, doc, mapApi, ws]);
 }
 
-/** Phase 6: place search and coordinate parsing on the host (debounced; stale answers dropped). */
+/** Place search and coordinate parsing on the host (debounced; stale answers dropped). */
 function usePlaces(ws: Workspace, query: string): { commands: Command[]; message: string | null } {
   const api = useWs(ws, (s) => s.transport.data?.location);
   const projectId = useWs(ws, (s) => s.projectId);
@@ -389,7 +389,7 @@ export function MapTools({ ws }: { ws: Workspace }) {
       <button data-tip="Saved views" type="button" className="tool" aria-label="Bookmarks" title="Bookmarks" onClick={() => ws.getState().togglePanel("bookmarks")}>
         <span aria-hidden="true">★</span>
       </button>
-      {/* Phase 7 panels open in the workspace's side panel; the read-only public viewer has none. */}
+      {/* Compare, dashboard and print panels open in the workspace's side panel; the read-only public viewer has none. */}
       {!readOnly && (
         <>
           <span className="tool-sep" aria-hidden="true" />

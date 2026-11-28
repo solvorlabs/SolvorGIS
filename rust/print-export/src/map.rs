@@ -1,4 +1,4 @@
-//! Phase 7 map scene and renderer (decision 0022).
+//! Map scene and renderer for print layouts (decision 0022).
 //!
 //! A [`MapScene`] is fully resolved: rasters as RGBA PNG files with their EPSG:3857 bounds,
 //! vector features as styled shapes in EPSG:3857, label candidates and page elements. The

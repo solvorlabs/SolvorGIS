@@ -1,0 +1,57 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please search existing issues first. For a security problem, don't open an issue: see SECURITY.md.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - Desktop app (Windows)
+        - Web app
+        - Installer or updates
+        - Region or tool packs
+        - Website or documentation
+        - Building from source
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: In the app, About → Copy version details. For the web app, the browser and its version.
+      placeholder: "0.1.0, Windows 11 23H2"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the example project
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, logs or the problem report
+      description: "? → Report a problem in the app prepares a report you can review and attach. Mention the region or file involved if you can share it."
+  - type: dropdown
+    id: network
+    attributes:
+      label: Were you online?
+      options:
+        - Online
+        - Offline
+        - Not sure

@@ -1,8 +1,8 @@
 //! Public data source adapters and the offline download planner.
 //!
-//! Phase 0 records the delivery behaviour each source was measured to support
+//! The adapters record the delivery behaviour each source was measured to support
 //! (range requests, CORS) so the planner can choose direct reads, a scoped proxy or
-//! a pipeline-published derivative. Measurements: docs/evidence/phase0/source-probes.json.
+//! a pipeline-published derivative. Measurements: .build/evidence/proofs/source-probes.json.
 
 use serde::{Deserialize, Serialize};
 

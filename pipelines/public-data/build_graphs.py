@@ -1,6 +1,6 @@
 """Build Valhalla graph tiles on Linux (pinned container) from pinned OSM fixtures.
 
-    pixi run python pipelines/public-data/build_graphs.py            # Phase 0 oracle graphs
+    pixi run python pipelines/public-data/build_graphs.py            # the routing oracle graphs
     pixi run python pipelines/public-data/build_graphs.py --region   # the data set's region graph
 
 `--region` cuts the pinned regional extract to the data set bounds plus the routing boundary
@@ -119,7 +119,7 @@ def main() -> None:
         return
     results = [build(n, p) for n, p in INPUTS.items()]
     write_json(OUT / "graphs-manifest.json", {"graphs": results})
-    write_json(ROOT / "docs" / "evidence" / "phase0" / "graph-build.json", {"graphs": results})
+    write_json(ROOT / ".build" / "evidence" / "proofs" / "graph-build.json", {"graphs": results})
     print(json.dumps(results, indent=1))
 
 

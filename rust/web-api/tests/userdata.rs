@@ -1,4 +1,4 @@
-//! Phase 2 hosted API: upload + import, identical filters on hosted PostGIS and the desktop
+//! Hosted user-data API: upload + import, identical filters on hosted PostGIS and the desktop
 //! GeoPackage store (EDIT-04 parity), edits with undo and stale-revision rejection, owner
 //! isolation, upload-scope checks, export, and package build + token download with ranges.
 //!

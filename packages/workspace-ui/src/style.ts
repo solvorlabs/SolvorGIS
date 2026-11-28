@@ -161,7 +161,7 @@ function basemapLayers(id: ProjectDocument["basemap"]): LayerSpecification[] {
 
 const selected: ExpressionSpecification = ["boolean", ["feature-state", "selected"], false];
 
-/** A transient chart cross-filter on one layer (Phase 7): typed conditions, never saved. */
+/** A transient chart cross-filter on one layer: typed conditions, never saved. */
 export interface CrossFilter {
   layerId: string;
   conditions: Condition[];
@@ -306,7 +306,7 @@ const DRAW_LAYERS: LayerSpecification[] = [
   { id: "draw-points", type: "circle", source: "draw", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 4.5, "circle-color": "#ffffff", "circle-stroke-color": "#1f6feb", "circle-stroke-width": 2 } },
 ];
 
-/** Phase 6: route legs (unreachable legs dashed), numbered stops and the chosen place. */
+/** Route legs (unreachable legs dashed), numbered stops and the chosen place. */
 const ROUTE_LAYERS: LayerSpecification[] = [
   // Areas being downloaded (dashed outline while the download runs).
   { id: "route-area-fill", type: "fill", source: "route", filter: ["==", ["get", "role"], "area"], paint: { "fill-color": "#1f7a8c", "fill-opacity": 0.06 } },
@@ -389,9 +389,9 @@ const EDIT_LAYERS: LayerSpecification[] = [
 export interface UserDataContext {
   projectId: string;
   datasets: Record<string, DatasetRecord>;
-  /** Phase 5: the 3D scene, when on (terrain tiles URL and building extrusions). */
+  /** The 3D scene, when on (terrain tiles URL and building extrusions). */
   view3d?: { enabled: boolean; exaggeration: number; buildings: boolean; terrainUrl: string | null; terrainEncoding?: "mapbox" | "terrarium" };
-  /** Phase 7: the active chart cross-filter. */
+  /** The active chart cross-filter. */
   crossFilter?: CrossFilter | null;
   /** A loaded online, offline-area or custom basemap; it replaces the installed basemap layers. */
   base?: BaseStyle | null;

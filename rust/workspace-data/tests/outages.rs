@@ -1,4 +1,4 @@
-//! Phase 8 public-feed outage simulations: every way an upstream service can fail, against a
+//! Public-feed outage simulations: every way an upstream service can fail, against a
 //! scripted local server, through the shared network layer used by every connector (WMS, WFS,
 //! OGC API, REST, STAC, tiles, packages). Each failure must end in a readable message within the
 //! time limit: no hang, no panic, no partial data accepted as complete.
@@ -33,7 +33,11 @@ fn handle(mut s: TcpStream, base: &str) {
     let req = String::from_utf8_lossy(&buf[..n]);
     let path = req.split_whitespace().nth(1).unwrap_or("/").to_string();
     let reply = |s: &mut TcpStream, status: &str, headers: &str, body: &[u8]| {
-        let _ = write!(s, "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n{headers}\r\n", body.len());
+        let _ = write!(
+            s,
+            "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n{headers}\r\n",
+            body.len()
+        );
         let _ = s.write_all(body);
     };
     match path.as_str() {
@@ -54,7 +58,10 @@ fn handle(mut s: TcpStream, base: &str) {
             let _ = write!(s, "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n");
             for _ in 0..40 {
                 let chunk = vec![b'x'; 1 << 16];
-                if write!(s, "{:x}\r\n", chunk.len()).is_err() || s.write_all(&chunk).is_err() || s.write_all(b"\r\n").is_err() {
+                if write!(s, "{:x}\r\n", chunk.len()).is_err()
+                    || s.write_all(&chunk).is_err()
+                    || s.write_all(b"\r\n").is_err()
+                {
                     return;
                 }
             }
@@ -62,15 +69,20 @@ fn handle(mut s: TcpStream, base: &str) {
         }
         "/truncated" => {
             // Says 1000 bytes, sends 10 and closes: an incomplete body is an error, not data.
-            let _ = write!(s, "HTTP/1.1 200 OK\r\nContent-Length: 1000\r\nConnection: close\r\n\r\n0123456789");
+            let _ =
+                write!(s, "HTTP/1.1 200 OK\r\nContent-Length: 1000\r\nConnection: close\r\n\r\n0123456789");
         }
-        "/corrupt-json" => reply(&mut s, "200 OK", "Content-Type: application/json\r\n", b"{\"features\": [1, 2,"),
+        "/corrupt-json" => {
+            reply(&mut s, "200 OK", "Content-Type: application/json\r\n", b"{\"features\": [1, 2,")
+        }
         "/reset" => {
             // Close without answering.
             let _ = s.shutdown(std::net::Shutdown::Both);
         }
         "/loop" => reply(&mut s, "302 Found", &format!("Location: {base}/loop\r\n"), b""),
-        "/to-private" => reply(&mut s, "302 Found", "Location: http://169.254.169.254/latest/meta-data\r\n", b""),
+        "/to-private" => {
+            reply(&mut s, "302 Found", "Location: http://169.254.169.254/latest/meta-data\r\n", b"")
+        }
         _ => reply(&mut s, "404 Not Found", "", b""),
     }
 }
@@ -124,7 +136,12 @@ fn hosted_fetches_never_follow_a_redirect_to_a_private_address() {
     // The hosted policy refuses private destinations, including through a redirect (SSRF).
     let hosted = NetPolicy { allow_private: false, ..policy() };
     let e = net::get(&format!("{base}/ok"), &hosted).err().expect("refused").to_string();
-    assert!(e.to_lowercase().contains("private") || e.to_lowercase().contains("not allowed") || e.to_lowercase().contains("refus"), "{e}");
+    assert!(
+        e.to_lowercase().contains("private")
+            || e.to_lowercase().contains("not allowed")
+            || e.to_lowercase().contains("refus"),
+        "{e}"
+    );
     let desktop = policy();
     let e = net::get(&format!("{base}/to-private"), &desktop);
     // The desktop may reach private hosts, but a metadata address behind a redirect still fails

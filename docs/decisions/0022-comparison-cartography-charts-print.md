@@ -101,4 +101,4 @@
 - Service layers (WMS/XYZ) are not printed yet. The scene lists them as skipped, and the
   preview shows a warning.
 - The final navigation test still needs human participants. It is planned in
-  `docs/evidence/phase7/navigation-test.md` and is not claimed.
+  [docs/release/navigation-test.md](../release/navigation-test.md) and is not claimed.

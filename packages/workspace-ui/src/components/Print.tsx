@@ -1,5 +1,5 @@
 /**
- * Print layout editor (Phase 7). Pages are physical (mm); the map frame is the page minus its
+ * Print layout editor. Pages are physical (mm); the map frame is the page minus its
  * margins and is set by a centre, a scale (1:n) and a bearing. Elements are placed by an offset
  * from a page corner, so they keep their place when the page size or orientation changes. The
  * preview is rendered by the host from the same scene the exports use.

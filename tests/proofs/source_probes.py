@@ -59,7 +59,7 @@ def probe(name: str, url: str) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", type=Path, default=ROOT / "docs/evidence/phase0/source-probes.json")
+    ap.add_argument("--out", type=Path, default=ROOT / ".build/evidence/proofs/source-probes.json")
     args = ap.parse_args()
     results = {n: {"url": u, **probe(n, u)} for n, u in sources().items()}
     write_json(args.out, {"probed": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "origin": ORIGIN, "sources": results})

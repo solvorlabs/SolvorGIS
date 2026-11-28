@@ -1,5 +1,5 @@
 //! Terrain and hydrology against independent answers (TERRAIN-01..03): an analytic plane, GDAL's
-//! own `gdaldem` on a real DEM, and the Phase 0 GRASS r.watershed results on the synthetic valley.
+//! own `gdaldem` on a real DEM, and the recorded GRASS r.watershed results on the synthetic valley.
 
 use std::path::{Path, PathBuf};
 

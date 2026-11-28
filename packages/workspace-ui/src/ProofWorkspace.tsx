@@ -3,7 +3,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { proofDiagnostics, runProof } from "./proof/runner";
 import type { ProofScenario, Transport } from "./transport";
 
-/** Phase 0 shell proof surface: runs the scripted scenario and reports to the host. */
+/** Desktop shell proof surface: runs the scripted scenario and reports to the host. */
 export function ProofWorkspace({ transport, proof }: { transport: Transport; proof: { scenario: ProofScenario; processStartUnixMs: number } }) {
   const root = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState("Running shell proof…");

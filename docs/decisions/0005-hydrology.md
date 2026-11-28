@@ -18,7 +18,7 @@
   separately signed **optional tool pack**, never linked into the app, with source-offer
   notices. Built with `pixi-pack` as a self-extracting installer.
 
-## Evidence (`docs/evidence/phase0/hydrology-proof.json`)
+## Evidence (measured by `pixi run bench`; `.build/evidence/proofs/hydrology-proof.json`)
 
 - **Synthetic valley oracle (21×21 AOI plus 1-cell ring):**
   - D8 codes: 8 (E) west of the floor, 4 (W) east of it, 6 (S) on the floor.

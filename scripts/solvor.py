@@ -27,19 +27,19 @@ TARGETS = {
     "dev-desktop": "Run the Tauri desktop shell in development mode",
     "test": "Lint, type-check, contract/schema tests, Rust tests, offline fixture + toolchain tests",
     "fixture-sync": "Verify small fixtures; fetch and verify large fixtures from the signed manifest",
-    "bench": "Run the Phase 0 proofs and write evidence to docs/evidence/phase0",
+    "bench": "Run the toolchain proofs and write evidence to .build/evidence/proofs",
     "package-desktop": "Build and test-sign the desktop installer for this OS",
-    "exit-gate-phase8": "Phase 8 release gate (tests/phase8/exit_gate.py)",
+    "gate-release": "Release gate (tests/gates/release/gate.py)",
     "release": "Assemble the release folder dist/release/<version>/ (scripts/release.py)",
-    "dataset": "Build the signed Phase 1 public data set (network; writes .build/datasets/<id>/<version>)",
+    "dataset": "Build the signed public data set (network; writes .build/datasets/<id>/<version>)",
     "dev-api": "Start PostGIS (docker compose) and the hosted API on 127.0.0.1:8787 (development config)",
-    "exit-gate": "Phase 1 exit gate: hosted web + offline desktop end-to-end tests and parity",
-    "exit-gate-phase2": "Phase 2 exit gate: imports per driver, services, editing, packages with interrupted download",
-    "exit-gate-phase3": "Phase 3 exit gate: analysis chain vs an independent oracle on web and desktop, cancel/retry trial",
-    "exit-gate-phase5": "Phase 5 exit gate: contours, profile, hillshade/slope and drainage vs oracles; 3D offline; parity",
-    "exit-gate-phase6": "Phase 6 exit gate: products, search, routing oracles, catchment population vs WorldPop; offline desktop; parity",
-    "exit-gate-phase7": "Phase 7 exit gate: linked comparison, chart filter, styles, print and every export format; clean offline install; readers; parity",
-    "exit-gate-phase4": "Phase 4 exit gate: STAC online/offline, cloud-masked NDVI, change, stations, zonal vs oracles; web/desktop parity",
+    "gate-core": "Core gate: hosted web + offline desktop end-to-end tests and parity",
+    "gate-data": "Data gate: imports per driver, services, editing, packages with interrupted download",
+    "gate-analysis": "Analysis gate: analysis chain vs an independent oracle on web and desktop, cancel/retry trial",
+    "gate-terrain": "Terrain gate: contours, profile, hillshade/slope and drainage vs oracles; 3D offline; parity",
+    "gate-location": "Location gate: products, search, routing oracles, catchment population vs WorldPop; offline desktop; parity",
+    "gate-cartography": "Cartography gate: linked comparison, chart filter, styles, print and every export format; clean offline install; readers; parity",
+    "gate-imagery": "Imagery gate: STAC online/offline, cloud-masked NDVI, change, stations, zonal vs oracles; web/desktop parity",
     "cargo": "Run cargo with the native GDAL/Cairo environment (e.g. `cargo build -p solvor-gis-engine`)",
 }
 
@@ -113,24 +113,24 @@ def main() -> None:
         env.setdefault("SOLVOR_DATABASE_URL", "postgres://solvor:solvor-dev@127.0.0.1:54329/solvor")
         env.setdefault("SOLVOR_ENV", "development")
         sh(["cargo", "run", "--locked", "-p", "solvor-web-api", *rest], env=env)
-    elif target == "exit-gate":
-        sh([sys.executable, "tests/phase1/exit_gate.py", *rest], env=native_env())
-    elif target == "exit-gate-phase2":
-        sh([sys.executable, "tests/phase2/exit_gate.py", *rest], env=native_env())
-    elif target == "exit-gate-phase5":
-        sh([sys.executable, "tests/phase5/exit_gate.py", *rest], env=native_env())
-    elif target == "exit-gate-phase6":
-        sh([sys.executable, "tests/phase6/exit_gate.py", *rest], env=native_env())
-    elif target == "exit-gate-phase7":
-        sh([sys.executable, "tests/phase7/exit_gate.py", *rest], env=native_env())
-    elif target == "exit-gate-phase8":
-        sh([sys.executable, "tests/phase8/exit_gate.py", *rest], env=native_env())
+    elif target == "gate-core":
+        sh([sys.executable, "tests/gates/core/gate.py", *rest], env=native_env())
+    elif target == "gate-data":
+        sh([sys.executable, "tests/gates/data/gate.py", *rest], env=native_env())
+    elif target == "gate-terrain":
+        sh([sys.executable, "tests/gates/terrain/gate.py", *rest], env=native_env())
+    elif target == "gate-location":
+        sh([sys.executable, "tests/gates/location/gate.py", *rest], env=native_env())
+    elif target == "gate-cartography":
+        sh([sys.executable, "tests/gates/cartography/gate.py", *rest], env=native_env())
+    elif target == "gate-release":
+        sh([sys.executable, "tests/gates/release/gate.py", *rest], env=native_env())
     elif target == "release":
         sh([sys.executable, "scripts/release.py", *rest], env=native_env())
-    elif target == "exit-gate-phase4":
-        sh([sys.executable, "tests/phase4/exit_gate.py", *rest], env=native_env())
-    elif target == "exit-gate-phase3":
-        sh([sys.executable, "tests/phase3/exit_gate.py", *rest], env=native_env())
+    elif target == "gate-imagery":
+        sh([sys.executable, "tests/gates/imagery/gate.py", *rest], env=native_env())
+    elif target == "gate-analysis":
+        sh([sys.executable, "tests/gates/analysis/gate.py", *rest], env=native_env())
     elif target == "cargo":
         sh(["cargo", *rest], env=native_env())
     else:

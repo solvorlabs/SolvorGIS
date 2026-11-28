@@ -1,5 +1,5 @@
 /**
- * Publish and download handoffs (Phase 7): the legend of the visible layers, the attribution of
+ * Publish and download handoffs: the legend of the visible layers, the attribution of
  * their sources, and a portable style document. The legend comes from `legendEntries`, the same
  * function the map styles and the print scene (Rust mirror) use, so every output agrees.
  */

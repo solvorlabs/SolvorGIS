@@ -1,4 +1,4 @@
-//! Phase 7 routes: field summaries and chart aggregates for the style editor and dashboards,
+//! Cartography routes: field summaries and chart aggregates for the style editor and dashboards,
 //! and print-layout preview and export. The scene, its labels and every export format come from
 //! `solvor_workspace_data::cartography`, which the desktop calls with the same inputs.
 

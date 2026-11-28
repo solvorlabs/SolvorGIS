@@ -1,4 +1,4 @@
-//! Vector and density analysis (Phase 3, decision 0018).
+//! Vector and density analysis (decision 0018).
 //!
 //! An analysis runs on *files*: every input is a GeoPackage layer, either an immutable public
 //! data-set layer or a pinned snapshot of a user dataset written by the job runner. The result
@@ -256,7 +256,7 @@ pub enum ToolSpec {
         #[serde(default)]
         extent: Option<[f64; 4]>,
     },
-    // ---------------------------------------------------------------- rasters (Phase 4)
+    // ---------------------------------------------------------------- rasters
     /// Per-pixel expression over rasters `a`, `b`, … (see `raster::calc`).
     RasterCalc {
         inputs: Vec<InputRef>,
@@ -401,7 +401,7 @@ pub enum ToolSpec {
         #[serde(default)]
         max_invalid: Option<f64>,
     },
-    // ---------------------------------------------------------------- terrain (Phase 5)
+    // ---------------------------------------------------------------- terrain
     Slope {
         input: InputRef,
         #[serde(default)]
@@ -455,7 +455,7 @@ pub enum ToolSpec {
         #[serde(default)]
         memory_mb: Option<u64>,
     },
-    /// Origin–destination travel matrix over the routing graph (Phase 6).
+    /// Origin–destination travel matrix over the routing graph.
     OdMatrix {
         origins: InputRef,
         destinations: InputRef,

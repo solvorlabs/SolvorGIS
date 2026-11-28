@@ -6,7 +6,7 @@
 //! that is not in the product for a year is refused with the list of available fields: nothing
 //! is interpolated or borrowed from another year.
 //!
-//! **Estimates** use the Phase 4 count-preserving rule (`fractional`): each 100 m cell counts
+//! **Estimates** use the raster count-preserving rule (`fractional`): each 100 m cell counts
 //! with the share of its area inside the footprint, so splitting an area never creates or loses
 //! people. Results record the source product, year, field, units (people), the rule, the grid
 //! and whether a footprint extends beyond the population grid (then only the covered part is

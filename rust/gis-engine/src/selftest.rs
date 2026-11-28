@@ -1,4 +1,4 @@
-//! Native toolchain self-test (Phase 0, step 4).
+//! Native toolchain self-test.
 
 use std::{
     ffi::CString,

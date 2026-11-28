@@ -1,4 +1,4 @@
-//! Desktop adapter for Phase 2 user data: the same `solvor-workspace-data` operations as the
+//! Desktop adapter for user data: the same `solvor-workspace-data` operations as the
 //! hosted API, against the project's own GeoPackage, plus offline package download/install,
 //! package files and storage controls.
 

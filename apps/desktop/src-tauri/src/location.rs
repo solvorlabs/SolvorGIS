@@ -1,4 +1,4 @@
-//! Desktop adapter for Phase 6: place search, reverse lookup, coordinates, routes and stop
+//! Desktop location adapter: place search, reverse lookup, coordinates, routes and stop
 //! optimization against the data set on this device (the bundled one or the project's offline
 //! package). Same service and answers as the hosted API.
 

@@ -1,4 +1,4 @@
-//! Elevation sources, terrain tiles and line profiles (Phase 5, decision 0020).
+//! Elevation sources, terrain tiles and line profiles (decision 0020).
 //!
 //! The **registry** lists every DEM a project can use: the public data set's elevation entries
 //! and the project's single-band rasters. It gives each one's native grid spacing, vertical

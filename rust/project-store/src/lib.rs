@@ -1,7 +1,7 @@
 //! Desktop project storage.
 //!
-//! Phase 0 establishes the per-user workspace layout and the content-addressed blob
-//! path scheme that later phases build on (SQLite metadata, GeoPackage working
+//! Defines the per-user workspace layout and the content-addressed blob
+//! path scheme the rest of the desktop builds on (SQLite metadata, GeoPackage working
 //! copies, digest-addressed assets, job scratch). Scratch disposal rules are
 //! documented in docs/decisions/0007-scratch-and-recovery.md.
 

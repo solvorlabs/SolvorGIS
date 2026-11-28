@@ -1,4 +1,4 @@
-//! Job backbone (Phase 3, decision 0018): typed jobs with a state machine, chains with explicit
+//! Job backbone (decision 0018): typed jobs with a state machine, chains with explicit
 //! dependencies, saved recipes, a store per target (SQLite on the desktop, PostgreSQL with
 //! leases on hosted), a runner that stages inputs and supervises isolated worker processes, and
 //! the worker entry point.
@@ -285,11 +285,11 @@ pub trait PublicData {
     fn raster(&self, logical_id: &str) -> Result<(std::path::PathBuf, String, Option<String>)> {
         bail!("{logical_id} is not a raster in the installed data set")
     }
-    /// The routing graph of the installed data set (Phase 6).
+    /// The routing graph of the installed data set.
     fn routing(&self) -> Option<crate::location::routing::RoutingGraph> {
         None
     }
-    /// The population product of the installed data set (Phase 6).
+    /// The population product of the installed data set.
     fn population(&self) -> Option<crate::location::population::PopulationProduct> {
         None
     }

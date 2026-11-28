@@ -99,8 +99,8 @@ int main(int argc, char** argv) {
     if (kv.second.get_child_optional("logging")) kv.second.put("logging.type", "std_err");
   }
   // Exact one-to-many Dijkstra for matrices. Stock CostMatrix returned a suboptimal
-  // A->B cell (cost 102 vs optimum 77.4) on the Phase 0 oracle graph; see
-  // docs/decisions/0004-routing.md and docs/evidence/phase0/routing-proof.json.
+  // A->B cell (cost 102 vs optimum 77.4) on the routing oracle graph; see
+  // docs/decisions/0004-routing.md and .build/evidence/proofs/routing-proof.json.
   config.put("thor.source_to_target_algorithm", "timedistancematrix");
 
   const auto t0 = std::chrono::steady_clock::now();

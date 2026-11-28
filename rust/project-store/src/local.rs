@@ -143,7 +143,14 @@ impl LocalProjectStore {
         Self::insert_revision(&tx, 1, &document)?;
         tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('created_at', ?1)", params![now()])?;
         tx.commit()?;
-        Ok(StoredProject { id, revision: 1, document, recovered_from_revision: None, migrated_from: vec![], newer_schema: None })
+        Ok(StoredProject {
+            id,
+            revision: 1,
+            document,
+            recovered_from_revision: None,
+            migrated_from: vec![],
+            newer_schema: None,
+        })
     }
 
     fn insert_revision(conn: &Connection, revision: i64, document: &Value) -> Result<(), ProjectError> {
@@ -272,9 +279,11 @@ impl LocalProjectStore {
         let head: i64 = tx.query_row("SELECT COALESCE(MAX(revision), 0) FROM revisions", [], |r| r.get(0))?;
         // Never overwrite a document saved by a newer app with this build's older format.
         let head_schema: i64 = tx
-            .query_row("SELECT COALESCE(MAX(schema_version), 0) FROM revisions WHERE revision = ?1", params![head], |r| {
-                r.get(0)
-            })
+            .query_row(
+                "SELECT COALESCE(MAX(schema_version), 0) FROM revisions WHERE revision = ?1",
+                params![head],
+                |r| r.get(0),
+            )
             .unwrap_or(0);
         if head_schema > solvor_contracts::PROJECT_SCHEMA_VERSION {
             return Err(ProjectError::NewerVersion(head_schema));

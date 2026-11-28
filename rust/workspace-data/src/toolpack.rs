@@ -94,7 +94,9 @@ pub fn verify_manifest(manifest: &Value, trusted_key: &str) -> Result<ToolManife
         .map_err(|_| anyhow!("bad tool-pack signature length"))?;
     ed25519_dalek::VerifyingKey::from_bytes(&key)?
         .verify_strict(&canonical(manifest), &ed25519_dalek::Signature::from_bytes(&sig_bytes))
-        .map_err(|_| anyhow!("the tool pack signature is INVALID: the pack was changed after it was signed"))?;
+        .map_err(|_| {
+            anyhow!("the tool pack signature is INVALID: the pack was changed after it was signed")
+        })?;
     let m: ToolManifest = serde_json::from_value(manifest.clone()).context("tool pack manifest")?;
     if m.schema_version != 1 {
         bail!("tool pack format {} is not supported by this version", m.schema_version);
@@ -110,7 +112,11 @@ pub fn verify_manifest(manifest: &Value, trusted_key: &str) -> Result<ToolManife
 }
 
 fn safe_rel(p: &str) -> Result<()> {
-    if p.is_empty() || p.starts_with('/') || p.contains('\\') || p.contains(':') || p.split('/').any(|c| c == ".." || c.is_empty())
+    if p.is_empty()
+        || p.starts_with('/')
+        || p.contains('\\')
+        || p.contains(':')
+        || p.split('/').any(|c| c == ".." || c.is_empty())
     {
         bail!("the tool pack has an unsafe path: {p}");
     }
@@ -169,7 +175,8 @@ pub fn install_with_key(pack: &Path, root: &Path, trusted_key: &str) -> Result<I
     std::fs::create_dir_all(&staging)?;
     let res = (|| -> Result<()> {
         for tf in &m.files {
-            let mut e = zip.by_name(&tf.path).with_context(|| format!("{} is missing from the pack", tf.path))?;
+            let mut e =
+                zip.by_name(&tf.path).with_context(|| format!("{} is missing from the pack", tf.path))?;
             let out = staging.join(&tf.path);
             if let Some(parent) = out.parent() {
                 std::fs::create_dir_all(parent)?;
@@ -206,7 +213,10 @@ pub fn install_with_key(pack: &Path, root: &Path, trusted_key: &str) -> Result<I
 }
 
 fn current_version(tool_dir: &Path) -> Option<String> {
-    std::fs::read_to_string(tool_dir.join("current")).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+    std::fs::read_to_string(tool_dir.join("current"))
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
 }
 
 /// The installed, verified current version of a tool, if any (damaged installs are ignored).
@@ -258,7 +268,13 @@ mod tests {
     }
 
     /// A signed pack with `files`; `tamper` replaces one file's bytes after signing.
-    fn pack(dir: &Path, version: &str, files: &[(&str, &[u8])], tamper: Option<(&str, &[u8])>, k: &SigningKey) -> PathBuf {
+    fn pack(
+        dir: &Path,
+        version: &str,
+        files: &[(&str, &[u8])],
+        tamper: Option<(&str, &[u8])>,
+        k: &SigningKey,
+    ) -> PathBuf {
         let b64 = base64::engine::general_purpose::STANDARD;
         let list: Vec<Value> = files
             .iter()
@@ -292,19 +308,27 @@ mod tests {
         let (k, public) = key();
         let d = tmp("ok");
         let root = d.join("tools");
-        let v1 = pack(&d, "1.0.0", &[("bin/worker.exe", b"worker one"), ("bin/lib.dll", b"library")], None, &k);
+        let v1 =
+            pack(&d, "1.0.0", &[("bin/worker.exe", b"worker one"), ("bin/lib.dll", b"library")], None, &k);
         let a = install_with_key(&v1, &root, &public).unwrap();
         assert_eq!(a.version, "1.0.0");
         assert_eq!(std::fs::read(&a.entry).unwrap(), b"worker one");
         assert_eq!(a.previous, None);
         // A damaged v2 (a file changed after signing) is refused and v1 stays current.
-        let bad = pack(&d, "2.0.0", &[("bin/worker.exe", b"worker two"), ("bin/lib.dll", b"library")], Some(("bin/lib.dll", b"evil")), &k);
+        let bad = pack(
+            &d,
+            "2.0.0",
+            &[("bin/worker.exe", b"worker two"), ("bin/lib.dll", b"library")],
+            Some(("bin/lib.dll", b"evil")),
+            &k,
+        );
         let e = install_with_key(&bad, &root, &public).unwrap_err().to_string();
         assert!(e.contains("does not match the tool pack"), "{e}");
         assert_eq!(current_version(&root.join("routing-worker")).as_deref(), Some("1.0.0"));
         assert!(!root.join("routing-worker").join("2.0.0").exists());
         // A good v2 becomes current; v1 is kept for going back.
-        let v2 = pack(&d, "2.0.0", &[("bin/worker.exe", b"worker two"), ("bin/lib.dll", b"library")], None, &k);
+        let v2 =
+            pack(&d, "2.0.0", &[("bin/worker.exe", b"worker two"), ("bin/lib.dll", b"library")], None, &k);
         let b = install_with_key(&v2, &root, &public).unwrap();
         assert_eq!((b.version.as_str(), b.previous.as_deref()), ("2.0.0", Some("1.0.0")));
         assert!(root.join("routing-worker").join("1.0.0").join("bin").join("worker.exe").exists());
@@ -316,12 +340,10 @@ mod tests {
     #[test]
     fn the_built_routing_worker_pack_installs_with_the_app_key() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.build/tool-packs");
-        let Some(pack) = std::fs::read_dir(&dir)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|e| e.path())
-            .find(|p| p.extension().is_some_and(|x| x == TOOLPACK_EXT) && p.to_string_lossy().contains(&platform()))
+        let Some(pack) =
+            std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()).find(|p| {
+                p.extension().is_some_and(|x| x == TOOLPACK_EXT) && p.to_string_lossy().contains(&platform())
+            })
         else {
             eprintln!("SKIP: no tool pack built (pixi run python scripts/tool_pack.py routing-worker)");
             return;

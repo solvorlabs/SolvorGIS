@@ -9,7 +9,7 @@
 //! * **Objectives**: `fastest` minimises static travel time (Valhalla's speeds, no live
 //!   traffic; route-preference penalties neutral, legal access penalties kept, see
 //!   [`Router::costing_options`]); `shortest` sets the costing's `shortest` flag, which minimises
-//!   distance (Phase 0 oracle).
+//!   distance (checked against the routing oracle).
 //! * **Modes**: car = `auto`, walk = `pedestrian`, bike = `bicycle`; one-way rules, access tags
 //!   and mapped turn restrictions come from the graph.
 //! * **Matrices** use exact one-to-many Dijkstra (`timedistancematrix`), chunked to at most
@@ -900,7 +900,7 @@ mod tests {
 
     #[test]
     fn polyline6() {
-        // From the Phase 0 proof: A (-30, 40) → (-29.988273, 40).
+        // From the routing proof: A (-30, 40) → (-29.988273, 40).
         let pts = decode_polyline6("__lhkA~v`fx@?}{U");
         assert_eq!(pts.len(), 2);
         assert!((pts[0][0] + 30.0).abs() < 1e-9 && (pts[0][1] - 40.0).abs() < 1e-9);

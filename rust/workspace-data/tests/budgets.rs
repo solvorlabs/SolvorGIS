@@ -1,5 +1,5 @@
-//! Phase 8 long-job budgets (IMPLEMENTATION_PLAN.md, "Long analytical jobs"), on the reference
-//! machine. Ignored in routine test runs; tests/phase8/budgets.py runs them with
+//! Long analytical job budgets, on the reference
+//! machine. Ignored in routine test runs; tests/gates/release/budgets.py runs them with
 //!
 //!   cargo test --release -p solvor-workspace-data --test budgets -- --ignored --nocapture --test-threads 1
 //!
@@ -7,9 +7,9 @@
 //! - raster calculator on a pinned 50-million-cell grid (two 7,072 × 7,072 Float32 inputs): ≤ 120 s;
 //! - indexed vector fixture: one million points joined to 400 zones (spatial join): ≤ 90 s;
 //! - watershed kernels (fill, flow direction, accumulation) on a 4,000 × 4,000 synthetic DEM,
-//!   recorded with no budget yet (the plan sets kernel targets after measurement).
+//!   recorded with no budget yet (kernel targets are set after measurement).
 //!
-//! Each runs three times (the plan's minimum for long-run trials); inputs are deterministic.
+//! Each runs three times (the minimum for long-run trials); inputs are deterministic.
 
 use std::{
     path::{Path, PathBuf},
@@ -33,7 +33,11 @@ fn tmp(tag: &str) -> PathBuf {
     d
 }
 
-fn go(dir: &Path, s: Value, inputs: &[(&str, &LayerFile)]) -> (f64, solvor_workspace_data::analysis::RunOutput) {
+fn go(
+    dir: &Path,
+    s: Value,
+    inputs: &[(&str, &LayerFile)],
+) -> (f64, solvor_workspace_data::analysis::RunOutput) {
     let spec: AnalysisSpec = serde_json::from_value(s).unwrap();
     let job = WorkerJob {
         resources: Default::default(),
@@ -43,7 +47,8 @@ fn go(dir: &Path, s: Value, inputs: &[(&str, &LayerFile)]) -> (f64, solvor_works
         scratch_budget: 64 << 30,
     };
     let t0 = Instant::now();
-    let out = run(&job, &mut Ctx::quiet(dir.to_path_buf())).unwrap_or_else(|e| panic!("{}: {}", e.code, e.message));
+    let out =
+        run(&job, &mut Ctx::quiet(dir.to_path_buf())).unwrap_or_else(|e| panic!("{}: {}", e.code, e.message));
     (t0.elapsed().as_secs_f64(), out)
 }
 
@@ -61,7 +66,8 @@ fn report(name: &str, budget_s: Option<f64>, times: &[f64], detail: Value) {
 fn grid(dir: &Path, name: &str, n: usize, f: impl Fn(usize, usize) -> f32) -> LayerFile {
     let path = dir.join(format!("{name}.tif"));
     let drv = DriverManager::get_driver_by_name("GTiff").unwrap();
-    let opts = gdal::raster::RasterCreationOptions::from_iter(["TILED=YES", "COMPRESS=LZW", "BIGTIFF=IF_SAFER"]);
+    let opts =
+        gdal::raster::RasterCreationOptions::from_iter(["TILED=YES", "COMPRESS=LZW", "BIGTIFF=IF_SAFER"]);
     let mut ds = drv.create_with_band_type_with_options::<f32, _>(&path, n, n, 1, &opts).unwrap();
     ds.set_geo_transform(&[120_000.0, 10.0, 0.0, 520_000.0, 0.0, -10.0]).unwrap();
     let mut srs = SpatialRef::from_epsg(28992).unwrap();
@@ -87,7 +93,7 @@ fn grid(dir: &Path, name: &str, n: usize, f: impl Fn(usize, usize) -> f32) -> La
 }
 
 #[test]
-#[ignore = "release budget benchmark (tests/phase8/budgets.py)"]
+#[ignore = "release budget benchmark (tests/gates/release/budgets.py)"]
 fn raster_calculator_on_50_million_cells() {
     let d = tmp("calc");
     let n = 7072; // 50,013,184 cells
@@ -99,7 +105,11 @@ fn raster_calculator_on_50_million_cells() {
     let mut times = vec![];
     let mut cells = 0u64;
     for _ in 0..RUNS {
-        let (t, out) = go(&d, json!({"tool": "rasterCalc", "inputs": [dsr, dsr], "expression": "a * 2 + b"}), &[("a", &a), ("b", &b)]);
+        let (t, out) = go(
+            &d,
+            json!({"tool": "rasterCalc", "inputs": [dsr, dsr], "expression": "a * 2 + b"}),
+            &[("a", &a), ("b", &b)],
+        );
         times.push(t);
         let ds = gdal::Dataset::open(&out.path).unwrap();
         let (w, h) = ds.raster_size();
@@ -112,12 +122,17 @@ fn raster_calculator_on_50_million_cells() {
         assert!((v - expect).abs() < 1e-3, "{v} != {expect}");
     }
     assert_eq!(cells, 50_013_184);
-    report("rasterCalculator50MCells", Some(120.0), &times, json!({"cells": cells, "inputPrepSeconds": prep}));
+    report(
+        "rasterCalculator50MCells",
+        Some(120.0),
+        &times,
+        json!({"cells": cells, "inputPrepSeconds": prep}),
+    );
     let _ = std::fs::remove_dir_all(d);
 }
 
 #[test]
-#[ignore = "release budget benchmark (tests/phase8/budgets.py)"]
+#[ignore = "release budget benchmark (tests/gates/release/budgets.py)"]
 fn spatial_join_of_a_million_points() {
     let d = tmp("join");
     let drv = DriverManager::get_driver_by_name("GPKG").unwrap();
@@ -129,14 +144,29 @@ fn spatial_join_of_a_million_points() {
     {
         let mut ds = drv.create_vector_only(&pts_path).unwrap();
         let mut tx = ds.start_transaction().unwrap();
-        let lyr = tx.create_layer(LayerOptions { name: "points", srs: Some(&srs), ty: OGRwkbGeometryType::wkbPoint, options: None }).unwrap();
+        let lyr = tx
+            .create_layer(LayerOptions {
+                name: "points",
+                srs: Some(&srs),
+                ty: OGRwkbGeometryType::wkbPoint,
+                options: None,
+            })
+            .unwrap();
         lyr.create_defn_fields(&[("v", OGRFieldType::OFTInteger)]).unwrap();
         for i in 0..1_000_000usize {
             let (gx, gy) = (i % 1000, i / 1000);
             let jx = ((i * 7919) % 17) as f64;
             let jy = ((i * 104_729) % 13) as f64;
             let mut f = Feature::new(lyr.defn()).unwrap();
-            f.set_geometry(Geometry::from_wkt(&format!("POINT ({} {})", 100_000.0 + gx as f64 * 20.0 + jx, 400_000.0 + gy as f64 * 20.0 + jy)).unwrap()).unwrap();
+            f.set_geometry(
+                Geometry::from_wkt(&format!(
+                    "POINT ({} {})",
+                    100_000.0 + gx as f64 * 20.0 + jx,
+                    400_000.0 + gy as f64 * 20.0 + jy
+                ))
+                .unwrap(),
+            )
+            .unwrap();
             f.set_field_integer(0, (i % 100) as i32).unwrap();
             f.create(&lyr).unwrap();
         }
@@ -146,12 +176,23 @@ fn spatial_join_of_a_million_points() {
     let zones_path = d.join("zones.gpkg");
     {
         let mut ds = drv.create_vector_only(&zones_path).unwrap();
-        let lyr = ds.create_layer(LayerOptions { name: "zones", srs: Some(&srs), ty: OGRwkbGeometryType::wkbPolygon, options: None }).unwrap();
+        let lyr = ds
+            .create_layer(LayerOptions {
+                name: "zones",
+                srs: Some(&srs),
+                ty: OGRwkbGeometryType::wkbPolygon,
+                options: None,
+            })
+            .unwrap();
         lyr.create_defn_fields(&[("zone", OGRFieldType::OFTInteger)]).unwrap();
         for zy in 0..20 {
             for zx in 0..20 {
                 let (x0, y0) = (100_000.0 + zx as f64 * 1000.0, 400_000.0 + zy as f64 * 1000.0);
-                let wkt = format!("POLYGON (({x0} {y0}, {x1} {y0}, {x1} {y1}, {x0} {y1}, {x0} {y0}))", x1 = x0 + 1000.0, y1 = y0 + 1000.0);
+                let wkt = format!(
+                    "POLYGON (({x0} {y0}, {x1} {y0}, {x1} {y1}, {x0} {y1}, {x0} {y0}))",
+                    x1 = x0 + 1000.0,
+                    y1 = y0 + 1000.0
+                );
                 let mut f = Feature::new(lyr.defn()).unwrap();
                 f.set_geometry(Geometry::from_wkt(&wkt).unwrap()).unwrap();
                 f.set_field_integer(0, zy * 20 + zx).unwrap();
@@ -174,12 +215,17 @@ fn spatial_join_of_a_million_points() {
         times.push(t);
         features = json!(out.feature_count);
     }
-    report("pointInPolygon1MPointsBy400Zones", Some(90.0), &times, json!({"points": 1_000_000, "zones": 400, "outputFeatures": features, "inputPrepSeconds": prep}));
+    report(
+        "pointInPolygon1MPointsBy400Zones",
+        Some(90.0),
+        &times,
+        json!({"points": 1_000_000, "zones": 400, "outputFeatures": features, "inputPrepSeconds": prep}),
+    );
     let _ = std::fs::remove_dir_all(d);
 }
 
 #[test]
-#[ignore = "release budget benchmark (tests/phase8/budgets.py)"]
+#[ignore = "release budget benchmark (tests/gates/release/budgets.py)"]
 fn watershed_kernels_on_16_million_cells() {
     let d = tmp("hydro");
     let n = 4000;
@@ -193,7 +239,11 @@ fn watershed_kernels_on_16_million_cells() {
     for tool in ["fillSinks", "flowDirection", "flowAccumulation"] {
         let mut times = vec![];
         for _ in 0..RUNS {
-            let (t, _) = go(&d, json!({"tool": tool, "input": dsr, "options": {"verticalUnits": "m"}}), &[("input", &dem)]);
+            let (t, _) = go(
+                &d,
+                json!({"tool": tool, "input": dsr, "options": {"verticalUnits": "m"}}),
+                &[("input", &dem)],
+            );
             times.push(t);
         }
         out.insert(tool.into(), json!(times));

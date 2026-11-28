@@ -674,7 +674,7 @@
         "type"
       ],
       "additionalProperties": false,
-      "description": "How features are coloured (Phase 7). Breaks and categories are stored, so the map, the legend and every export use the same classes.",
+      "description": "How features are coloured. Breaks and categories are stored, so the map, the legend and every export use the same classes.",
       "properties": {
         "type": {
           "type": "string",
@@ -841,7 +841,7 @@
         "linked"
       ],
       "additionalProperties": false,
-      "description": "Split view (Phase 7): a second pane with its own basemap, layers and view; linked panes share centre, scale and bearing.",
+      "description": "Split view: a second pane with its own basemap, layers and view; linked panes share centre, scale and bearing.",
       "properties": {
         "enabled": {
           "type": "boolean"
@@ -983,7 +983,7 @@
         "elements"
       ],
       "additionalProperties": false,
-      "description": "Print layout (Phase 7). Dimensions are physical (mm); the map frame is the page minus its margins.",
+      "description": "Print layout. Dimensions are physical (mm); the map frame is the page minus its margins.",
       "properties": {
         "id": {
           "type": "string"

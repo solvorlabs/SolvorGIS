@@ -16,7 +16,7 @@
     (progressive scans, optimized coding, trellis) buffers whole-image coefficients and
     defeated banding: 147 MiB peak at A3 300 dpi before the fix, 24 MiB after.
 
-## Evidence (`docs/evidence/phase0/print-proof.json`)
+## Evidence (measured by `pixi run bench`; `.build/evidence/proofs/print-proof.json`)
 
 The outputs were checked with independent readers: pypdf, `xml.etree`, and GDAL's PNG/JPEG
 drivers.

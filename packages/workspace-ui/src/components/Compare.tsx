@@ -1,5 +1,5 @@
 /**
- * Split view (Phase 7): a second map pane with its own basemap and layer set. Linked panes share
+ * Split view: a second map pane with its own basemap and layer set. Linked panes share
  * centre, zoom (so scale) and bearing. Camera sync uses an origin tag on the synthetic move (the
  * follower's own events are ignored, so the panes never echo each other) and coalesces to one
  * update per animation frame. The comparison settings live in the project document.

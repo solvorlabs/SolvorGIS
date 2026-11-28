@@ -1,7 +1,7 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- ambient GeoJSON types shared with the host apps
 /// <reference path="./geojson.d.ts" />
 /**
- * Phase 2 user data: types mirrored from `solvor-workspace-data` (serde camelCase) and the
+ * User data: types mirrored from `solvor-workspace-data` (serde camelCase) and the
  * transport sub-interface both hosts implement (desktop: Tauri commands; hosted: web API).
  */
 import type { Condition, ServiceSource } from "@solvor/contracts";
@@ -283,7 +283,7 @@ export interface PackageRequest {
   project: unknown;
   userLayers: string[];
   includeImagery: boolean;
-  /** Phase 6 whole-region products (default: included). */
+  /** Whole-region search, routing and population products (default: included). */
   includeSearch?: boolean;
   includeRouting?: boolean;
   includePopulation?: boolean;
@@ -447,13 +447,13 @@ export interface UserDataApi {
   };
   /** Desktop: probe files dropped from the operating system (paths). */
   probePaths?(paths: string[]): Promise<ProbeResult>;
-  /** Phase 3: analysis jobs, chains and recipes. */
+  /** Analysis jobs, chains and recipes. */
   jobs?: JobsApi;
-  /** Phase 4: imagery, pixel values, time, weather, georeferencing. */
+  /** Imagery, pixel values, time, weather, georeferencing. */
   eo?: EoApi;
-  /** Phase 6: place search, coordinates and routing. */
+  /** Place search, coordinates and routing. */
   location?: LocationApi;
-  /** Phase 7: field summaries, chart aggregates, and print-layout preview and export. */
+  /** Field summaries, chart aggregates, and print-layout preview and export. */
   cartography?: CartographyApi;
   /** Basemap files stored with the project: tile files the user brought and offline areas. */
   basemaps?: BasemapFilesApi;
@@ -516,7 +516,7 @@ export interface BasemapFilesApi {
   onProgress?(cb: (p: BasemapProgress) => void): () => void;
 }
 
-// ------------------------------------------------------------------ Phase 7: cartography, charts, print
+// ------------------------------------------------------------------ Cartography, charts, print
 
 
 /** The layer a summary or chart reads. */
@@ -634,7 +634,7 @@ export interface CartographyApi {
   saveFile(name: string, mime: string, text: string): Promise<{ message: string; path?: string }>;
 }
 
-// ------------------------------------------------------------------ Phase 6: search, routing, population
+// ------------------------------------------------------------------ Search, routing, population
 
 export type TravelMode = "car" | "walk" | "bike";
 export type Objective = "fastest" | "shortest";
@@ -800,7 +800,7 @@ export function formatDistance(m: number): string {
   return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10_000 ? 2 : 1)} km`;
 }
 
-// ------------------------------------------------------------------ Phase 4: imagery, time, weather
+// ------------------------------------------------------------------ Imagery, time, weather
 
 /** Display style of a raster layer as tile query values (never changes stored values). */
 export interface RasterStyleQuery {
@@ -907,13 +907,13 @@ export interface EoApi {
   offline(projectId: string, body: { datasetId: string; bbox?: [number, number, number, number]; datetime?: string; maxCloud?: number }): Promise<{ features: StacFootprint[]; matched: number }>;
   importGhcn(projectId: string, file: File, station: WeatherStation, name?: string): Promise<{ dataset: DatasetRecord; summary: Record<string, unknown> }>;
   georefFit(gcps: Gcp[], gcpCrs: string, order?: number): Promise<GeorefFit>;
-  /** Phase 5: elevation sources, profiles and Terrain-RGB tiles. */
+  /** Elevation sources, profiles and Terrain-RGB tiles. */
   terrainSources?(projectId: string): Promise<ElevationSource[]>;
   profile?(projectId: string, req: ProfileRequest): Promise<Profile>;
   terrainTileUrl?(projectId: string, source: string): string;
 }
 
-// ------------------------------------------------------------------ Phase 5: terrain
+// ------------------------------------------------------------------ Terrain
 
 export interface ElevationSource {
   id: string;
@@ -951,7 +951,7 @@ export interface Profile {
   samples: Array<{ distanceM: number; lon: number; lat: number; elevationM: number | null }>;
 }
 
-// ------------------------------------------------------------------ Phase 3: analysis jobs
+// ------------------------------------------------------------------ Analysis jobs
 
 export interface ToolParam {
   name: string;

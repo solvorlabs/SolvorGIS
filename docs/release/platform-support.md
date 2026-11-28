@@ -57,4 +57,4 @@ The release matrix covers, in each supported browser:
 ## Reference machine
 
 All budgets and gates were measured on one Windows 11 Pro machine with 16 logical CPUs, 32 GB of
-RAM, an NVMe SSD and integrated graphics (details in `docs/evidence/phase8/budgets.json`).
+RAM, an NVMe SSD and integrated graphics (details in `.build/evidence/release/budgets.json`).

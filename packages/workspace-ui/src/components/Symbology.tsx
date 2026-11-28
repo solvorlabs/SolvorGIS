@@ -1,5 +1,5 @@
 /**
- * Style editor (Phase 7): single symbol, categorized, graduated, choropleth, heatmap and typed
+ * Style editor: single symbol, categorized, graduated, choropleth, heatmap and typed
  * rules, plus labels. Classes are computed from a bounded field summary on the host (all values,
  * or a disclosed sample) and stored in the renderer, so the map, the legend and every export use
  * the same breaks and categories.

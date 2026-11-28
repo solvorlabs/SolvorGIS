@@ -40,5 +40,5 @@ path, so it cannot regress silently.
 ## Open
 
 * The first **navigation test** (plan, Phase 1 exit gate) needs five human participants. The
-  protocol is in [navigation-test.md](../evidence/phase1/navigation-test.md). It has not run yet.
+  protocol is in [navigation-test.md](../release/navigation-test.md). It has not run yet.
 * Screen-reader passes (NVDA, VoiceOver) are scheduled with the Phase 9 accessibility audit.

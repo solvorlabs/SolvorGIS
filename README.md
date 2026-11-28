@@ -1,40 +1,97 @@
 # Solvor GIS
 
-An offline-capable desktop and hosted web GIS workstation. It has one shared map workspace
-(TypeScript/React/MapLibre), a Tauri desktop shell, a Rust engine over GDAL/PROJ/GEOS, a Valhalla
-routing worker, GRASS hydrology as an optional tool pack, and Cairo print/export.
+**A GIS that keeps working when the network doesn't.** Solvor GIS is a desktop GIS for Windows
+that works fully offline once a region is installed, plus a web app with the same workspace and
+project format. Maps, editing, analysis, satellite imagery, terrain, search, routing, population
+and print all run on your own computer. Online, the same tools work anywhere in the world using
+free public data.
 
-**Status:** Phase 0 (foundations) is complete on Windows. Linux and macOS proofs are still
-pending. See the [Phase 0 evidence](docs/evidence/phase0/README.md).
+[Website](https://gis.solvor.co.in) · [Download for Windows](https://gis.solvor.co.in/download/) ·
+[Try it online](https://trygis.solvor.co.in) · [Documentation](https://gis.solvor.co.in/docs/) ·
+[Changelog](CHANGELOG.md)
 
-## Quick start
+![The Solvor GIS workspace with the example project and the Analyze panel open](apps/site/public/screens/workspace.png)
+
+## Features
+
+- **Map workspace:** layers and groups; street, satellite and terrain basemaps; bookmarks,
+  measurement, identify and selection; split view with linked panes; 3D terrain and buildings.
+- **Your data:** Shapefile, GeoJSON, GeoPackage, KML/KMZ, CSV and Excel, GeoTIFF/COG, JPEG2000 and
+  GeoParquet; live WMS, WFS, OGC API, REST and STAC sources; drag and drop and batch import.
+- **Editing and query:** attribute table, field calculator, drawing and vertex editing with
+  snapping, validation and repair, undo and redo, a visual query builder, and lineage on every layer.
+- **Analysis:** overlay, joins, proximity, clustering and density, raster calculator, reclassify,
+  weighted overlay and zonal statistics, run as jobs with chains, batches and replayable recipes.
+- **Imagery, terrain and water:** satellite search, band combinations, cloud masks, spectral
+  indices, change over time; slope, aspect, hillshade, contours, profiles, flow and watersheds.
+- **Places, routes and people:** place search and reverse lookup, directions with optimised stop
+  order, drive-time areas, travel matrices, and population in any area.
+- **Print and publish:** styles, labels, legends and charts that filter the map; print layouts to
+  PDF, SVG, PNG, JPEG and GeoTIFF; read-only web maps shared by link.
+- **Offline by design:** signed region packs install a whole city or country; the app never goes
+  online without saying so, and projects keep working when data is missing.
+
+## Install
+
+Download the installer from the [download page](https://gis.solvor.co.in/download/), check its
+SHA-256, and run it. It installs for your user only and needs no administrator rights. Windows 11
+x64 is the supported desktop platform; macOS and Linux desktop builds are not available yet. The
+[web app](https://trygis.solvor.co.in) works in Edge, Chrome and Safari on any platform.
+
+## Build from source
+
+The native toolchain (GDAL, PROJ, GEOS, Cairo, Node and pnpm) is pinned with
+[pixi](https://pixi.sh); Rust is pinned in `rust-toolchain.toml`.
 
 ```powershell
 pixi install
 pixi run bootstrap
 pixi run test
+pixi run dev-desktop     # the desktop app in development mode
 ```
 
-The full walkthrough, prerequisites and troubleshooting are in [docs/setup.md](docs/setup.md).
+[docs/setup.md](docs/setup.md) covers prerequisites, the example data set, the hosted stack
+(`pixi run dev-api`, `pixi run dev-web`), the installer and troubleshooting.
+[tests/README.md](tests/README.md) explains the test suites and end-to-end gates.
+To host the website and web app yourself, see [infra/vm/README.md](infra/vm/README.md).
 
-## Layout
+## Repository layout
 
-| Path | Responsibility |
+| Path | Contents |
 | --- | --- |
-| `apps/web` | Browser bootstrap, hosted transport, Vite build modes |
-| `apps/desktop` | Tauri shell (`src-tauri`), local transport, `solvor://` protocol, packaging and signing |
-| `packages/workspace-ui` | Shared map workspace, Phase 0 shell proof scenario |
-| `packages/contracts` | JSON Schemas, generated TypeScript types, Ajv validation |
-| `rust/contracts` | Rust types generated from the same schemas, cross-language decoding tests |
-| `rust/gis-engine` | GDAL/PROJ/GEOS bindings and the native toolchain self-test |
-| `rust/project-store` | Workspace layout and the digest-addressed blob store |
-| `rust/public-data` | Source delivery-path model (download planner later) |
-| `rust/web-api` | Hosted API skeleton with per-environment config |
-| `rust/print-export` | Print scene, Cairo PDF/SVG, bounded-band PNG/JPEG |
-| `workers/routing` | Valhalla 3.9.3 library worker (JSON lines over stdio) and build recipe |
-| `workers/hydrology` | GRASS r.watershed job and tool-pack install test |
-| `pipelines/public-data` | Fixture builder, signed manifest, Linux graph build |
-| `fixtures` | Small committed fixtures and the signed manifest for large ones |
-| `tests/proofs` | Phase 0 proofs and offline tests |
-| `docs` | Setup, decision records, licences, evidence |
-| `infra` | Hosted environments (Phase 8) |
+| `apps/web` | Web app bootstrap and hosted transport (Vite) |
+| `apps/desktop` | Tauri desktop shell, local transport, installer packaging and signing |
+| `apps/site` | The website, gis.solvor.co.in (Astro) |
+| `packages/workspace-ui` | The shared map workspace (React, MapLibre GL JS) used by web and desktop |
+| `packages/contracts` | JSON Schemas for projects and APIs, generated TypeScript types |
+| `rust/gis-engine` | Tool registry and GDAL/PROJ/GEOS bindings |
+| `rust/workspace-data` | Import, stores (GeoPackage, PostGIS), editing, analysis jobs, search, routing client, packages |
+| `rust/project-store` | Project documents and migrations, local project store, blob store |
+| `rust/print-export` | Print scenes: Cairo PDF/SVG and banded PNG/JPEG |
+| `rust/public-data` | Public data source adapters and attribution |
+| `rust/web-api` | The hosted API: accounts, projects, publishing, data delivery |
+| `rust/contracts` | Rust types generated from the shared schemas |
+| `workers/routing` | Valhalla routing worker (JSON lines over stdio) and its build |
+| `pipelines/public-data` | Builders for signed data sets, region packs and fixtures |
+| `fixtures` | Small test fixtures and the signed manifest for large ones |
+| `tests` | End-to-end gates, Playwright specs and toolchain proofs |
+| `docs` | Developer setup, [decision records](docs/decisions/README.md), licences, release notes and plans |
+| `infra` | Local services, production-like staging and self-hosting |
+| `config` | Per-environment configuration for the hosted API |
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first,
+and follow the [code of conduct](CODE_OF_CONDUCT.md). Report security problems privately as
+described in [SECURITY.md](SECURITY.md).
+
+## Licence
+
+Solvor GIS is released under the [MIT License](LICENSE). It bundles third-party components under
+their own licences, listed in [docs/licences/THIRD_PARTY_NOTICES.md](docs/licences/THIRD_PARTY_NOTICES.md).
+
+Maps and data come from public sources with their own licences, for example OpenStreetMap
+(© OpenStreetMap contributors, ODbL), Copernicus Sentinel and DEM data, WorldPop (CC BY 4.0) and
+Natural Earth. The app adds the right attribution to exports and printed maps.
+
+Solvor GIS is built by [Solvor](https://solvor.co.in).

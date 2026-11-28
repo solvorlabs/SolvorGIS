@@ -346,7 +346,7 @@
         },
         "population": {
           "type": "object",
-          "description": "Population product: years and the fields present in the downloaded product (Phase 6).",
+          "description": "Population product: years and the fields present in the downloaded product.",
           "required": [
             "product",
             "units",
@@ -457,7 +457,7 @@
     },
     "Products": {
       "type": "object",
-      "description": "Independently downloadable outputs of the OSM preprocessing job (Phase 6): map tiles, the search index and the routing graph. Each records the OSM revision and snapshot time it was built from; hosts refuse a product whose manifest does not match the file.",
+      "description": "Independently downloadable outputs of the OSM preprocessing job: map tiles, the search index and the routing graph. Each records the OSM revision and snapshot time it was built from; hosts refuse a product whose manifest does not match the file.",
       "additionalProperties": false,
       "properties": {
         "tiles": {

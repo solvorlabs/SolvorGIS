@@ -40,7 +40,7 @@ pending · 2026-11-19
   timestamp). Phase 0 uses a self-signed **test** certificate, kept outside the repo and not
   trusted by Windows.
 
-## Evidence (`docs/evidence/phase0/shell-proof.json`, `installer.json`)
+## Evidence (measured by `pixi run bench`; `.build/evidence/proofs/shell-proof.json`, `installer.json`)
 
 Three runs each on Windows 11, 1600×900 at DPR 1, on a 120 Hz display:
 

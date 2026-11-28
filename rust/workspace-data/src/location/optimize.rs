@@ -228,7 +228,7 @@ mod tests {
 
     #[test]
     fn oracle_order_and_unreachable() {
-        // The Phase 0 oracle: A, {B, C}, D where C before B is better.
+        // The routing oracle: A, {B, C}, D where C before B is better.
         let m = vec![
             vec![0.0, 10.0, 3.0, 12.0],
             vec![10.0, 0.0, 6.0, 2.0],

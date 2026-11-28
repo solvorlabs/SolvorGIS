@@ -17,15 +17,15 @@ Output: .build/datasets/<id>/<version>/ with
   elevation/dem.tif           Copernicus DEM COG for elevation samples
   glyphs/<font>/<range>.pbf   SDF glyphs (Noto Sans, OFL)
   sprites/solvor[@2x].png/json
-  search/search-<region>.sqlite   place-search index (FTS5 + R-tree), Phase 6
-  routing/graph-<region>.tar      Valhalla tile extract (region + boundary buffer), Phase 6
+  search/search-<region>.sqlite   place-search index (FTS5 + R-tree)
+  routing/graph-<region>.tar      Valhalla tile extract (region + boundary buffer)
   routing/valhalla.json           Valhalla configuration template for the routing worker
-  population/worldpop_<year>_<field>.tif  WorldPop clips (people per 100 m cell), Phase 6
+  population/worldpop_<year>_<field>.tif  WorldPop clips (people per 100 m cell)
   catalog.json                catalog with digests, Ed25519-signed
 Feature IDs encode OSM type: node id*10+1, way id*10+2, relation id*10+3.
 The pinned upstream inputs live in pipelines/public-data/dataset.pin.json.
 
-Phase 6 makes this a versioned OSM preprocessing job with three independently downloadable
+This is a versioned OSM preprocessing job with three independently downloadable
 products (catalog `products`): map tiles, the search index and the routing graph. The extract's
 replication timestamp is validated against the pin, the routing graph covers the region plus a
 documented boundary buffer, and each product's manifest (OSM revision, schema or builder
@@ -868,8 +868,8 @@ def main() -> None:
     report6 = {"version": version, "osmSnapshot": snapshot, "products": products, "search": search_stats,
                "routing": graph, "population": pop}
     if PIN["id"] == DEFAULT_ID and args.pin is None:
-        write_json(ROOT / "docs" / "evidence" / "phase6" / "dataset-build.json", report6)
-        write_json(ROOT / "docs" / "evidence" / "phase1" / "dataset-build.json", report)
+        write_json(ROOT / ".build" / "evidence" / "location" / "dataset-build.json", report6)
+        write_json(ROOT / ".build" / "evidence" / "core" / "dataset-build.json", report)
     else:
         write_json(out.parent / f"build-{version}.json", {**report, **report6})
     if not args.keep_work:

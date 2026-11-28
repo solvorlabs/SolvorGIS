@@ -58,12 +58,14 @@ fn main() -> Result<()> {
     let out = PathBuf::from(arg(&args, "--out").context("missing --out")?);
     let max_zoom: u8 = arg(&args, "--max-zoom").map(|v| v.parse()).transpose()?.unwrap_or(14);
     let t0 = std::time::Instant::now();
-    let (ds, report) = DataSet::open(&dir, true).with_context(|| format!("open data set {}", dir.display()))?;
+    let (ds, report) =
+        DataSet::open(&dir, true).with_context(|| format!("open data set {}", dir.display()))?;
     if !report.signature_ok {
         bail!("the data set signature does not verify");
     }
     let catalog = ds.catalog.clone();
-    let name = arg(&args, "--name").unwrap_or_else(|| catalog["region"]["name"].as_str().unwrap_or("Region").to_string());
+    let name = arg(&args, "--name")
+        .unwrap_or_else(|| catalog["region"]["name"].as_str().unwrap_or("Region").to_string());
     let bbox: Vec<f64> = catalog["region"]["bbox"]
         .as_array()
         .context("catalog has no region bbox")?

@@ -1,5 +1,5 @@
 /**
- * Phase 6 UI: place inputs (search and coordinates), routes with ordered stops, a separate
+ * Directions UI: place inputs (search and coordinates), routes with ordered stops, a separate
  * stop-order optimizer, unreachable legs, data age, the route's elevation profile, and
  * reachable areas (isochrones or exact service areas) with an optional WorldPop estimate.
  *

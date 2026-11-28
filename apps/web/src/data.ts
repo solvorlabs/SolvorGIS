@@ -1,4 +1,4 @@
-/** Hosted implementation of the Phase 2 user-data API (same-origin web API). */
+/** Hosted implementation of the user-data API (same-origin web API). */
 import { HostError, type JobRecord, type RecipeRecord, type ReplayResult, type ToolDef, type UserDataApi, rasterStyleQuery } from "@solvor/workspace-ui";
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {

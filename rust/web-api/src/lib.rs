@@ -8,10 +8,10 @@
 //!   GET  /api/v1/public/{token}            (no auth; 410 once unpublished)
 //!   GET  /api/v1/catalog                   (no auth)
 //!   POST /api/v1/query | /api/v1/features | /api/v1/elevation   (engine; auth)
-//!   /api/v1/tools, /projects/{id}/jobs, /jobs/{id}, /chains/{id}, recipes (Phase 3, see `jobs`)
+//!   /api/v1/tools, /projects/{id}/jobs, /jobs/{id}, /chains/{id}, recipes (see `jobs`)
 //!   /projects/{id}/location/{info,search,reverse}, /location/coordinates,
-//!   /projects/{id}/routing/{route,optimize}            (Phase 6, see `location`)
-//!   /projects/{id}/cartography/*, /layouts/{lid}/*      (Phase 7, see `cartography`)
+//!   /projects/{id}/routing/{route,optimize}            (see `location`)
+//!   /projects/{id}/cartography/*, /layouts/{lid}/*      (see `cartography`)
 //!   GET  /data/{path}                      (public data set files, HTTP Range)
 //!   GET  /*                                (web app, SPA fallback)
 //! Every mutating /api request must carry `X-Solvor-Request: 1` (CSRF guard; no CORS is
@@ -56,7 +56,7 @@ pub struct AppState {
     pub db: sqlx::PgPool,
     pub dataset: Arc<DataSet>,
     pub jobs: jobs::Jobs,
-    /// Phase 6: search index, routing worker and population product of the data set.
+    /// Search index, routing worker and population product of the data set.
     pub location: solvor_workspace_data::location::ServiceCache,
 }
 
@@ -85,7 +85,9 @@ pub async fn build_state(config: Config) -> anyhow::Result<Shared> {
         let applied: i64 = sqlx::query_scalar("SELECT count(*) FROM _sqlx_migrations WHERE success")
             .fetch_one(&db)
             .await
-            .map_err(|e| anyhow::anyhow!("the database has not been migrated (run `solvor-web-api migrate`): {e}"))?;
+            .map_err(|e| {
+                anyhow::anyhow!("the database has not been migrated (run `solvor-web-api migrate`): {e}")
+            })?;
         anyhow::ensure!(
             applied as usize >= MIGRATOR.iter().count(),
             "the database is at migration {applied} of {}: run `solvor-web-api migrate` first",
@@ -136,7 +138,7 @@ pub fn router(state: Shared) -> Router {
         .route("/query", post(engine_routes::query))
         .route("/features", post(engine_routes::features))
         .route("/elevation", post(engine_routes::elevation))
-        // Phase 2: user data, services and packages.
+        // User data, services and packages.
         .route("/projects/{pid}/basemaps", get(basemaps::list))
         .route("/projects/{pid}/basemaps/import", post(basemaps::import))
         .route("/projects/{pid}/basemaps/{fid}", delete(basemaps::remove))
@@ -171,7 +173,7 @@ pub fn router(state: Shared) -> Router {
         .route("/packages/{token}", get(userdata::get_package).delete(userdata::delete_package))
         .route("/packages/{token}/files/{sha}", get(userdata::package_file))
         .route("/packages/{token}/container", get(userdata::package_container))
-        // Phase 3: analysis jobs, chains and recipes.
+        // Analysis jobs, chains and recipes.
         .route("/tools", get(jobs::catalogue))
         .route("/projects/{pid}/jobs", get(jobs::list).post(jobs::submit))
         .route("/jobs/{id}", get(jobs::get))
@@ -181,7 +183,7 @@ pub fn router(state: Shared) -> Router {
         .route("/projects/{pid}/recipes", get(jobs::recipes).post(jobs::save_recipe))
         .route("/recipes/{id}", delete(jobs::delete_recipe))
         .route("/recipes/{id}/replay", post(jobs::replay))
-        // Phase 4: imagery, pixel values, time, weather and georeferencing.
+        // Imagery, pixel values, time, weather and georeferencing.
         .route("/projects/{pid}/datasets/{id}/value", get(eo::value))
         .route("/projects/{pid}/datasets/{id}/time", put(eo::set_time))
         .route("/projects/{pid}/datasets/{id}/pixels.png", get(eo::pixels))
@@ -191,18 +193,18 @@ pub fn router(state: Shared) -> Router {
         .route("/projects/{pid}/weather/ghcn", post(eo::ghcn))
         .route("/georef/fit", post(eo::georef_fit))
         .route("/time/frames", get(eo::frames))
-        // Phase 5: elevation sources, profiles and terrain tiles.
+        // Elevation sources, profiles and terrain tiles.
         .route("/projects/{pid}/elevation/sources", get(eo::terrain_sources))
         .route("/projects/{pid}/elevation/profile", post(eo::terrain_profile))
         .route("/projects/{pid}/elevation/terrain/{source}/{z}/{x}/{y}", get(eo::terrain_tile))
-        // Phase 6: search, coordinates and routing.
+        // Search, coordinates and routing.
         .route("/projects/{pid}/location/info", get(location::info))
         .route("/projects/{pid}/location/search", get(location::search))
         .route("/projects/{pid}/location/reverse", get(location::reverse))
         .route("/location/coordinates", post(location::coordinates))
         .route("/projects/{pid}/routing/route", post(location::route))
         .route("/projects/{pid}/routing/optimize", post(location::optimize))
-        // Phase 7: cartography, charts and print
+        // Cartography, charts and print
         .route("/projects/{pid}/cartography/summary", post(cartography::summary))
         .route("/projects/{pid}/cartography/aggregate", post(cartography::aggregate))
         .layer(RequestBodyLimitLayer::new(2 * 1024 * 1024))

@@ -1,10 +1,10 @@
-//! Phase 6: place search and reverse lookup on an index built from the OSM fixture, routing
-//! against the Phase 0 restriction oracle through the packaged worker, and WorldPop estimates
+//! Place search and reverse lookup on an index built from the OSM fixture, routing
+//! against the turn-restriction oracle through the packaged worker, and WorldPop estimates
 //! with the count-preserving rule.
 //!
 //! The routing cases need the routing worker (`workers/routing/build.py`) and the oracle graph
 //! (`pipelines/public-data/build_graphs.py`); they are skipped with a message when either is
-//! missing (the routing CI job and the Phase 6 gate build both).
+//! missing (the routing CI job and the location gate build both).
 
 use std::{
     path::{Path, PathBuf},
@@ -501,7 +501,7 @@ fn dataset_products_open_and_answer() {
     };
     let (ds, _) = solvor_gis_engine::dataset::DataSet::open(&rootd, false).unwrap();
     if ds.catalog.get("products").is_none() {
-        eprintln!("SKIP: data set predates Phase 6 products");
+        eprintln!("SKIP: data set predates the search, routing and population products");
         return;
     }
     let svc = solvor_workspace_data::location::LocationService::from_catalog(&ds.catalog, &|rel| {

@@ -1,4 +1,4 @@
-"""Live canary: every pinned upstream input of the Phase 1 data set is still served.
+"""Live canary: every pinned upstream input of the public data set is still served.
 
     pixi run python pipelines/public-data/check_pins.py
 
@@ -25,7 +25,7 @@ def urls() -> list[str]:
     g = PIN["glyphs"]
     font = g["fonts"][0].replace(" ", "%20")
     out.append(f"{g['repository']}/{g['commit']}/fonts/{font}/{g['ranges'][0]}.pbf")
-    # Phase 6: WorldPop population inputs.
+    # WorldPop population inputs.
     for fields in PIN.get("worldpop", {}).get("years", {}).values():
         for spec in fields.values():
             out.extend(u for u in spec["sum"] if u not in out)

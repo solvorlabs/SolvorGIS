@@ -129,7 +129,7 @@ same, and the UI compares the new digests with the recorded ones.
   mid-run cancel, kill after grace, scratch budget.
 - `rust/web-api/tests/jobs.rs`: `SKIP LOCKED` claims, fencing, reaping, HTTP chain over public
   layers, replay.
-- The [Phase 3 exit gate](../evidence/phase3/README.md): an independent OGR/GEOS oracle, web and
+- The analysis gate (`tests/gates/analysis/gate.py`): an independent OGR/GEOS oracle, web and
   desktop UI, the cancel/retry trial.
 
 ## Revisit when

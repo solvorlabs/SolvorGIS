@@ -1,8 +1,8 @@
 # Developer setup
 
-This walkthrough takes a clean machine to a passing `pixi run test`. Phase 0 verified it on
-Windows 11 Pro x64 (build 26200). The macOS and Linux steps are written but have not run yet (see
-[Phase 0 evidence](evidence/phase0/README.md#not-yet-verified)).
+This walkthrough takes a clean machine to a passing `pixi run test`. It is verified on
+Windows 11 Pro x64 (build 26200). The macOS and Linux steps are written but not yet verified;
+the Linux server build is covered by the self-hosting guide in `infra/vm/README.md`.
 
 ## 1. Prerequisites
 
@@ -63,7 +63,7 @@ pixi run -e routing python workers/routing/build.py          # Valhalla 3.9.3, a
 pixi run python pipelines/public-data/build_graphs.py        # Linux container (Docker)
 ```
 
-## 4. Phase 1: data set, hosted stack and end-to-end tests
+## 4. Data set, hosted stack and end-to-end tests
 
 **Public data set.** The map workspace reads one signed, immutable data set
 (decision [0011](decisions/0011-public-data-pipeline.md)). Build it once; this needs the
@@ -90,7 +90,7 @@ Without Docker on Windows, `pixi run python scripts/postgis_native.py start` pro
 database on the same port. It uses pinned EDB PostgreSQL 17 binaries and the OSGeo PostGIS bundle
 (`infra/postgis-native.pin.json`), unpacked under the build root; nothing is installed
 system-wide. CI uses it because Windows runners cannot run Linux containers. Run the
-exit gate with `--db native` (or `SOLVOR_EXIT_GATE_DB=native`).
+gates with `--db native` (or `SOLVOR_GATE_DB=native`).
 
 The API applies its migrations at startup. Sign up in the browser; local accounts live only in
 the Docker volume (`docker compose -f infra/docker-compose.dev.yml down -v` resets them).
@@ -106,25 +106,25 @@ creates and drops its own database:
 $env:SOLVOR_TEST_DATABASE_URL = "postgres://solvor:solvor-dev@127.0.0.1:54329/solvor"; pixi run test
 ```
 
-**End-to-end exit gate.** One command builds the web app, the desktop release binary and the
+**End-to-end gate.** One command builds the web app, the desktop release binary and the
 API. It starts PostGIS and runs the Playwright suite against the hosted app (Microsoft Edge
 channel). Then it runs the desktop app twice with the network blocked, attached through
 WebView2 remote debugging, and compares desktop and hosted query results:
 
 ```powershell
-pixi run exit-gate                        # add --skip-build to reuse the last build
+pixi run gate-core                        # add --skip-build to reuse the last build
 ```
 
-In CI the `phase1` job of `.github/workflows/ci.yml` runs the same gate on `windows-2025`.
+In CI the `gate-core` job of `.github/workflows/ci.yml` runs the same gate on `windows-2025`.
 The data set is cached and rebuilt only when its pin or build script changes. Add the
 repository secret `DATASET_SIGNING_KEY` (the PEM content of `dataset-signing.ed25519`) so that
 CI builds are signed with the release key. Without it, CI signs with a throwaway key and
 verifies against that key.
 
-Results go to `docs/evidence/phase1/exit-gate.json`. Playwright reports go to
+Results go to `.build/evidence/core/gate.json`. Playwright reports go to
 `tests/proof-output/`.
 
-## 5. Phase 2: own data, services, editing and offline packages
+## 5. Own data, services, editing and offline packages
 
 **Working data** lives in `projects/<id>/data.gpkg` on the desktop and in the `userdata` schema of
 the hosted database ([0015](decisions/0015-working-data-and-ingestion.md)). Uploaded and
@@ -146,18 +146,18 @@ and production leave it off.
 **Tests.** `pixi run test` includes the `solvor-workspace-data` suites: ingest, editing,
 packages, and services. The services suite starts the fixture server itself. It finds Python
 through `SOLVOR_PYTHON` (set by `pixi run test`) and skips when Python is unavailable. The hosted
-parity test (`rust/web-api/tests/userdata.rs`) needs `SOLVOR_TEST_DATABASE_URL`, like the Phase 1
+parity test (`rust/web-api/tests/userdata.rs`) needs `SOLVOR_TEST_DATABASE_URL`, like the core
 API tests.
 
-**Import samples.** `pixi run python tests/phase2/samples.py` writes one real file per allowed
-driver, plus the failure cases, to `tests/proof-output/phase2/samples/`. These are: GeoJSON,
+**Import samples.** `pixi run python tests/gates/data/samples.py` writes one real file per allowed
+driver, plus the failure cases, to `tests/proof-output/data/samples/`. These are: GeoJSON,
 GeoJSONSeq, GeoPackage, Shapefile, CSV, XLSX, KML, KMZ, GeoParquet, FlatGeobuf, GeoTIFF, COG and
 JPEG2000; then a Shapefile without `.prj`, one without `.dbf`, and a non-spatial file.
 
-**Exit gate.**
+**Gate.**
 
 ```powershell
-pixi run exit-gate-phase2 --db native     # add --skip-build to reuse the last build; --web-only skips the desktop
+pixi run gate-data --db native     # add --skip-build to reuse the last build; --web-only skips the desktop
 ```
 
 The gate builds the release binaries and starts PostGIS, the fixture server (port 8791), the
@@ -165,12 +165,12 @@ hosted API (8787), and a throttling proxy (8788, 3 MiB/s) that slows package dow
 interrupt them. It runs:
 
 1. an API sweep: every sample, every service type, and the readable failures;
-2. the `web-phase2` Playwright project;
+2. the `data-web` Playwright project;
 3. four desktop launches on a fresh workspace: download a package by link, close the app
    mid-download, resume after relaunch, then edit and reload the project with networking
    blocked.
 
-Results go to `docs/evidence/phase2/exit-gate.json`.
+Results go to `.build/evidence/data/gate.json`.
 
 **Desktop overrides.** `SOLVOR_EXPORT_DIR` changes where exports and package files are saved. The
 default is `Downloads\Solvor GIS exports`. `SOLVOR_FORCE_OFFLINE=1` makes the app behave as if it has
@@ -180,12 +180,12 @@ no network.
 Terrain load online from free providers (OpenFreeMap, VersaTiles, EOX, AWS Terrain Tiles), so
 using the app needs internet access to those hosts unless the project uses only stored maps.
 Automated browser sessions (`navigator.webdriver`, which includes every Playwright run) and
-desktop sessions started with `SOLVOR_TEST_SESSION=1` (every exit gate sets it) always draw the installed data set's basemap, so the exit gates
+desktop sessions started with `SOLVOR_TEST_SESSION=1` (every gate sets it) always draw the installed data set's basemap, so the gates
 never depend on the internet. Offline areas and tile files are stored per project under
 `projects/<id>/basemaps/` (desktop) or `<files root>/basemaps/<user>/<project>/` (hosted). The
 live download test is `cargo test -p solvor-workspace-data --lib basemaps -- --ignored`.
 
-## 6. Phase 3: analysis and jobs
+## 6. Analysis and jobs
 
 **Engine and jobs** ([0018](decisions/0018-analysis-and-jobs.md)). Analysis tools run in an isolated
 worker process: the app or API starts its own executable with `--analysis-worker <job dir>`.
@@ -219,31 +219,31 @@ scratch_budget_mb = 4096
 - `rust/web-api/tests/jobs.rs` covers PostgreSQL claims, leases and the HTTP API; it needs
   `SOLVOR_TEST_DATABASE_URL`.
 
-**Exit gate.**
+**Gate.**
 
 ```powershell
-pixi run exit-gate-phase3 --db native     # --skip-build reuses the last build; --web-only skips the desktop
+pixi run gate-analysis --db native     # --skip-build reuses the last build; --web-only skips the desktop
 ```
 
 The gate does the following:
 1. Computes the reference result with an independent OGR/GEOS script: the clipped road buffer
    and boundary join.
-2. Runs the `web-phase3` Playwright project against the release API, sampling the hosted
+2. Runs the `analysis-web` Playwright project against the release API, sampling the hosted
    staging directory for peak scratch use.
-3. Runs two desktop launches with networking blocked (`desktop-phase3`). The first leaves a job
+3. Runs two desktop launches with networking blocked (`analysis-desktop`). The first leaves a job
    running at close; the second checks that the job is reported as interrupted and can be
    retried.
 4. Compares both targets with the oracle (count exact, area within 0.1 %) and with each other
    (output digests).
 
-Results go to `docs/evidence/phase3/exit-gate.json`.
+Results go to `.build/evidence/analysis/gate.json`.
 
-## 7. Phase 4: rasters, imagery, weather and time
+## 7. Rasters, imagery, weather and time
 
 **Engine** ([0019](decisions/0019-rasters-imagery-weather-time.md)). Raster and imagery tools
 (index, cloud mask, surface temperature, composites, change, time series, calculator,
 reclassify, weighted overlay, zonal statistics, clip, resample, mosaic, georeference) run as
-jobs in the Phase 3 runner. No new configuration is needed. Raster inputs are read in place from
+jobs in the analysis job runner. No new configuration is needed. Raster inputs are read in place from
 the blob store.
 
 **Imagery search.** The Imagery panel searches any STAC API by map view, dates and cloud cover.
@@ -259,7 +259,7 @@ the blob store.
   endpoint can be changed.
 
 **Fixtures.** `pixi run python pipelines/public-data/build_fixtures.py --only eo` rebuilds the two
-Phase 4 scenes:
+Imagery scenes:
 - a partly cloudy Sentinel-2 date from Earth Search;
 - a Landsat 9 Collection 2 Level-2 clip from Microsoft Planetary Computer.
 
@@ -277,17 +277,17 @@ network.
   result times.
 - `packages/workspace-ui/test/time.test.ts` mirrors the Rust time model.
 
-**Exit gate.**
+**Gate.**
 
 ```powershell
-pixi run exit-gate-phase4 --db native     # --skip-build reuses the last build; --web-only skips the desktop
+pixi run gate-imagery --db native     # --skip-build reuses the last build; --web-only skips the desktop
 ```
 
 The gate does the following:
 1. Computes independent NumPy/OGR oracles: the cloud-masked NDVI of the cloudy date, the change
    gaps, NDVI at a point that is cloudy on one date, the WorldPop total over Delft with
    fractional pixels, and the first station value in °C.
-2. Runs `web-phase4` against the release API and the fixture server.
+2. Runs `imagery-web` against the release API and the fixture server.
 3. Runs two desktop launches. The first reaches loopback only: it searches, saves the search
    and adds data. The second has networking blocked: it looks the search up offline, computes
    the products and exports the NDVI.
@@ -295,17 +295,17 @@ The gate does the following:
    QA mask counts, units and tile cache headers, records raw versus preview sizes, and checks
    that desktop digests equal the web digests.
 
-Results go to `docs/evidence/phase4/exit-gate.json`.
+Results go to `.build/evidence/imagery/gate.json`.
 
-## 8. Phase 5: terrain, water and 3D
+## 8. Terrain, water and 3D
 
 **Engine** ([0020](decisions/0020-terrain-water-3d.md)). These tools run as jobs, like the
-Phase 3–4 tools:
+analysis and imagery tools:
 - contours;
 - slope, aspect and hillshade;
 - fill depressions, flow direction, flow accumulation, watershed and streams.
 
-Hydrology is native Rust. The GRASS tool pack from Phase 0 is not needed for it.
+Hydrology is native Rust; GRASS is not needed.
 
 Grids larger than `memoryMb` (512 MB by default) switch to memory-mapped files under the job's
 scratch directory. These files count toward the job's scratch budget (`scratch_budget_mb` in
@@ -325,13 +325,13 @@ recorded vertical units asks for them when analysed.
   - flats, NoData and vertical units;
   - GDAL `gdaldem` on the Fiesole DEM;
   - contours, profiles and terrain tiles;
-  - the Phase 0 GRASS results on the synthetic valley, including disk-backed mode;
+  - GRASS r.watershed results on the synthetic valley (`tests/gates/terrain/grass-oracle.json`), including disk-backed mode;
   - depression filling.
 
-**Exit gate.**
+**Gate.**
 
 ```powershell
-pixi run exit-gate-phase5 --db native     # --skip-build reuses the last build; --web-only skips the desktop
+pixi run gate-terrain --db native     # --skip-build reuses the last build; --web-only skips the desktop
 ```
 
 The gate computes the oracles with GDAL, NumPy and OGR:
@@ -342,12 +342,12 @@ The gate computes the oracles with GDAL, NumPy and OGR:
 - the GRASS valley numbers;
 - building heights from the data set.
 
-It then runs `web-phase5` and one desktop session with networking blocked (`desktop-phase5`).
+It then runs `terrain-web` and one desktop session with networking blocked (`terrain-desktop`).
 Both cover the 3D scene: local terrain tiles, extrusions, mapped and estimated heights, orbit
 frame times, memory before, during and after 3D, and the resources dropped on leaving. Results go
-to `docs/evidence/phase5/exit-gate.json`.
+to `.build/evidence/terrain/gate.json`.
 
-## 9. Phase 6: search, routing and demographics
+## 9. Search, routing and demographics
 
 **Data set products** ([0021](decisions/0021-search-routing-demographics.md)). The data set
 build now also writes:
@@ -395,17 +395,17 @@ The hosts look for the worker in this order:
 **Tests.**
 - `rust/workspace-data/tests/location.rs`:
   - search, reverse lookup and coverage messages on an index built from the OSM fixture;
-  - the Phase 0 restriction oracle through the routing client: fastest vs shortest, one-way,
+  - the restriction oracle from the routing proof through the routing client: fastest vs shortest, one-way,
     turn restriction, walk vs bike, unreachable leg, coverage error, matrix, optimizer and
     service area. These cases are skipped when the worker or graph is missing.
   - WorldPop count preservation, fields and maps.
 - Unit tests cover normalization, coordinate parsing (including datums and ambiguity) and the
   optimizer (against brute force).
 
-**Exit gate.**
+**Gate.**
 
 ```powershell
-pixi run exit-gate-phase6 --db native     # --skip-build reuses the last build; --web-only skips the desktop
+pixi run gate-location --db native     # --skip-build reuses the last build; --web-only skips the desktop
 ```
 
 The gate first checks the product manifests against the files: snapshot time, digests, Valhalla
@@ -420,10 +420,10 @@ It builds its oracles from the data set with OGR, GDAL, PROJ and NumPy:
 - the DEM along the route;
 - WorldPop totals inside the exported catchment.
 
-Finally it runs `web-phase6` and one desktop session with networking blocked
-(`desktop-phase6`). Results go to `docs/evidence/phase6/exit-gate.json`.
+Finally it runs `location-web` and one desktop session with networking blocked
+(`location-desktop`). Results go to `.build/evidence/location/gate.json`.
 
-## 10. Phase 7: comparison, cartography, charts and print
+## 10. Comparison, cartography, charts and print
 
 **What it adds.**
 - **Project schema v4.** Typed layer styles (`renderer`, `label`), plus `comparison`,
@@ -484,32 +484,32 @@ The desktop commands are `carto_summary`, `carto_aggregate`, `layout_preview`,
   against the same cases. `handoff.test.ts` covers the legend, attribution, style document and
   example project.
 
-**Exit gate.**
+**Gate.**
 
 ```powershell
-pixi run exit-gate-phase7    # --skip-build reuses the last build; --web-only; --no-installer uses the release binary
+pixi run gate-cartography    # --skip-build reuses the last build; --web-only; --no-installer uses the release binary
 ```
 
 1. The gate builds the web app, the API and the signed installer.
-2. It runs `web-phase7` against the hosted API.
+2. It runs `cartography-web` against the hosted API.
 3. It installs the desktop per user into an empty folder. It starts the app with PATH limited
-   to the Windows system folders and networking blocked, and runs `desktop-phase7`.
-4. `readers-phase7` opens every PDF in PDF.js and every SVG in the browser's SVG engine.
+   to the Windows system folders and networking blocked, and runs `cartography-desktop`.
+4. `cartography-readers` opens every PDF in PDF.js and every SVG in the browser's SVG engine.
 5. In Python:
    - pypdf and ElementTree read the page size and content;
    - GDAL reads raster size, DPI, bands and alpha;
    - the gate computes the GeoTIFF extent from the layout's centre and scale and compares it.
 6. The hosted and desktop scene digests and PNG pixels must be equal.
 
-Results go to `docs/evidence/phase7/exit-gate.json`. The final navigation test needs human
-participants; its protocol is in `docs/evidence/phase7/navigation-test.md`.
+Results go to `.build/evidence/cartography/gate.json`. The final navigation test needs human
+participants; its protocol is in `docs/release/navigation-test.md`.
 
-## 10a. Phase 8: release hardening
+## 10a. Release hardening
 
 The release gate and the release folder. Commands run from the repository root.
 
 ```powershell
-pixi run exit-gate-phase8              # everything below, then gates 1-7 again
+pixi run gate-release              # everything below, then every other gate again
 pixi run release                       # dist/release/<version>/ with checksums and an SBOM
 ```
 
@@ -541,10 +541,9 @@ backup/restore drill.
 
 | Command | Writes |
 | --- | --- |
-| `pixi run python tests/phase8/traceability.py` | `docs/release/acceptance.{md,json}` |
 | `pnpm exec playwright test -c tests/e2e/playwright.config.ts --project matrix-edge` (and `matrix-chrome`, `-firefox`, `-webkit`, `-android`, `-ios`, `-hidpi`) | browser matrix (needs the hosted API on 8787) |
-| `pixi run python tests/phase8/walkthrough.py [--os-block]` | `docs/evidence/phase8/walkthrough.json` (`--os-block` needs an administrator prompt) |
-| `pixi run python tests/phase8/budgets.py` | `docs/evidence/phase8/budgets.json` |
+| `pixi run python tests/gates/release/walkthrough.py [--os-block]` | `.build/evidence/release/walkthrough.json` (`--os-block` needs an administrator prompt) |
+| `pixi run python tests/gates/release/budgets.py` | `.build/evidence/release/budgets.json` |
 | `cargo test -p solvor-workspace-data --test outages` | outage simulations |
 
 ## 11. Root targets
@@ -559,16 +558,18 @@ with details.
 | `pixi run dev-desktop` | Tauri shell in dev mode with the native GDAL environment |
 | `pixi run test` | All static checks and offline tests (see above) |
 | `pixi run fixture-sync` | Verify small fixtures; download and verify large ones from the signed manifest |
-| `pixi run bench` | All Phase 0 proofs; writes `docs/evidence/phase0/*.json` |
-| `pixi run package-desktop` | Build, test-sign, install, smoke-test and uninstall the desktop installer, including the bundled data set and the Phase 1 offline workflow from the installed app |
-| `pixi run dataset` | Build the signed Phase 1 public data set |
+| `pixi run bench` | All toolchain proofs; writes `.build/evidence/proofs/*.json` |
+| `pixi run package-desktop` | Build, test-sign, install, smoke-test and uninstall the desktop installer, including the bundled data set and the core offline workflow from the installed app |
+| `pixi run dataset` | Build the signed public example data set |
 | `pixi run dev-api` | PostGIS (Docker) plus the hosted API on port 8787 |
-| `pixi run exit-gate` | Phase 1 end-to-end exit gate (hosted web, offline desktop, parity) |
-| `pixi run exit-gate-phase2` | Phase 2 exit gate (imports per driver, services, editing, package download/resume/offline edit) |
-| `pixi run exit-gate-phase3` | Phase 3 exit gate (reference analysis chain vs an independent oracle on web and desktop, cancel/retry trial, interrupted-job recovery) |
-| `pixi run exit-gate-phase5` | Phase 5 exit gate (contours, profile, hillshade/slope and drainage vs oracles; 3D terrain and buildings offline; parity) |
-| `pixi run exit-gate-phase4` | Phase 4 exit gate (STAC online/offline, cloud-masked NDVI, change, stations and zonal vs oracles; web/desktop parity) |
-| `pixi run exit-gate-phase8` | Phase 8 release gate (acceptance record, browser matrix, staging and restore drill, offline walkthrough, budgets, gates 1-7) |
+| `pixi run gate-core` | Core gate (hosted web, offline desktop, parity) |
+| `pixi run gate-data` | Data gate (imports per driver, services, editing, package download/resume/offline edit) |
+| `pixi run gate-analysis` | Analysis gate (reference analysis chain vs an independent oracle on web and desktop, cancel/retry trial, interrupted-job recovery) |
+| `pixi run gate-terrain` | Terrain gate (contours, profile, hillshade/slope and drainage vs oracles; 3D terrain and buildings offline; parity) |
+| `pixi run gate-imagery` | Imagery gate (STAC online/offline, cloud-masked NDVI, change, stations and zonal vs oracles; web/desktop parity) |
+| `pixi run gate-location` | Location gate (search, routing and catchment population vs oracles; offline desktop; parity) |
+| `pixi run gate-cartography` | Cartography gate (linked comparison, chart filter, styles, print and every export format; clean offline install; independent readers; parity) |
+| `pixi run gate-release` | Release gate (browser matrix, staging and restore drill, offline walkthrough, budgets, then every other gate) |
 | `pixi run release` | Assemble `dist/release/<version>/` |
 | `pixi run python scripts/solvor.py cargo …` | cargo with the native GDAL/Cairo environment |
 
@@ -591,5 +592,5 @@ with details.
 | Valhalla logs break the routing protocol | The worker sends all logs to stderr. Rebuild with `workers/routing/build.py` |
 | Map stays blank in the shell | MapLibre 6 needs `setWorkerUrl()`. `ensureMapLibre()` in `packages/workspace-ui/src/maplibre.ts` sets it |
 | Desktop window is blank (CSP `unsafe-eval` error) | The desktop CSP forbids `eval`. UI code must import `@solvor/contracts/constants`, not `@solvor/contracts` (Ajv compiles validators with `new Function`) |
-| `LNK2019` unresolved GDAL symbols in `tauri build` | Run it with the native environment (`pixi run dev-desktop` / `package-desktop` / `exit-gate` do this) |
+| `LNK2019` unresolved GDAL symbols in `tauri build` | Run it with the native environment (`pixi run dev-desktop` / `package-desktop` / `gate-core` do this) |
 | Running an installer from Git Bash opens the GUI | MSYS rewrites `/S` into a path. Run installers from PowerShell or Python |

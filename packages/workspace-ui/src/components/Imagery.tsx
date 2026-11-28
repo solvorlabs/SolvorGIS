@@ -1,5 +1,5 @@
 /**
- * Phase 4 UI: imagery search (STAC, online and over saved records), adding scene assets,
+ * Imagery and time UI: imagery search (STAC, online and over saved records), adding scene assets,
  * georeferencing a scan, the time bar, raster identify, raster display styles, charts with
  * gaps and weather imports.
  */
