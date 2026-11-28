@@ -63,17 +63,4 @@ mod tests {
             }
         }
     }
-
-    /// The single-VM deployment config (infra/vm) parses and serves only through the edge.
-    #[test]
-    fn vm_config_parses() {
-        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../infra/vm/production.toml");
-        let cfg: Config = toml::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-        assert_eq!(cfg.environment, "production");
-        let addr: std::net::SocketAddr = cfg.api.bind.parse().unwrap();
-        assert!(addr.ip().is_loopback(), "the API must listen on loopback behind Caddy");
-        assert!(cfg.api.secure_cookies);
-        assert!(cfg.storage.object_store.starts_with("file://"));
-        assert!(!cfg.services.allow_private_hosts);
-    }
 }

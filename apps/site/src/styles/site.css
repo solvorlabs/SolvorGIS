@@ -199,5 +199,7 @@ details[open] summary { margin-bottom: 8px; }
 .foot-grid h4 { color: var(--ink); font-size: 14px; margin: 0 0 8px; }
 .foot-grid a { display: block; color: var(--muted); text-decoration: none; padding: 3px 0; }
 .foot-grid a:hover { color: var(--ink); }
+.site-foot p a.inline { display: inline; padding: 0; color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
+.site-foot p a.inline:hover { color: var(--ink); }
 @media (max-width: 760px) { .foot-grid { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }

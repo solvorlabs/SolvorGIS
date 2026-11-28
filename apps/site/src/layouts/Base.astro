@@ -48,6 +48,7 @@ const canonical = new URL(path, SITE.url).toString();
         <div>
           <a class="brand" href="/"><BrandMark size={24} /><span>{SITE.name}</span></a>
           <p>Desktop GIS for public data that keeps working offline, with a web app on the same project format.</p>
+          <p>Built by <a class="inline" href={SITE.companyUrl}>{SITE.company}</a>.</p>
           <p>Version {SITE.version}{installer ? ` · Windows installer ${size(installer.bytes)}` : ""}</p>
         </div>
         <div>
@@ -69,10 +70,11 @@ const canonical = new URL(path, SITE.url).toString();
           <a href="/privacy/">Privacy policy</a>
           <a href="/terms/">Terms of use</a>
           <a href={SITE.github} rel="noopener">Source on GitHub</a>
+          <a href={SITE.companyUrl}>Solvor (solvor.co.in)</a>
           <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
         </div>
       </div>
-      <div class="wrap"><p>© {new Date().getFullYear()} {SITE.company}. Map data © OpenStreetMap contributors; see each region's sources.</p></div>
+      <div class="wrap"><p>© {new Date().getFullYear()} <a class="inline" href={SITE.companyUrl}>{SITE.company}</a>. Map data © OpenStreetMap contributors; see each region's sources.</p></div>
     </footer>
     <script is:inline>
       const b = document.getElementById("menu-btn");
