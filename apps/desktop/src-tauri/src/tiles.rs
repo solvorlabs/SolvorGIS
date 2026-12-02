@@ -72,6 +72,15 @@ pub fn configure_gdal(offline: bool) {
             // SAFETY: called before any worker thread touches PROJ.
             unsafe { std::env::set_var("PROJ_DATA", &pd) };
         }
+        // Windows: the JPEG2000 plugin ships in gdalplugins/ next to the executable. Point GDAL
+        // there, so plugins come only from the install, never from a build machine's pixi folder.
+        #[cfg(windows)]
+        {
+            let plugins = dir.join("gdalplugins");
+            if plugins.is_dir() {
+                set("GDAL_DRIVER_PATH", &plugins.to_string_lossy());
+            }
+        }
         // The bundled conda-forge libraries were built with paths inside the build machine's pixi
         // environment: GDAL's plugin folder and libcurl's CA certificates. Point both at this
         // install, so plugins come only from the package and HTTPS uses the system certificates.

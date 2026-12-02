@@ -578,6 +578,20 @@ pixi run gate-release              # everything below, then every other gate aga
 pixi run release                       # dist/release/<version>/ with checksums and an SBOM
 ```
 
+**One release, two platforms.** Each platform's desktop packages are built and assembled on that
+platform. Copy the other platform's release folder to this machine (for example the Linux
+`dist/release/0.2.0/` to `dist/release-linux/0.2.0/`), then merge it while assembling:
+
+```powershell
+pixi run python scripts/release.py --merge dist/release-linux/0.2.0
+pixi run python scripts/site_data.py   # the website's download list, from the merged folder
+```
+
+The merge checks the other folder against its `SHA256SUMS.txt`, adds its desktop packages and
+platform tool packs, and writes one `desktop/latest.json` that lists both platforms. Publish only
+the merged folder: installed apps on every platform read the same update manifest. Region and
+tool packs already published in an earlier release are not copied again.
+
 **Region packs for any area.** These need Docker Desktop for the routing graph, and download the
 OpenStreetMap extract, one Sentinel-2 scene, the DEM tiles and WorldPop:
 

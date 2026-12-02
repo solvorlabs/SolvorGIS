@@ -15,7 +15,7 @@ const planned = [
   <div class="wrap">
     <header class="page-head">
       <h1>Download Solvor GIS {SITE.version}</h1>
-      <p>Released {SITE.released}. Free to use. Read <a href="/requirements/">system requirements</a> and the <a href="/changelog/">changelog</a>. Each row shows the version of its file: Linux is on {deb?.version ?? SITE.version}{installer && installer.version !== SITE.version ? <>, and Windows stays on {installer.version} until its {SITE.version} installer is ready</> : ""}.</p>
+      <p>Released {SITE.released}. Free to use. Read <a href="/requirements/">system requirements</a> and the <a href="/changelog/">changelog</a>. {installer && installer.version !== SITE.version ? <>Each row shows the version of its file: Linux is on {deb?.version ?? SITE.version}, and Windows stays on {installer.version} until its {SITE.version} installer is ready.</> : null}</p>
     </header>
 
     <h2 id="desktop">Desktop</h2>
@@ -115,7 +115,7 @@ const planned = [
     <p>All checksums: {versions.map((v, i) => <>{i > 0 && " · "}<a href={`${SITE.downloads}/${v}/SHA256SUMS.txt`}>{v} SHA256SUMS.txt</a></>)} · Software components: <a href={`${SITE.downloads}/${SITE.version}/sbom.json`}>sbom.json</a> (CycloneDX)</p>
 
     <h2 id="previous">Previous versions</h2>
-    <p>{versions.filter((v) => v !== SITE.version).map((v) => <>Version {v} ({RELEASED[v] ?? "earlier"}): <a href={`${SITE.downloads}/${v}/SHA256SUMS.txt`}>its files and checksums</a>. </>)}Older installers stay available, so you can always go back; a project saved by a newer version opens read-only in an older one and is never overwritten.</p>
+    <p>{versions.filter((v) => v !== SITE.version).map((v) => <>Version {v} ({RELEASED[v] ?? "earlier"}): <a href={`${SITE.downloads}/${v}/desktop/Solvor-GIS_${v}_x64-setup.exe`}>Windows installer</a>, <a href={`${SITE.downloads}/${v}/SHA256SUMS.txt`}>checksums</a>. </>)}Older installers stay available, so you can always go back; a project saved by a newer version opens read-only in an older one and is never overwritten.</p>
 
     <h2 id="server">Self-hosting the web app</h2>
     <p>The hosted server (API and web app) is published for administrators: <a href={file("server", ".zip")?.url}>server bundle for Windows x64</a> and <a href={file("web", ".zip")?.url}>web app files</a>. On Linux, build the server from source with the deployment guide in the <a href={SITE.github} rel="noopener">source repository</a> (<code>infra/vm/README.md</code>).</p>

@@ -8,7 +8,7 @@ import { SITE } from "../data/site";
     <p>Each version lists what's new, what was fixed and any change that needs your attention. Versions follow <a href="https://semver.org/">semantic versioning</a>.</p>
 
     <h2 id="v0-2-0">{SITE.version} <span class="tag ok">Latest</span> <small class="mono">{SITE.released}</small></h2>
-    <p>Solvor GIS for Linux.</p>
+    <p>Solvor GIS for Linux, and a Windows installer with the same version.</p>
     <h3>New</h3>
     <ul>
       <li><strong>Desktop app for Linux x64</strong>: a <strong>.deb</strong> for Ubuntu 24.04 and later and an <strong>AppImage</strong>, with the same features as on Windows and the example region built in. The core offline workflow (example project, layers, search, identify, selection, measurement, directions, drive-time areas, 3D terrain, PDF and PNG export, save and reopen) is tested on the installed app with networking blocked.</li>
@@ -19,7 +19,10 @@ import { SITE } from "../data/site";
     <ul>
       <li>Released under the MIT License, with the source on <a href="https://github.com/solvorlabs/SolvorGIS">GitHub</a>.</li>
       <li>The web app moved to <a href="https://trygis.solvor.co.in">trygis.solvor.co.in</a>.</li>
-      <li>The Windows installer stays at 0.1.0 until its 0.2.0 build; the download page shows each file's version.</li>
+    </ul>
+    <h3>Fixed</h3>
+    <ul>
+      <li><strong>JPEG2000 on Windows</strong>: the 0.1.0 installer lacked GDAL's JPEG2000 plugin, so JPEG2000 files could not be opened. The 0.2.0 installer carries it.</li>
     </ul>
     <h3>Known limitations</h3>
     <ul>

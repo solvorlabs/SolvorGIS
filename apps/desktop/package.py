@@ -68,6 +68,45 @@ def ensure_test_certificate(env: dict) -> Path:
 UPDATER_KEY = KEYS / "updater.key"
 
 
+JP2_PROBE = r"""
+import ctypes, json, os, sys
+d, path = sys.argv[1], sys.argv[2]
+os.add_dll_directory(d)
+g = ctypes.CDLL(os.path.join(d, "gdal.dll"))
+g.GDALAllRegister()
+g.GDALGetDriverByName.restype = ctypes.c_void_p
+g.GDALGetDriverByName.argtypes = [ctypes.c_char_p]
+g.GDALOpen.restype = ctypes.c_void_p
+g.GDALOpen.argtypes = [ctypes.c_char_p, ctypes.c_int]
+g.GDALGetRasterXSize.argtypes = [ctypes.c_void_p]
+g.GDALGetRasterYSize.argtypes = [ctypes.c_void_p]
+drv = g.GDALGetDriverByName(b"JP2OpenJPEG")
+ds = g.GDALOpen(path.encode(), 0)
+print(json.dumps({"driver": bool(drv), "opened": bool(ds),
+                  "size": [g.GDALGetRasterXSize(ds), g.GDALGetRasterYSize(ds)] if ds else None}))
+"""
+
+
+def jpeg2000_from_install(install_dir: Path, env: dict) -> dict:
+    """Load the installed gdal.dll with only the install's plugin folder (as the app does) and open
+    a JPEG2000 fixture: proves the plugin and its libraries ship, independent of the build machine."""
+    plugins = install_dir / "gdalplugins"
+    sample = ROOT / "fixtures" / "large" / "data" / "T31UET_20250404T104641_B01.jp2"
+    # The app's own folder is searched first for the plugin's libraries (openjp2.dll lives there);
+    # this probe runs from Python's folder, so put the install folder first on PATH to match.
+    e = {**env, "PATH": os.pathsep.join([str(install_dir), env.get("PATH", "")]), "GDAL_DRIVER_PATH": str(plugins),
+         "GDAL_DATA": str(install_dir / "native" / "share" / "gdal"), "PROJ_DATA": str(install_dir / "native" / "share" / "proj")}
+    r = subprocess.run([sys.executable, "-I", "-c", JP2_PROBE, str(install_dir), str(sample)], env=e,
+                       capture_output=True, text=True, timeout=120)
+    try:
+        res = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        res = {"driver": False, "opened": False, "error": (r.stderr or r.stdout)[-500:]}
+    res["plugin_bundled"] = any(plugins.glob("*JP2OpenJPEG*.dll"))
+    res["passed"] = bool(res["plugin_bundled"] and res.get("driver") and res.get("opened"))
+    return res
+
+
 def config_override(offline_installer: bool = False) -> Path:
     resources: dict[str, str] = {}
     for p in sorted(NATIVE.rglob("*")):
@@ -188,8 +227,9 @@ def main() -> int:
             "routing_worker_bundled": (install_dir / "routing" / "solvor-routing-worker.exe").exists(),
             "exe_signature": signature(exe),
         }
-        inputs = shell_proof.write_inputs()
         clean = system_only_env()
+        evidence["install"]["jpeg2000"] = jpeg2000_from_install(install_dir, clean)
+        inputs = shell_proof.write_inputs()
         results = {}
         for mode in ("online", "offline"):
             runs = [shell_proof.run_once(exe, mode, inputs, 100 + i, clean, 300) for i in range(args.runs)]
@@ -231,6 +271,7 @@ def main() -> int:
         ok = ok and all(r["passed"] == r["runs"] for r in evidence["installed_app_proofs"]["results"].values())
         ok = ok and evidence["uninstall"]["residual_files"] == 0
         ok = ok and evidence["install"]["dataset_bundled"] and evidence["offline_workflow_passed"]
+        ok = ok and evidence["install"]["jpeg2000"]["passed"]
     evidence["passed"] = ok
     write_json(EVIDENCE, evidence)
     print(json.dumps(evidence, indent=1)[:5000])

@@ -9,7 +9,7 @@ description: Install Solvor GIS on Windows or Linux, with or without a connectio
 ## Windows 11 (x64)
 
 1. Download the installer from the [download page](/download/#desktop) and check its SHA-256
-   (`Get-FileHash .\Solvor-GIS_0.1.0_x64-setup.exe`).
+   (`Get-FileHash .\Solvor-GIS_0.2.0_x64-setup.exe`).
 2. Run it. It installs for your user only, so no administrator rights are needed. It takes about a
    minute and uses about 280 MB of disk.
 3. If Windows SmartScreen says the publisher is unknown, choose **More info → Run anyway**. This

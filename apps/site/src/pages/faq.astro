@@ -3,7 +3,7 @@ import Base from "../layouts/Base.astro";
 import { SITE } from "../data/site";
 
 const faqs: Array<{ q: string; a: string }> = [
-  { q: "Windows says the publisher is unknown, or SmartScreen blocks the installer", a: "This release is signed with a test certificate. Check the installer's SHA-256 against the <a href=\"/download/#desktop\">download page</a> (<code>Get-FileHash .\\Solvor-GIS_0.1.0_x64-setup.exe</code>), then choose <em>More info → Run anyway</em>. A trusted certificate comes with a later release." },
+  { q: "Windows says the publisher is unknown, or SmartScreen blocks the installer", a: "This release is signed with a test certificate. Check the installer's SHA-256 against the <a href=\"/download/#desktop\">download page</a> (<code>Get-FileHash .\\Solvor-GIS_0.2.0_x64-setup.exe</code>), then choose <em>More info → Run anyway</em>. A trusted certificate comes with a later release." },
   { q: "The app says WebView2 is missing, or the window stays blank", a: "Solvor GIS draws its window with Microsoft Edge WebView2, included with Windows 11. Install the WebView2 Runtime from Microsoft, or use the <strong>offline installer</strong>, which carries it. Your organisation may block WebView2 by policy; ask your administrator to allow it." },
   { q: "Do I need an account?", a: "Not on the desktop. Accounts are only for the web app, where your projects are stored on a server." },
   { q: "Does it work without internet?", a: "Yes. The built-in example region and any <a href=\"/docs/offline/\">region pack</a> you install work fully offline: map, search, directions, population, terrain, imagery, editing, analysis and print. The app never silently goes online; features that need a connection say so." },

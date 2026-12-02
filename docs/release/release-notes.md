@@ -1,7 +1,7 @@
 # Solvor GIS 0.2.0: release notes
 
-Solvor GIS (SGIS) for Linux. The features are those of 0.1.0 (below); this release adds the
-platform.
+Solvor GIS (SGIS) for Linux, and a Windows installer with the same version. The features are
+those of 0.1.0 (below); this release adds the Linux platform and fixes JPEG2000 on Windows.
 
 ## What's new
 
@@ -18,13 +18,16 @@ platform.
   build environment hidden, with every network connect logged; an online check covers the
   online basemap, search and directions outside the installed region
   ([decision 0026](../decisions/0026-linux-desktop.md)).
+- **JPEG2000 on Windows:** the 0.1.0 installer did not include GDAL's JPEG2000 plugin, so
+  JPEG2000 files could not be opened. The 0.2.0 installer carries it, and its install test checks
+  that the installed GDAL opens a JPEG2000 file.
 - **Fixes found on Linux:** one SQLite per process (GeoPackage creation crashed), HTTPS for GDAL
   in the installed app, and executable routing tool packs.
 
 ## Before you install (0.2.0)
 
-- See [platform support](platform-support.md): Ubuntu 24.04 x64 is supported for 0.2.0. Windows
-  stays at 0.1.0 until its 0.2.0 installer is built. macOS is not available.
+- See [platform support](platform-support.md): Windows 11 x64 and Ubuntu 24.04 x64 are supported
+  for 0.2.0. macOS is not available.
 - The AppImage needs FUSE 2 (`sudo apt install libfuse2t64`) or `--appimage-extract-and-run`.
 - See [known gaps](known-gaps.md) for what is not tested on Linux.
 

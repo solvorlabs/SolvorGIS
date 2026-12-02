@@ -396,6 +396,7 @@ def main() -> None:
 
     core = closure([bindir / "gdal.dll", bindir / "cairo.dll", bindir / "freetype.dll"], bindir, env)
     plugin_sets = {}
+    jp2_extra: dict[str, Path] = {}
     for label, pattern in (("arrow-parquet", "*arquet*.dll"), ("jpeg2000-openjpeg", "*JP2OpenJPEG*.dll")):
         roots = sorted(plugins.glob(pattern))
         if label == "arrow-parquet":
@@ -403,6 +404,14 @@ def main() -> None:
         full = closure(roots, bindir, env)
         extra = {k: v for k, v in full.items() if k not in core}
         plugin_sets[label] = {"plugins": [p.name for p in roots], **summarize(extra)}
+        if label == "jpeg2000-openjpeg":
+            jp2_extra = {k: v for k, v in extra.items() if v.parent != plugins}
+    # Decision 0002: the OpenJPEG (JPEG2000) GDAL plugin is core (too small to split). It ships in
+    # gdalplugins/ next to the executable, where the app points GDAL_DRIVER_PATH (src-tauri/src/tiles.rs);
+    # its own libraries (openjp2) go next to the executable with the rest of the core.
+    jp2_plugins = sorted(plugins.glob("*JP2OpenJPEG*.dll"))
+    if not jp2_plugins:
+        raise SystemExit(f"the JPEG2000 GDAL plugin is missing from {plugins}: pixi install --locked")
 
     proj_db = lib / "share" / "proj" / "proj.db"
     gdal_data = lib / "share" / "gdal"
@@ -413,8 +422,11 @@ def main() -> None:
     if out.exists():
         shutil.rmtree(out)
     (out / "share" / "proj").mkdir(parents=True)
-    for p in core.values():
+    for p in [*core.values(), *jp2_extra.values()]:
         shutil.copy2(p, out / p.name)
+    (out / "gdalplugins").mkdir()
+    for p in jp2_plugins:
+        shutil.copy2(p, out / "gdalplugins" / p.name)
     shutil.copy2(proj_db, out / "share" / "proj" / "proj.db")
     shutil.copytree(gdal_data, out / "share" / "gdal")
     files = sorted(p for p in out.rglob("*") if p.is_file())
@@ -423,6 +435,7 @@ def main() -> None:
         "target": target_triple(),
         "gdal_closure_root": "gdal.dll",
         "closure_roots": ["gdal.dll", "cairo.dll", "freetype.dll"],
+        "gdal_plugins": [p.name for p in jp2_plugins],
         "files": [{"path": p.relative_to(out).as_posix(), "bytes": p.stat().st_size, "sha256": sha256_file(p)}
                   for p in files],
         "total_bytes": sum(p.stat().st_size for p in files),

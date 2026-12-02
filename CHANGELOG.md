@@ -7,9 +7,9 @@ All notable changes to Solvor GIS are listed here. The format follows
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-11-29
+## [0.2.0] - 2026-12-02
 
-Solvor GIS for Linux.
+Solvor GIS for Linux, and a Windows installer with the same version.
 
 ### Added
 
@@ -29,12 +29,15 @@ Solvor GIS for Linux.
 
 - Released under the MIT License.
 - The web app is at trygis.solvor.co.in.
-- The website lists each download's own version: Windows stays at 0.1.0 until its 0.2.0 installer
-  is built.
+- The website lists each download's own version and platform.
 
 ### Fixed
 
-These showed up while porting to Linux; Windows was not affected.
+- **JPEG2000 on Windows:** the 0.1.0 installer did not include GDAL's JPEG2000 plugin, so
+  JPEG2000 files could not be opened. The 0.2.0 installer carries the plugin and its library, and
+  the installer test checks that the installed GDAL opens a JPEG2000 file.
+
+On Linux (found while porting; Windows was not affected):
 
 - One SQLite per process on Linux: the statically linked SQLite of the project store no longer
   takes over GDAL's calls (GeoPackage creation crashed in spatialite).

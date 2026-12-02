@@ -30,8 +30,6 @@ names what would close it.
 - **A Linux in-app update.** The AppImage's update file is signed, but updating from 0.2.0 to a
   later AppImage cannot be tested until a later release exists. A `.deb` is never updated from
   inside the app; it says so and points to the download page.
-- **The Windows 0.2.0 installer.** Windows stays at 0.1.0 until the 0.2.0 installer is built and
-  tested on Windows.
 - **Firefox.** Playwright's Firefox build does not start on the reference machine, because Windows
   reports that a Visual C++ runtime is missing. Installing it needs an administrator, then
   `--project matrix-firefox` can run.
@@ -66,9 +64,8 @@ names what would close it.
 - **Copernicus Data Space asset downloads** need the user's own account (refused with a message);
   search works without one.
 - **GeoParquet in the desktop packages.** GDAL's Arrow/Parquet plugin is an optional pack
-  (decision 0002) that is not distributed yet, so the Linux packages cannot import GeoParquet
-  (JPEG2000 works: its plugin is bundled). The Windows installer's plugin set was not re-checked
-  for this release.
+  (decision 0002) that is not distributed yet, so neither the Linux packages nor the Windows
+  installer can import GeoParquet (JPEG2000 works on both: its plugin is bundled).
 - **The Linux AppImage is large** (about 190 MB): it carries WebKitGTK and GTK, and the AppImage
   tool copies the GIS libraries next to it a second time.
 - **Linux print output uses the system Cairo** (1.18.0 on Ubuntu 24.04) rather than the pinned

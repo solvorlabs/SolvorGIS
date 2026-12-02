@@ -1,13 +1,12 @@
 # Platform support
 
-Solvor GIS 0.2.0. Platforms are released separately: the Linux packages are 0.2.0, and the
-Windows installer stays at 0.1.0 until its 0.2.0 build.
+Solvor GIS 0.2.0, for Windows and Linux.
 
 ## Desktop
 
 | Platform | Status | Package |
 | --- | --- | --- |
-| Windows 11 x64 | **Supported** (0.1.0). Every release gate runs on it. | Signed NSIS installer, per user (no administrator rights); offline installer that carries the WebView2 runtime |
+| Windows 11 x64 | **Supported** (0.2.0). Every release gate runs on it. | Signed NSIS installer, per user (no administrator rights); offline installer that carries the WebView2 runtime |
 | Windows 10 x64 (22H2) | Expected to work, not tested for this release | Same installers |
 | Ubuntu 24.04 LTS x64 | **Supported** (0.2.0). `pixi run test`, the toolchain proofs that apply and the Linux desktop gate (installed `.deb` and AppImage, core workflow offline in a network namespace, online check) pass on it. The other area gates (`gate-<area>`) are Windows-only. | `.deb` (system WebKitGTK 4.1, installed with apt, needs sudo); AppImage (carries its own WebKitGTK, no installation) |
 | Other Linux x64 with glibc 2.39+ and WebKitGTK 4.1 (Debian 13, Fedora 40+, newer Ubuntu) | Expected to work, not tested. No RPM or Flatpak | AppImage; `.deb` on Debian-based systems |

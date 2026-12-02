@@ -1,6 +1,6 @@
 """Assemble the release folder: dist/release/<version>/ (everything that ships).
 
-    pixi run python scripts/release.py [--offline-installer] [--repro] [--base-url URL]
+    pixi run python scripts/release.py [--offline-installer] [--repro] [--base-url URL] [--merge DIR]
 
 Collects what is already built and verified, never rebuilds silently. Run it on the platform
 whose desktop packages it should collect (each platform's release folder is assembled there):
@@ -11,14 +11,21 @@ whose desktop packages it should collect (each platform's release folder is asse
              latest.json  the signed update manifest the in-app updater reads (this platform only)
   tool-packs/  signed .sgistool packs (scripts/tool_pack.py)
   data/      region packs (.sgispack) built by pipelines/public-data (pack_region.py)
+             Packs and tool packs already published in an earlier release folder (same file name;
+             the name carries the data or tool version) are not copied again: the website keeps
+             linking the earlier copy.
   web/       the hosted web app build (immutable; deployable as one versioned folder)
   server/    solvor-web-api for Windows x64 with its native libraries, configs, migrations
              (embedded), staging scripts and the alert rules (not built on Linux: the self-hosting
              guide builds the server from source)
   docs/      release notes, platform support, data provenance, offline workflow, known gaps,
-             acceptance record, third-party notices
+             third-party notices
   sbom.json  every Rust crate and npm package with its version (CycloneDX 1.5 JSON)
   SHA256SUMS.txt  digests of every file above
+With --merge DIR (the same version's release folder assembled on the other platform), that
+folder's desktop packages and platform tool packs are added, and the two update manifests are
+combined into one desktop/latest.json listing both platforms. Publish only the merged folder:
+installed apps of every platform read the same latest.json.
 With --repro, the desktop executable is rebuilt and compared with the released one (Authenticode
 signature excluded) to show the build is reproducible on this machine.
 """
@@ -122,12 +129,49 @@ def desktop_linux(out: Path, base_url: str, record: dict) -> None:
                          "updates": "AppImage: in-app, signed; .deb: install the next package"}
 
 
+def merge_platform(out: Path, other: Path, record: dict) -> None:
+    """Add the other platform's desktop packages and tool packs, and combine the update manifests."""
+    theirs = json.loads((other / "release.json").read_text(encoding="utf-8"))
+    if theirs.get("version") != VERSION:
+        raise SystemExit(f"--merge: {other} is version {theirs.get('version')}, this release is {VERSION}")
+    # Check the other folder against its own checksums before taking anything from it.
+    for line in (other / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines():
+        h, rel = line.split("  ", 1)
+        if sha256_file(other / rel) != h:
+            raise SystemExit(f"--merge: {other / rel} does not match {other / 'SHA256SUMS.txt'}")
+    added = []
+    for sub in ("desktop", "tool-packs"):
+        for p in sorted((other / sub).glob("*")) if (other / sub).is_dir() else []:
+            if p.name == "latest.json" or (out / sub / p.name).exists():
+                continue
+            copy(p, out / sub)
+            if p.suffix.lower() == ".appimage":
+                (out / sub / p.name).chmod(0o755)
+            added.append(f"{sub}/{p.name}")
+    mine_f, theirs_f = out / "desktop" / "latest.json", other / "desktop" / "latest.json"
+    if theirs_f.exists():
+        theirs_m = json.loads(theirs_f.read_text(encoding="utf-8"))
+        mine_m = json.loads(mine_f.read_text(encoding="utf-8")) if mine_f.exists() else {**theirs_m, "platforms": {}}
+        if theirs_m.get("version") != mine_m.get("version"):
+            raise SystemExit("--merge: the two latest.json files are for different versions")
+        clash = set(mine_m["platforms"]) & set(theirs_m["platforms"])
+        if clash:
+            raise SystemExit(f"--merge: both folders sign updates for {sorted(clash)}")
+        mine_m["platforms"] = dict(sorted({**mine_m["platforms"], **theirs_m["platforms"]}.items()))
+        mine_f.write_text(json.dumps(mine_m, indent=1) + "\n", encoding="utf-8")
+    record["merged"] = {"from": other.as_posix(), "desktop": theirs.get("desktop"), "files": added,
+                        "updatePlatforms": sorted(json.loads(mine_f.read_text(encoding="utf-8"))["platforms"]) if mine_f.exists() else []}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--offline-installer", action="store_true")
     ap.add_argument("--repro", action="store_true")
     ap.add_argument("--base-url", default=f"https://github.com/solvorlabs/SolvorGIS/releases/download/v{VERSION}")
+    ap.add_argument("--merge", type=Path, help="the same version's release folder from the other platform")
     a = ap.parse_args()
+    if a.merge and not (a.merge / "release.json").exists():
+        raise SystemExit(f"--merge: {a.merge} is not a release folder (no release.json)")
     out = ROOT / "dist" / "release" / VERSION
     if out.exists():
         shutil.rmtree(out)
@@ -173,15 +217,20 @@ def main() -> int:
             record["reproducible"] = {"desktopExe": {"first": before, "rebuilt": after, "identical": before == after,
                                                       "method": "clean rebuild of solvor-desktop; PE checksum and Authenticode table excluded"}}
 
-    # Tool packs and region packs.
-    for p in sorted((ROOT / ".build" / "tool-packs").glob("*.sgistool")):
-        copy(p, out / "tool-packs")
-        if p.with_suffix(".json").exists():
-            copy(p.with_suffix(".json"), out / "tool-packs")
-    for p in sorted((ROOT / ".build" / "packs").glob("*.sgispack")):
-        copy(p, out / "data")
-        if p.with_suffix(".json").exists():
-            copy(p.with_suffix(".json"), out / "data")
+    # Tool packs and region packs, unless an earlier release already published the same file.
+    earlier = {q.name for q in (ROOT / "dist" / "release").glob("*/*/*")
+               if q.is_file() and q.parent.parent.name != VERSION and q.parent.name in ("tool-packs", "data")}
+    for src, sub, pattern in ((ROOT / ".build" / "tool-packs", "tool-packs", "*.sgistool"), (ROOT / ".build" / "packs", "data", "*.sgispack")):
+        for p in sorted(src.glob(pattern)):
+            if p.name in earlier:
+                record.setdefault("alreadyPublished", []).append(p.name)
+                continue
+            copy(p, out / sub)
+            if p.with_suffix(".json").exists():
+                copy(p.with_suffix(".json"), out / sub)
+
+    if a.merge:
+        merge_platform(out, a.merge, record)
 
     # Web app and server.
     zip_dir(ROOT / "apps" / "web" / "dist", out / "web" / f"solvor-web-{VERSION}.zip")
@@ -217,7 +266,8 @@ def main() -> int:
 
     # Checksums last.
     files = sorted(p for p in out.rglob("*") if p.is_file())
-    (out / "SHA256SUMS.txt").write_text("".join(f"{sha256_file(p)}  {p.relative_to(out).as_posix()}\n" for p in files), encoding="utf-8")
+    (out / "SHA256SUMS.txt").write_text("".join(f"{sha256_file(p)}  {p.relative_to(out).as_posix()}\n" for p in files), encoding="utf-8",
+                                        newline="\n")  # LF, so `sha256sum -c` works on Linux
     record["files"] = [{"path": p.relative_to(out).as_posix(), "bytes": p.stat().st_size} for p in files]
     record["totalMiB"] = round(sum(p.stat().st_size for p in files) / 1048576, 1)
     (out / "release.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
