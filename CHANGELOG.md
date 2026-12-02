@@ -20,6 +20,8 @@ Solvor GIS for Linux, and a Windows installer with the same version.
 - **Signed updates for the AppImage,** checked only when you ask. A `.deb` install says that it is
   updated by installing the next `.deb`.
 - **A signed routing tool pack for Linux** (`.sgistool`), with the worker's libraries.
+- **Offline installer for Windows,** which carries the WebView2 runtime for computers that are never
+  online. Not yet tested on a computer without WebView2.
 - **Linux desktop gate** (`pixi run gate-linux-desktop`): the installed `.deb` and AppImage run the
   core offline workflow in a network namespace with the build environment hidden, every network
   connect is logged, and an online check drives the app like a person. `pixi run package-desktop`

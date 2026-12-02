@@ -22,7 +22,7 @@ export type ReleaseFile = (typeof release.files)[number];
 export const files: ReleaseFile[] = release.files;
 /** The newest file of a kind whose name ends with `ext`. */
 export const file = (kind: string, ext: string) => files.find((f) => f.kind === kind && f.name.endsWith(ext));
-export const installer = file("desktop", "-setup.exe");
+export const installer = file("desktop", "_x64-setup.exe");
 export const deb = file("desktop", ".deb");
 export const appimage = file("desktop", ".AppImage");
 /** Every release version on the page, newest first, each with its checksum list. */

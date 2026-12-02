@@ -30,6 +30,8 @@ names what would close it.
 - **A Linux in-app update.** The AppImage's update file is signed, but updating from 0.2.0 to a
   later AppImage cannot be tested until a later release exists. A `.deb` is never updated from
   inside the app; it says so and points to the download page.
+- **The Windows offline installer on a computer without WebView2.** It was built and install-tested
+  on a machine that already has WebView2, so its bundled WebView2 setup has not run yet.
 - **Firefox.** Playwright's Firefox build does not start on the reference machine, because Windows
   reports that a Visual C++ runtime is missing. Installing it needs an administrator, then
   `--project matrix-firefox` can run.

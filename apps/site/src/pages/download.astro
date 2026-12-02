@@ -31,7 +31,7 @@ const planned = [
           </tr>
           <tr>
             <td><strong>Windows 11 x64, offline installer</strong></td>
-            <td>{offline ? <a class="btn" href={offline.url}>Offline installer (.exe)</a> : <span class="tag">Coming with the next build</span>}<br /><small>Carries the WebView2 runtime, for computers that are never online.</small></td>
+            <td>{offline ? <a class="btn" href={offline.url}>Offline installer (.exe)</a> : <span class="tag">Coming with the next build</span>}<br /><small>Carries the WebView2 runtime, for computers that are never online.{offline && <> Not yet tested on a computer without WebView2.</>}</small></td>
             <td>{offline ? size(offline.bytes) : "~250 MB"}</td>
             <td><span class="sha">{offline?.sha256 ?? ""}</span></td>
           </tr>

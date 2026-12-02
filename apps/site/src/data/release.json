@@ -13,7 +13,7 @@
    "version": "0.2.0",
    "platform": "any",
    "bytes": 1337,
-   "sha256": "214b900c599d0750116bccfd971fce5a2d4cd0ee4af20e02c57e74a484e3d5fe",
+   "sha256": "d6cd12d78d3002c734b7c2dc3a808a914b314ac4d491966f96368d5b937109a2",
    "url": "https://gis.solvor.co.in/downloads/0.2.0/desktop/latest.json"
   },
   {
@@ -45,6 +45,16 @@
    "bytes": 128241962,
    "sha256": "179f1109d2671a094627c7e22e1adf21b8b41f40d3e2df2c8ca69d77a1bafb58",
    "url": "https://gis.solvor.co.in/downloads/0.2.0/desktop/Solvor-GIS_0.2.0_amd64.deb"
+  },
+  {
+   "path": "desktop/Solvor-GIS_0.2.0_x64-offline-setup.exe",
+   "kind": "desktop",
+   "name": "Solvor-GIS_0.2.0_x64-offline-setup.exe",
+   "version": "0.2.0",
+   "platform": "windows-x86_64",
+   "bytes": 374479504,
+   "sha256": "8858b970d9d3edba0f5fc4bfa42b79fd7de233e862066edf3a878c8e82f337d0",
+   "url": "https://gis.solvor.co.in/downloads/0.2.0/desktop/Solvor-GIS_0.2.0_x64-offline-setup.exe"
   },
   {
    "path": "desktop/Solvor-GIS_0.2.0_x64-setup.exe",
@@ -82,8 +92,8 @@
    "name": "known-gaps.md",
    "version": "0.2.0",
    "platform": "any",
-   "bytes": 5757,
-   "sha256": "5ff577785b19429bac256ab965bb275d8035768dd06406e74218eeed0723d5b6",
+   "bytes": 5948,
+   "sha256": "3a0e05f41ae57e63e0796b202d2c1a679f9714759694e4ed7f16a22c144c3406",
    "url": "https://gis.solvor.co.in/downloads/0.2.0/docs/known-gaps.md"
   },
   {
@@ -112,8 +122,8 @@
    "name": "release-notes.md",
    "version": "0.2.0",
    "platform": "any",
-   "bytes": 5574,
-   "sha256": "103ff2ebecbd114c5265dfc76f743a5a2b595d59adf0ec5b8141b5cd162f2727",
+   "bytes": 5626,
+   "sha256": "a11042f82531b9445d383f93947eaaf134debb861169b45b720ac2f6ef15472d",
    "url": "https://gis.solvor.co.in/downloads/0.2.0/docs/release-notes.md"
   },
   {
@@ -133,7 +143,7 @@
    "version": "0.2.0",
    "platform": "any",
    "bytes": 208649,
-   "sha256": "ac456ae7089072d61cf6009a9345610f8fdbd5be7c2b2b024fb6d5858b445070",
+   "sha256": "002ddb5c3bf89fc8c42038df4d3e64395ba67ce8aaabd71772caf2b7d7b2b5d4",
    "url": "https://gis.solvor.co.in/downloads/0.2.0/sbom.json"
   },
   {
@@ -142,8 +152,8 @@
    "name": "solvor-web-api-0.2.0-windows-x86_64.zip",
    "version": "0.2.0",
    "platform": "windows-x86_64",
-   "bytes": 56020006,
-   "sha256": "3fc72fe93da78ff1e5e991de994b44281b1786cf5669f9f4d28ab93d156e856d",
+   "bytes": 56001586,
+   "sha256": "2d717a8506dc370d5238b7d974c294f843e3dd7b958f7276dd3d52cd83df2e35",
    "url": "https://gis.solvor.co.in/downloads/0.2.0/server/solvor-web-api-0.2.0-windows-x86_64.zip"
   },
   {

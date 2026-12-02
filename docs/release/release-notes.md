@@ -18,6 +18,8 @@ those of 0.1.0 (below); this release adds the Linux platform and fixes JPEG2000 
   build environment hidden, with every network connect logged; an online check covers the
   online basemap, search and directions outside the installed region
   ([decision 0026](../decisions/0026-linux-desktop.md)).
+- **An offline installer for Windows** that carries the WebView2 runtime, for computers that are
+  never online.
 - **JPEG2000 on Windows:** the 0.1.0 installer did not include GDAL's JPEG2000 plugin, so
   JPEG2000 files could not be opened. The 0.2.0 installer carries it, and its install test checks
   that the installed GDAL opens a JPEG2000 file.
@@ -74,7 +76,6 @@ format.
 - **Signed app updates,** checked only when you ask; a failed update changes nothing.
 - **Projects saved by a newer version open read-only** instead of failing, and are never
   overwritten.
-- **An offline installer** that carries the WebView2 runtime.
 - **Clearer progress for online downloads:** a live status that survives switching panels,
   Cancel, queueing, and a map outline of the area being fetched.
 - **Hosted service:** per-user quotas, operational metrics and alert rules, a separate

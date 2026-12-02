@@ -203,6 +203,13 @@ def main() -> int:
             if r.returncode == 0:
                 copy(inst, out / "desktop", f"Solvor-GIS_{VERSION}_x64-offline-setup.exe")
                 record["desktop"]["offlineInstaller"] = True
+            # The offline build replaced the standard installer under the same name: put it back, so
+            # the next run collects the standard one.
+            shutil.copy2(d, inst)
+            if sig.exists():
+                shutil.copy2(out / "desktop" / (d.name + ".sig"), sig)
+            if r.returncode != 0:
+                raise SystemExit("the offline installer build failed")
         if a.repro:
             exe = ROOT / "target" / "release" / "solvor-desktop.exe"
             before = pe_digest_without_signature(exe)
