@@ -203,3 +203,12 @@ details[open] summary { margin-bottom: 8px; }
 .site-foot p a.inline:hover { color: var(--ink); }
 @media (max-width: 760px) { .foot-grid { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+
+/* Feature tour video with its chapter list */
+.tour { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; align-items: start; }
+.tour .video video { display: block; width: 100%; height: auto; background: #0f171c; aspect-ratio: 16 / 9; }
+.chapters { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.chapters button { display: flex; gap: 12px; width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 7px 10px; color: var(--ink-2); font: inherit; font-size: 15px; cursor: pointer; }
+.chapters button:hover, .chapters button:focus-visible { background: var(--sunk); color: var(--ink); }
+.chapters .mono { color: var(--teal); min-width: 3.2em; }
+@media (max-width: 860px) { .tour { grid-template-columns: minmax(0, 1fr); } .chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

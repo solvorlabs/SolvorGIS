@@ -1,6 +1,7 @@
 // Capture the website's screenshots from the real web app (hosted API on 127.0.0.1:8787).
 //   node apps/site/scripts/capture.mjs [--only workspace,directions,...]
-// Writes apps/site/public/screens/*.png at 1600 × 1000.
+// Writes apps/site/public/screens/*.png at 1600 × 1000; then run `pnpm --filter @solvor/site run assets`
+// to refresh the WebP copies the pages use and the social preview image.
 /* global document */
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";

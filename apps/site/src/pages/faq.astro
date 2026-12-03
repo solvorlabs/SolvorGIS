@@ -3,6 +3,8 @@ import Base from "../layouts/Base.astro";
 import { SITE } from "../data/site";
 
 const faqs: Array<{ q: string; a: string }> = [
+  { q: "Is Solvor GIS free and open source?", a: "Yes. Solvor GIS is free to download and use, including for commercial work, and its source code is published under the <a href=\"https://github.com/solvorlabs/SolvorGIS\">MIT License</a>. The map data it uses comes from public sources with their own licences, such as OpenStreetMap." },
+  { q: "What can I do with Solvor GIS?", a: "Make and explore maps; import and edit your own data (Shapefile, GeoJSON, GeoPackage, KML, CSV, Excel, GeoTIFF and more); run spatial analysis; search and compare satellite images; work with terrain and water; get directions and drive-time areas; estimate population; and print or export maps. See <a href=\"/docs/features/\">features in detail</a>." },
   { q: "Windows says the publisher is unknown, or SmartScreen blocks the installer", a: "This release is signed with a test certificate. Check the installer's SHA-256 against the <a href=\"/download/#desktop\">download page</a> (<code>Get-FileHash .\\Solvor-GIS_0.2.0_x64-setup.exe</code>), then choose <em>More info → Run anyway</em>. A trusted certificate comes with a later release." },
   { q: "The app says WebView2 is missing, or the window stays blank", a: "Solvor GIS draws its window with Microsoft Edge WebView2, included with Windows 11. Install the WebView2 Runtime from Microsoft, or use the <strong>offline installer</strong>, which carries it. Your organisation may block WebView2 by policy; ask your administrator to allow it." },
   { q: "Do I need an account?", a: "Not on the desktop. Accounts are only for the web app, where your projects are stored on a server." },
@@ -17,8 +19,10 @@ const faqs: Array<{ q: string; a: string }> = [
   { q: "Is there a macOS or Linux version?", a: "Linux, yes: from version 0.2.0 there is a <strong>.deb</strong> for Ubuntu 24.04 and later and an <strong>AppImage</strong>, both for x64, on the <a href=\"/download/#desktop\">download page</a>. macOS is not available yet. The web app works on any platform: <a href=\"/try/\">try it online</a>." },
   { q: "The Linux AppImage does not start", a: "AppImages need FUSE 2. On Ubuntu 24.04 install it with <code>sudo apt install libfuse2t64</code>, or start the file with <code>--appimage-extract-and-run</code>. Make sure the file is executable (<code>chmod +x</code>). The .deb does not need FUSE." },
 ];
+const plain = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ");
+const faqSchema = { "@type": "FAQPage", mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: plain(f.a) } })) };
 ---
-<Base title="FAQ and troubleshooting" description="Answers to common questions and fixes for installation problems and errors in Solvor GIS.">
+<Base title="FAQ and troubleshooting" description="Answers to common questions about Solvor GIS, the free offline GIS: licence, offline use, data formats, installation problems and fixes." schema={[faqSchema]} breadcrumbs={[["Home", "/"], ["FAQ", "/faq/"]]}>
   <div class="wrap page prose">
     <h1>FAQ and troubleshooting</h1>
     <p>Can't find your answer? <a href="/support/">Contact support</a>, or use <strong>? → Report a problem</strong> in the app, which prepares a report you can review before sending.</p>

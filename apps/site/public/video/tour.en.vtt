@@ -1,0 +1,88 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:06.368
+This is Solvor GIS: a free, open-source GIS that keeps working when the network doesn't.
+
+00:00:06.368 --> 00:00:08.969
+Here is a quick tour of what it can do.
+
+00:00:11.300 --> 00:00:15.526
+Everything happens in one workspace.
+
+00:00:15.526 --> 00:00:24.684
+Open the example project: a real city with buildings, roads, water and places.
+
+00:00:24.684 --> 00:00:30.671
+Switch basemaps, set layer opacity, save bookmarks.
+
+00:00:46.967 --> 00:00:50.859
+Click anything to see what is recorded about it.
+
+00:00:50.859 --> 00:00:53.292
+Draw a box to select features.
+
+00:00:53.292 --> 00:00:57.591
+Measure distances, areas, bearings and ground height.
+
+00:01:06.700 --> 00:01:20.491
+Shapefile, GeoJSON, GeoPackage, KML, CSV, Excel, GeoTIFF and more: drop files in and they become layers.
+
+00:01:20.491 --> 00:01:26.988
+Connect live WMS, WFS, OGC API and STAC services.
+
+00:01:30.500 --> 00:01:38.446
+An attribute table with a field calculator and a visual query builder.
+
+00:01:38.446 --> 00:01:46.052
+Draw and reshape with snapping, repair geometry, and undo any step.
+
+00:01:49.567 --> 00:02:03.106
+Buffers, clipping, overlays, joins, nearest neighbour, clustering, density, raster calculator, zonal statistics.
+
+00:02:03.106 --> 00:02:10.602
+Results remember how they were made; chain tools into recipes.
+
+00:02:14.133 --> 00:02:26.250
+Search satellite images for any place and date, mask clouds, compute spectral indices, follow change over time, and compare dates in linked panes.
+
+00:02:35.500 --> 00:02:45.889
+Slope, aspect, hillshade, contours, elevation profiles, flow and watersheds, and 3D with building heights.
+
+00:02:49.400 --> 00:02:53.747
+Search places and get directions, even offline.
+
+00:02:53.747 --> 00:03:00.776
+See how far you can drive in 5 or 10 minutes and how many people live there.
+
+00:03:00.776 --> 00:03:04.568
+Optimise stops and build travel matrices.
+
+00:03:10.733 --> 00:03:19.451
+Style by category or value, choropleths and heatmaps, with labels, legends and charts.
+
+00:03:19.451 --> 00:03:27.053
+Export print layouts to PDF, SVG or images, or share a web map with a link.
+
+00:03:30.567 --> 00:03:33.758
+Start a project anywhere.
+
+00:03:33.758 --> 00:03:46.524
+Basemaps, search, buildings, roads, directions, elevation and population come from free public data.
+
+00:04:05.933 --> 00:04:17.531
+Install a signed region pack for a city or a country, choose the parts you need, and keep working unplugged.
+
+00:04:17.531 --> 00:04:21.826
+Pack a project into one file to move it.
+
+00:04:25.333 --> 00:04:29.923
+The web app has the same workspace and project format.
+
+00:04:29.923 --> 00:04:35.872
+Create a free account, and open the same project on the desktop later.
+
+00:04:39.867 --> 00:04:48.624
+Free and open source, for Windows, Linux and the web.
+
+00:04:48.624 --> 00:04:48.955
+in

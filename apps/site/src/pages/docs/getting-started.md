@@ -14,7 +14,7 @@ On the start screen choose **Open the example project**. A map opens with buildi
 water and places for a small city. A short tour points out where things are; you can take it again
 from the **?** menu.
 
-![The workspace with the example project](/screens/workspace.png)
+![The workspace with the example project](/screens/workspace.webp)
 
 ## 2. Find your way around
 

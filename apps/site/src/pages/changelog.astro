@@ -2,7 +2,7 @@
 import Base from "../layouts/Base.astro";
 import { SITE } from "../data/site";
 ---
-<Base title="Changelog" description="What's new in each version of Solvor GIS: new features, fixes, improvements and breaking changes.">
+<Base title="Changelog" description="What's new in each version of Solvor GIS: new features, fixes, improvements and breaking changes." breadcrumbs={[["Home", "/"], ["Changelog", "/changelog/"]]}>
   <div class="wrap page prose">
     <h1>Changelog</h1>
     <p>Each version lists what's new, what was fixed and any change that needs your attention. Versions follow <a href="https://semver.org/">semantic versioning</a>.</p>

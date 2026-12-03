@@ -18,7 +18,7 @@ Each tutorial works offline with the built-in example project, unless it says ot
 4. Under **Reachable area**, enter `5, 10` minutes and choose **Find reachable area**. Each area
    shows how many people live in it (WorldPop).
 
-![Directions and a reachable area with population](/screens/directions.png)
+![Directions and a reachable area with population](/screens/directions.webp)
 
 ## A vegetation index from two satellite dates
 

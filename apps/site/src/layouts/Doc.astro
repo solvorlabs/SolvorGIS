@@ -8,7 +8,8 @@ const title = fm?.title ?? Astro.props.title;
 const description = fm?.description ?? Astro.props.description;
 const path = Astro.url.pathname;
 ---
-<Base title={title} description={description}>
+<Base title={title} description={description} ogType="article"
+  breadcrumbs={path === "/docs/" ? [["Home", "/"], ["Documentation", "/docs/"]] : [["Home", "/"], ["Documentation", "/docs/"], [title, path]]}>
   <div class="wrap doc">
     <nav aria-label="Documentation">
       {DOCS.map((g) => (

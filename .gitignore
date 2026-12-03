@@ -24,3 +24,8 @@ __pycache__/
 
 # Astro generated types
 .astro/
+
+# Feature video: recorded footage, narration audio and renders (rebuilt by apps/video/scripts)
+apps/video/public/clips/
+apps/video/public/voice/
+apps/video/out/

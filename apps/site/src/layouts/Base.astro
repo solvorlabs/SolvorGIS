@@ -1,13 +1,42 @@
 ---
 import "../styles/site.css";
 import BrandMark from "../components/BrandMark.astro";
-import { NAV, SITE, deb, installer } from "../data/site";
+import { NAV, SEO, SITE, deb, installer } from "../data/site";
 
-interface Props { title: string; description: string }
-const { title, description } = Astro.props;
+interface Props {
+  title: string;
+  description: string;
+  /** Social preview image (a path on this site); the default shows the workspace. */
+  image?: string;
+  imageAlt?: string;
+  /** Keep a page out of search results (the 404 page). */
+  noindex?: boolean;
+  /** Extra schema.org objects for this page (JSON-LD). */
+  schema?: Record<string, unknown>[];
+  /** Breadcrumb trail, home first, as [label, path] pairs. */
+  breadcrumbs?: [string, string][];
+  /** og:type: "website" by default, "article" for docs pages. */
+  ogType?: "website" | "article";
+}
+const { title, description, image = SEO.image, imageAlt = SEO.imageAlt, noindex = false, schema = [], breadcrumbs, ogType = "website" } = Astro.props;
 const path = Astro.url.pathname;
-const full = title === SITE.name ? `${SITE.name}: offline-first desktop GIS` : `${title} · ${SITE.name}`;
+const full = title === SITE.name ? `${SITE.name}: ${SEO.tagline}` : `${title} · ${SITE.name}`;
 const canonical = new URL(path, SITE.url).toString();
+const imageUrl = new URL(image, SITE.url).toString();
+const org = { "@type": "Organization", "@id": `${SITE.companyUrl}/#organization`, name: SITE.company, url: SITE.companyUrl,
+  email: SITE.email, logo: new URL("/icons/icon-512.png", SITE.url).toString(), sameAs: [SITE.github] };
+const graph: Record<string, unknown>[] = [
+  { "@type": "WebSite", "@id": `${SITE.url}/#website`, url: `${SITE.url}/`, name: SITE.name, alternateName: SITE.short,
+    description: SEO.summary, inLanguage: "en", publisher: { "@id": org["@id"] } },
+  org,
+  { "@type": "WebPage", "@id": `${canonical}#webpage`, url: canonical, name: full, description, inLanguage: "en",
+    isPartOf: { "@id": `${SITE.url}/#website` }, primaryImageOfPage: imageUrl },
+  ...(breadcrumbs ? [{ "@type": "BreadcrumbList", itemListElement: breadcrumbs.map(([name, p], i) => (
+    { "@type": "ListItem", position: i + 1, name, item: new URL(p, SITE.url).toString() })) }] : []),
+  ...schema,
+];
+// JSON-LD inside a script element: "<" is escaped so no text can close the element early.
+const ld = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
 ---
 <!doctype html>
 <html lang="en">
@@ -16,14 +45,32 @@ const canonical = new URL(path, SITE.url).toString();
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{full}</title>
     <meta name="description" content={description} />
+    <meta name="robots" content={noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"} />
     <link rel="canonical" href={canonical} />
+    <meta name="application-name" content={SITE.name} />
+    <meta name="author" content={SITE.company} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     <meta name="theme-color" content="#0e6e73" />
-    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:title" content={full} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={new URL("/screens/workspace.png", SITE.url).toString()} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={full} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageUrl} />
+    <meta name="twitter:image:alt" content={imageAlt} />
+    <script type="application/ld+json" set:html={ld} />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>

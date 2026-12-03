@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import { RELEASED, SITE, appimage, deb, file, installer, packs, size, toolPacks, versions } from "../data/site";
+import { RELEASED, SITE, appSchema, appimage, deb, file, installer, packs, size, toolPacks, versions } from "../data/site";
 
 const sig = file("desktop", ".exe.sig");
 const appimageSig = file("desktop", ".AppImage.sig");
@@ -11,7 +11,7 @@ const planned = [
   { name: "India", parts: "Map, Buildings, Search, Routing, Population, Imagery and Elevation (around Delhi)", est: "~4.5–8 GB" },
 ];
 ---
-<Base title="Download" description={`Download Solvor GIS ${SITE.version} for Linux (.deb and AppImage) and Windows, region packs for offline work, and tool packs. Checksums and older versions included.`}>
+<Base title="Download free GIS software for Windows and Linux" description={`Download Solvor GIS ${SITE.version}, free open-source GIS: Windows installer, Linux .deb and AppImage, offline region packs, checksums and older versions.`} schema={[appSchema()]} breadcrumbs={[["Home", "/"], ["Download", "/download/"]]}>
   <div class="wrap">
     <header class="page-head">
       <h1>Download Solvor GIS {SITE.version}</h1>

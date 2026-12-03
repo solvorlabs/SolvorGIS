@@ -1,0 +1,93 @@
+{
+  "title": "Solvor GIS: feature tour",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "scenes": [
+    {
+      "id": "intro",
+      "chapter": "Solvor GIS",
+      "kind": "title",
+      "say": "This is Solvor G I S: a free, open source G I S that keeps working when the network doesn't. Here is a quick tour of what it can do.",
+      "caption": "This is Solvor GIS: a free, open-source GIS that keeps working when the network doesn't. Here is a quick tour of what it can do."
+    },
+    {
+      "id": "workspace",
+      "chapter": "One workspace",
+      "say": "Everything happens in one workspace. Open the example project and you get a real city, with buildings, roads, water and places, ready to explore. Layers sit on the left. Switch between street, satellite and terrain basemaps, change how strongly a layer shows, and save the views you come back to as bookmarks.",
+      "caption": "Everything happens in one workspace. Open the example project: a real city with buildings, roads, water and places. Switch basemaps, set layer opacity, save bookmarks."
+    },
+    {
+      "id": "explore",
+      "chapter": "Inspect, select and measure",
+      "say": "Click anything on the map to see what is recorded about it. Draw a box to select features exactly, and measure distances, areas, bearings and the height of the ground as you go.",
+      "caption": "Click anything to see what is recorded about it. Draw a box to select features. Measure distances, areas, bearings and ground height."
+    },
+    {
+      "id": "data",
+      "chapter": "Bring your data",
+      "say": "Bring your own data. Shapefiles, Geo Jason, Geo Package, K M L, C S V and Excel, Geo tiff and more. Drop a file in, and it becomes a layer, with its coordinate system worked out for you. Import many files at once, or connect live web services: W M S, W F S, O G C A P I and STAC.",
+      "caption": "Shapefile, GeoJSON, GeoPackage, KML, CSV, Excel, GeoTIFF and more: drop files in and they become layers. Connect live WMS, WFS, OGC API and STAC services."
+    },
+    {
+      "id": "edit",
+      "chapter": "Edit and query",
+      "say": "Edit like a full G I S. Every layer has an attribute table with a field calculator, and a visual query builder filters rows without writing code. Draw and reshape features with snapping, check and repair their geometry, and undo any step.",
+      "caption": "An attribute table with a field calculator and a visual query builder. Draw and reshape with snapping, repair geometry, and undo any step."
+    },
+    {
+      "id": "analysis",
+      "chapter": "Spatial analysis",
+      "say": "The Analyze panel is the spatial toolbox. Buffers, clipping and overlays, joins, nearest neighbour, clustering and density, and raster tools like the calculator and zonal statistics. Each tool runs as a job, its result becomes a new layer that remembers how it was made, and you can chain tools into recipes and run them again.",
+      "caption": "Buffers, clipping, overlays, joins, nearest neighbour, clustering, density, raster calculator, zonal statistics. Results remember how they were made; chain tools into recipes."
+    },
+    {
+      "id": "imagery",
+      "chapter": "Satellite imagery",
+      "say": "Search satellite images for any place and date, mask clouds, and compute vegetation and other spectral indices. Follow a place through time, or compare two dates side by side, in linked panes.",
+      "caption": "Search satellite images for any place and date, mask clouds, compute spectral indices, follow change over time, and compare dates in linked panes."
+    },
+    {
+      "id": "terrain",
+      "chapter": "Terrain and 3D",
+      "say": "Terrain is built in: slope, aspect, hillshade and contours, elevation profiles along any line, water flow and watersheds, and a 3D view with building heights.",
+      "caption": "Slope, aspect, hillshade, contours, elevation profiles, flow and watersheds, and 3D with building heights."
+    },
+    {
+      "id": "routes",
+      "chapter": "Places, routes and people",
+      "say": "Find places and addresses, and get directions, even offline. See how far you can drive in five or ten minutes, and how many people live inside that area. You can also optimise the order of many stops, and build travel time matrices.",
+      "caption": "Search places and get directions, even offline. See how far you can drive in 5 or 10 minutes and how many people live there. Optimise stops and build travel matrices."
+    },
+    {
+      "id": "print",
+      "chapter": "Style, print and share",
+      "say": "Style layers by category or by value, as choropleths or heatmaps, with labels, legends and charts that filter the map. Design a print layout and export it to PDF, S V G or an image. Or publish a read only web map, and share it with a link.",
+      "caption": "Style by category or value, choropleths and heatmaps, with labels, legends and charts. Export print layouts to PDF, SVG or images, or share a web map with a link."
+    },
+    {
+      "id": "anywhere",
+      "chapter": "Anywhere in the world",
+      "say": "Need somewhere new? Start a project anywhere in the world. Basemaps, search, buildings and roads, directions, elevation and population come from free public data, and everything you fetch is saved in the project, so it is there next time, even offline.",
+      "caption": "Start a project anywhere. Basemaps, search, buildings, roads, directions, elevation and population come from free public data."
+    },
+    {
+      "id": "offline",
+      "chapter": "Works offline",
+      "say": "And when the network goes, nothing stops. Install a signed region pack for a city or a whole country, choose only the parts you need, and every tool keeps working with the cable unplugged. Projects can be packed into a single file, and moved to another computer.",
+      "caption": "Install a signed region pack for a city or a country, choose the parts you need, and keep working unplugged. Pack a project into one file to move it."
+    },
+    {
+      "id": "web",
+      "chapter": "Desktop and web",
+      "say": "Prefer the browser? The web app has the same workspace and the same project format. Create a free account, start on any map, and open the same project on the desktop later.",
+      "caption": "The web app has the same workspace and project format. Create a free account, and open the same project on the desktop later."
+    },
+    {
+      "id": "outro",
+      "chapter": "Get Solvor GIS",
+      "kind": "title",
+      "say": "Solvor G I S is free and open source, for Windows, Linux and the web. Download it at G I S dot solvor dot co dot in.",
+      "caption": "Free and open source, for Windows, Linux and the web. Download it at gis.solvor.co.in"
+    }
+  ]
+}

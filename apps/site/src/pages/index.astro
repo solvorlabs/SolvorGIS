@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import Contours from "../components/Contours.astro";
-import { SITE, deb, installer } from "../data/site";
+import { SITE, VIDEO, appSchema, deb, installer, videoSchema } from "../data/site";
 
 const legend = [
   { title: "Explore the map", sw: "fill", items: ["Layers and groups, street, satellite and terrain basemaps", "Identify, highlight and select by click, box, polygon or distance", "Bookmarks, coordinates, measurement, split view with linked panes"] },
@@ -13,7 +13,7 @@ const legend = [
   { title: "Print and publish", sw: "water", items: ["Styles, labels, legends and charts that filter the map", "Print layouts to PDF, SVG, PNG, JPEG and georeferenced GeoTIFF", "Publish a read-only web map with a link"] },
 ];
 ---
-<Base title={SITE.name} description="Solvor GIS is a desktop GIS for public data that works fully offline: maps, editing, analysis, imagery, terrain, routing and print, with a web app on the same projects. Free download for Windows and Linux.">
+<Base title={SITE.name} description="Free, open-source GIS for Windows and Linux that works offline: maps, editing, spatial analysis, satellite imagery, terrain, routing and print, plus a web app." schema={[appSchema(), videoSchema()]}>
   <section class="hero">
     <Contours />
     <span class="coord" style="right: 3%; top: 14%">52.0116° N · 4.3571° E</span>
@@ -32,13 +32,41 @@ const legend = [
           </a>
           <a class="btn" href="/try/">Try it online</a>
         </div>
-        <p class="meta">Free · No account needed on the desktop · Windows 11 x64 and Ubuntu 24.04 x64</p>
+        <p class="meta">Free and open source (MIT) · No account needed on the desktop · Windows 11 x64 and Ubuntu 24.04 x64</p>
       </div>
       <div class="shot">
-        <img src="/screens/workspace.png" alt="The Solvor GIS workspace: a city map with buildings, roads and water, the layer list on the left and the Analyze panel on the right." width="1600" height="1000" />
+        <img src="/screens/workspace.webp" alt="The Solvor GIS workspace: a city map with buildings, roads and water, the layer list on the left and the Analyze panel on the right." width="1600" height="1000" fetchpriority="high" />
       </div>
     </div>
   </section>
+
+  <section class="band" id="tour">
+    <div class="wrap">
+      <h2>See it in action</h2>
+      <p class="section-lede">A five-minute tour of every part of Solvor GIS, recorded in the real app. Captions are in the picture; pick a chapter to jump to it.</p>
+      <div class="tour">
+        <div class="shot video">
+          <video id="tour-video" controls preload="none" playsinline poster={VIDEO.poster} width="1920" height="1080">
+            <source src={VIDEO.url} type="video/mp4" />
+            <track kind="captions" srclang="en" label="English" src={VIDEO.captions} />
+            Your browser can't play this video. <a href={VIDEO.url}>Download it</a> instead.
+          </video>
+        </div>
+        <ol class="chapters">
+          {VIDEO.chapters.map(([t, name]) => <li><button type="button" data-t={t}><span class="mono">{t}</span>{name}</button></li>)}
+        </ol>
+      </div>
+    </div>
+  </section>
+  <script is:inline>
+    (() => {
+      const v = document.getElementById("tour-video");
+      const go = (t) => { const s = String(t).split(":").reduce((a, x) => a * 60 + Number(x), 0); if (!Number.isFinite(s)) return; v.currentTime = s; v.play().catch(() => {}); };
+      document.querySelectorAll(".chapters button").forEach((b) => b.addEventListener("click", () => go(b.dataset.t)));
+      const q = new URLSearchParams(location.search).get("t");
+      if (q && location.hash === "#tour") go(q);
+    })();
+  </script>
 
   <section class="band" id="features">
     <div class="wrap">
@@ -73,7 +101,7 @@ const legend = [
           <li>No telemetry</li>
         </ul>
       </div>
-      <div class="shot"><img src="/screens/directions.png" alt="Directions from the station to the town hall on a street map, with a drive-time area and the number of people who live within it." width="1600" height="1000" loading="lazy" /></div>
+      <div class="shot"><img src="/screens/directions.webp" alt="Directions from the station to the town hall on a street map, with a drive-time area and the number of people who live within it." width="1600" height="1000" loading="lazy" /></div>
     </div>
   </section>
 
@@ -84,7 +112,7 @@ const legend = [
         <p class="section-lede">Outside your installed regions, the same panels use free public services: basemaps, place search, OpenStreetMap layers for the view, directions and drive-time areas, elevation and population, for any place on Earth.</p>
         <p>Every download shows its progress and can be cancelled; layers you fetch are saved in the project and work offline afterwards.</p>
       </div>
-      <div class="shot"><img src="/screens/anywhere.png" alt="Browse Data showing layers available for a city outside the installed region, with a download in progress." width="1600" height="1000" loading="lazy" /></div>
+      <div class="shot"><img src="/screens/anywhere.webp" alt="Browse Data showing layers available for a city outside the installed region, with a download in progress." width="1600" height="1000" loading="lazy" /></div>
     </div>
   </section>
 
@@ -92,9 +120,9 @@ const legend = [
     <div class="wrap">
       <h2>See it in use</h2>
       <div class="gallery">
-        <figure><div class="shot"><img src="/screens/terrain.png" alt="3D terrain with building heights." width="1600" height="1000" loading="lazy" /></div><figcaption>3D terrain and buildings, offline.</figcaption></figure>
-        <figure><div class="shot"><img src="/screens/imagery.png" alt="Two satellite images of the same area side by side in linked panes." width="1600" height="1000" loading="lazy" /></div><figcaption>Compare two satellite dates with linked panes.</figcaption></figure>
-        <figure><div class="shot"><img src="/screens/print.png" alt="A print layout with title, legend, north arrow and scale bar." width="1600" height="1000" loading="lazy" /></div><figcaption>Print layouts to PDF, SVG and images.</figcaption></figure>
+        <figure><div class="shot"><img src="/screens/terrain.webp" alt="3D terrain with building heights." width="1600" height="1000" loading="lazy" /></div><figcaption>3D terrain and buildings, offline.</figcaption></figure>
+        <figure><div class="shot"><img src="/screens/imagery.webp" alt="Two satellite images of the same area side by side in linked panes." width="1600" height="1000" loading="lazy" /></div><figcaption>Compare two satellite dates with linked panes.</figcaption></figure>
+        <figure><div class="shot"><img src="/screens/print.webp" alt="A print layout with title, legend, north arrow and scale bar." width="1600" height="1000" loading="lazy" /></div><figcaption>Print layouts to PDF, SVG and images.</figcaption></figure>
       </div>
     </div>
   </section>
