@@ -2,7 +2,8 @@ import release from "./release.json";
 
 export const SITE = {
   name: "Solvor GIS",
-  short: "SGIS",
+  /** Other ways people write the name (structured data, so searches for them find this site). */
+  alternateNames: ["SolvorGIS", "Solvor-GIS", "SGIS"],
   company: "Solvor",
   companyUrl: "https://solvor.co.in",
   url: "https://gis.solvor.co.in",
@@ -10,6 +11,8 @@ export const SITE = {
   downloads: release.baseUrl,
   email: "contactus.solvor@gmail.com",
   github: "https://github.com/solvorlabs/SolvorGIS",
+  /** Official profiles of Solvor and Solvor GIS (schema.org sameAs). Add social profiles here. */
+  profiles: ["https://github.com/solvorlabs/SolvorGIS"],
   /** The newest release; each download row shows the version of its own file. */
   version: release.version,
   released: "2026-12-02",
@@ -71,7 +74,7 @@ export function appSchema(): Record<string, unknown> {
     "@type": "SoftwareApplication",
     "@id": `${SITE.url}/#software`,
     name: SITE.name,
-    alternateName: SITE.short,
+    alternateName: SITE.alternateNames,
     description: SEO.summary,
     url: `${SITE.url}/`,
     applicationCategory: "DesignApplication",
@@ -94,7 +97,7 @@ export function appSchema(): Record<string, unknown> {
       "Web app with the same projects",
     ],
     publisher: { "@id": `${SITE.companyUrl}/#organization` },
-    sameAs: [SITE.github],
+    sameAs: SITE.profiles,
   };
 }
 

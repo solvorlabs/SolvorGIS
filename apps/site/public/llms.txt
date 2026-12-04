@@ -1,6 +1,6 @@
 # Solvor GIS
 
-> Solvor GIS is free, open-source (MIT) GIS software for Windows, Linux and the web. It makes maps, imports and edits geographic data, runs spatial analysis, searches satellite imagery, works with terrain and water, gives directions and drive-time areas, estimates population and prints maps. Once a region is installed it works fully offline; online, the same tools work anywhere using free public data. Built by Solvor (https://solvor.co.in).
+> Solvor GIS is free, open-source (MIT) GIS software for Windows, Linux and the web. It makes maps, imports and edits geographic data, runs spatial analysis, searches satellite imagery, works with terrain and water, gives directions and drive-time areas, estimates population and prints maps. Once a region is installed it works fully offline; online, the same tools work anywhere using free public data. Also written SolvorGIS or SGIS. Built by Solvor (https://solvor.co.in).
 
 - Version 0.2.0. Desktop: Windows 11 x64 installer; Linux x64 .deb (Ubuntu 24.04 or later) and AppImage. Web app: https://trygis.solvor.co.in
 - Data formats: Shapefile, GeoJSON, GeoPackage, KML/KMZ, CSV, Excel, GeoTIFF, Cloud Optimized GeoTIFF, JPEG2000, GeoParquet; services: WMS, WFS, OGC API, REST, STAC.

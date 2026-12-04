@@ -24,9 +24,9 @@ const full = title === SITE.name ? `${SITE.name}: ${SEO.tagline}` : `${title} ·
 const canonical = new URL(path, SITE.url).toString();
 const imageUrl = new URL(image, SITE.url).toString();
 const org = { "@type": "Organization", "@id": `${SITE.companyUrl}/#organization`, name: SITE.company, url: SITE.companyUrl,
-  email: SITE.email, logo: new URL("/icons/icon-512.png", SITE.url).toString(), sameAs: [SITE.github] };
+  email: SITE.email, logo: new URL("/icons/icon-512.png", SITE.url).toString(), sameAs: SITE.profiles };
 const graph: Record<string, unknown>[] = [
-  { "@type": "WebSite", "@id": `${SITE.url}/#website`, url: `${SITE.url}/`, name: SITE.name, alternateName: SITE.short,
+  { "@type": "WebSite", "@id": `${SITE.url}/#website`, url: `${SITE.url}/`, name: SITE.name, alternateName: SITE.alternateNames,
     description: SEO.summary, inLanguage: "en", publisher: { "@id": org["@id"] } },
   org,
   { "@type": "WebPage", "@id": `${canonical}#webpage`, url: canonical, name: full, description, inLanguage: "en",

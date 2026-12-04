@@ -85,6 +85,7 @@ To host the website and web app yourself, see [infra/vm/README.md](infra/vm/READ
 | `pipelines/public-data` | Builders for signed data sets, region packs and fixtures |
 | `fixtures` | Small test fixtures and the signed manifest for large ones |
 | `tests` | End-to-end gates, Playwright specs and toolchain proofs |
+| `benchmarks` | Speed, memory and size benchmarks, with the latest results |
 | `docs` | Developer setup, [decision records](docs/decisions/README.md), licences, release notes and plans |
 | `infra` | Local services, production-like staging and self-hosting |
 | `config` | Per-environment configuration for the hosted API |

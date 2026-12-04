@@ -6,6 +6,7 @@
 | End-to-end gates: real hosted web app and real desktop app, checked against independent oracles | `tests/gates/<area>/gate.py` and `tests/e2e/<area>-*.spec.ts` | `pixi run gate-<area>` |
 | Toolchain proofs: GDAL drivers, bundle sizes, routing worker, print, shell, installer | `tests/proofs` ([README](proofs/README.md)) | `pixi run bench` |
 | Cartography rendering cases | `tests/cartography/cases.json` | `cargo test -p solvor-workspace-data --test cartography` |
+| Speed, memory and size benchmarks (separate from the pass/fail tests) | `benchmarks` ([README](../benchmarks/README.md)) | `pixi run benchmark` |
 | Fixture server for web-service tests (WMS, WFS, OGC API, REST) | `tests/services/fixture_server.py` | started by the gates |
 
 ## End-to-end gates
