@@ -3,10 +3,11 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { COMPARISONS } from "../data/compare";
 import { SITE } from "../data/site";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const sources = Object.keys(import.meta.glob("./**/*.{astro,md}")).filter((k) => !k.endsWith("/404.astro"));
+const sources = Object.keys(import.meta.glob("./**/*.{astro,md}")).filter((k) => !k.endsWith("/404.astro") && !k.includes("["));
 
 function route(key: string): string {
   const p = key.replace(/^\.\//, "").replace(/\.(astro|md)$/, "").replace(/(^|\/)index$/, "");
@@ -24,8 +25,11 @@ function lastmod(key: string): string {
 }
 
 export function GET() {
+  // Dynamic routes: one URL per entry, dated by the data file they are built from.
+  const compare = COMPARISONS.map((c) => ({ loc: new URL(`/compare/${c.slug}/`, SITE.url).toString(), lastmod: lastmod("../data/compare.ts") }));
   const urls = sources
     .map((k) => ({ loc: new URL(route(k), SITE.url).toString(), lastmod: lastmod(k) }))
+    .concat(compare)
     .sort((a, b) => a.loc.length - b.loc.length || a.loc.localeCompare(b.loc));
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

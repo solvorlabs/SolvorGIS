@@ -6,6 +6,7 @@
 - Data formats: Shapefile, GeoJSON, GeoPackage, KML/KMZ, CSV, Excel, GeoTIFF, Cloud Optimized GeoTIFF, JPEG2000, GeoParquet; services: WMS, WFS, OGC API, REST, STAC.
 - Built on GDAL, PROJ, GEOS, MapLibre GL JS, Valhalla (routing), Cairo (print) and Tauri (desktop shell).
 - Source code: https://github.com/solvorlabs/SolvorGIS
+- Solvor on social media: @solvorlabs on Instagram, X (Twitter) and LinkedIn
 
 ## Docs
 
@@ -17,6 +18,7 @@
 - [Features in detail](https://gis.solvor.co.in/docs/features/): every tool and supported format
 - [System requirements](https://gis.solvor.co.in/requirements/)
 - [FAQ and troubleshooting](https://gis.solvor.co.in/faq/)
+- [Compared with QGIS, ArcGIS and Google Earth Pro](https://gis.solvor.co.in/compare/): when Solvor GIS fits and when another tool is the better choice
 
 ## Optional
 

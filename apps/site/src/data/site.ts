@@ -11,8 +11,13 @@ export const SITE = {
   downloads: release.baseUrl,
   email: "contactus.solvor@gmail.com",
   github: "https://github.com/solvorlabs/SolvorGIS",
-  /** Official profiles of Solvor and Solvor GIS (schema.org sameAs). Add social profiles here. */
-  profiles: ["https://github.com/solvorlabs/SolvorGIS"],
+  /** Solvor's social profiles (@solvorlabs), shown in the footer and in structured data. */
+  social: [
+    { label: "Instagram", url: "https://www.instagram.com/solvorlabs/" },
+    { label: "X (Twitter)", url: "https://x.com/solvorlabs" },
+    { label: "LinkedIn", url: "https://www.linkedin.com/company/solvorlabs/" },
+  ],
+  twitter: "@solvorlabs",
   /** The newest release; each download row shows the version of its own file. */
   version: release.version,
   released: "2026-12-02",
@@ -97,7 +102,7 @@ export function appSchema(): Record<string, unknown> {
       "Web app with the same projects",
     ],
     publisher: { "@id": `${SITE.companyUrl}/#organization` },
-    sameAs: SITE.profiles,
+    sameAs: [SITE.github],
   };
 }
 

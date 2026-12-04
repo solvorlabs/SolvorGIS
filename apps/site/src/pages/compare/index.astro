@@ -1,0 +1,40 @@
+---
+import Base from "../../layouts/Base.astro";
+import { CHECKED, COMPARISONS, OVERVIEW } from "../../data/compare";
+import { SITE } from "../../data/site";
+
+const list = { "@type": "ItemList", itemListElement: COMPARISONS.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: `Solvor GIS vs ${c.name}`, url: new URL(`/compare/${c.slug}/`, SITE.url).toString() })) };
+---
+<Base title="Compare GIS software: QGIS, ArcGIS and Google Earth Pro" description="How Solvor GIS, a free and open-source offline GIS, compares with QGIS, ArcGIS Pro and ArcGIS Online, and Google Earth Pro, and when each one is the better choice." schema={[list]} breadcrumbs={[["Home", "/"], ["Compare", "/compare/"]]}>
+  <div class="wrap">
+    <header class="page-head">
+      <h1>How Solvor GIS compares</h1>
+      <p>Solvor GIS is a free, open-source GIS for Windows, Linux and the web that works fully offline once a region is installed. Here is how it stands next to the tools people usually weigh it against, including where they are the better choice.</p>
+    </header>
+
+    <div class="compare-cards">
+      {COMPARISONS.map((c) => (
+        <a class="compare-card" href={`/compare/${c.slug}/`}>
+          <h2>Solvor GIS vs {c.name}</h2>
+          <p>{c.description}</p>
+        </a>
+      ))}
+    </div>
+
+    <h2>Side by side</h2>
+    <div class="table-wrap compare">
+      <table>
+        <thead><tr><th scope="col"></th><th scope="col">Solvor GIS</th>{COMPARISONS.map((c) => <th scope="col">{c.short}</th>)}</tr></thead>
+        <tbody>
+          {OVERVIEW.map((r) => (
+            <tr><th scope="row">{r.topic}</th><td>{r.solvor}</td>{COMPARISONS.map((c) => <td>{r.others[c.slug]}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <section class="prose compare-more">
+      <p class="fine">Information about other products comes from their public documentation as of {CHECKED} and may have changed. {COMPARISONS.map((c) => c.trademark).join(" ")} Solvor is not affiliated with or endorsed by their makers.</p>
+    </section>
+  </div>
+</Base>

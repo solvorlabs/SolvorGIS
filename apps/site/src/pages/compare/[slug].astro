@@ -1,0 +1,71 @@
+---
+import Base from "../../layouts/Base.astro";
+import { CHECKED, COMPARISONS, type Comparison } from "../../data/compare";
+import { SITE } from "../../data/site";
+
+export function getStaticPaths() {
+  return COMPARISONS.map((c) => ({ params: { slug: c.slug }, props: { c } }));
+}
+const { c } = Astro.props as { c: Comparison };
+const others = COMPARISONS.filter((x) => x.slug !== c.slug);
+const faqSchema = { "@type": "FAQPage", mainEntity: c.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) };
+---
+<Base title={c.title} description={c.description} schema={[faqSchema]} ogType="article"
+  breadcrumbs={[["Home", "/"], ["Compare", "/compare/"], [`Solvor GIS vs ${c.name}`, `/compare/${c.slug}/`]]}>
+  <div class="wrap">
+    <header class="page-head">
+      <p class="crumbs"><a href="/compare/">Compare GIS software</a></p>
+      <h1>Solvor GIS vs {c.name}</h1>
+      <p>{c.lede}</p>
+    </header>
+
+    <h2>At a glance</h2>
+    <div class="table-wrap compare">
+      <table>
+        <thead><tr><th scope="col"></th><th scope="col">Solvor GIS</th><th scope="col">{c.short}</th></tr></thead>
+        <tbody>
+          {c.rows.map(([topic, ours, theirs]) => (
+            <tr><th scope="row">{topic}</th><td>{ours}</td><td>{theirs}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="fits">
+      <section>
+        <h2>Choose Solvor GIS when</h2>
+        <ul>{c.solvorFits.map((x) => <li>{x}</li>)}</ul>
+      </section>
+      <section>
+        <h2>Choose {c.name} when</h2>
+        <ul>{c.otherFits.map((x) => <li>{x}</li>)}</ul>
+      </section>
+    </div>
+
+    <section class="prose">
+      <h2>Using both</h2>
+      <p>{c.together}</p>
+
+      <h2>Questions</h2>
+      {c.faqs.map((f) => (
+        <details>
+          <summary>{f.q}</summary>
+          <p>{f.a}</p>
+        </details>
+      ))}
+    </section>
+
+    <section class="cta compare-cta">
+      <h2>Try Solvor GIS {SITE.version}</h2>
+      <div class="btn-row">
+        <a class="btn primary" href="/download/">Download for Windows and Linux</a>
+        <a class="btn" href="/try/">Try it in your browser</a>
+      </div>
+    </section>
+
+    <section class="prose compare-more">
+      <p>Also compared: {others.map((o, i) => <>{i ? " and " : ""}<a href={`/compare/${o.slug}/`}>Solvor GIS vs {o.name}</a></>)}.</p>
+      <p class="fine">Information about {c.name} comes from its public documentation as of {CHECKED} and may have changed. Spotted something out of date? Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. {c.trademark} Solvor is not affiliated with or endorsed by its makers.</p>
+    </section>
+  </div>
+</Base>
