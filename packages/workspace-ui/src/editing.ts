@@ -9,6 +9,7 @@
 import type { Map as MlMap, MapMouseEvent } from "maplibre-gl";
 import type { LngLat } from "./geo";
 import type { Workspace } from "./store";
+import { setMapOverlayData } from "./style";
 import { loadEditTarget, runEdit } from "./userdata";
 
 const SNAP_PX = 10;
@@ -125,15 +126,13 @@ export function snappedPoint(map: MlMap, ws: Workspace, e: MapMouseEvent): LngLa
 }
 
 export function setOverlay(map: MlMap, shape: GeoJSON.Geometry | null, showVertices: boolean, snapAt: LngLat | null = null): void {
-  const src = map.getSource("edit") as { setData?: (d: unknown) => void } | undefined;
-  if (!src?.setData) return;
   const features: GeoJSON.Feature[] = [];
   if (shape) {
     features.push({ type: "Feature", properties: { role: "shape" }, geometry: shape });
     if (showVertices) for (const v of vertices(shape)) features.push({ type: "Feature", properties: { role: "vertex" }, geometry: { type: "Point", coordinates: v } });
   }
   if (snapAt) features.push({ type: "Feature", properties: { role: "snap" }, geometry: { type: "Point", coordinates: snapAt } });
-  src.setData({ type: "FeatureCollection", features });
+  setMapOverlayData(map, "edit", { type: "FeatureCollection", features });
 }
 
 /** Attach the drag-based editing tools; returns a cleanup function. */

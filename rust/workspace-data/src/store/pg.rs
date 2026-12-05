@@ -6,7 +6,7 @@
 
 use anyhow::{Context, Result, anyhow, bail};
 use serde_json::{Map, Value};
-use sqlx::{PgPool, Postgres, Row, Transaction, postgres::PgRow};
+use sqlx::{Connection, PgPool, Postgres, Row, Transaction, postgres::PgRow};
 use tokio::runtime::Handle;
 
 use super::{
@@ -347,6 +347,65 @@ impl FeatureStore for PgStore {
             }
             tx.commit().await?;
             Ok(ids)
+        })
+    }
+
+    fn insert_staged(&self, rec: &DatasetRecord, feats: &[NewFeature]) -> Result<()> {
+        if feats.is_empty() {
+            return Ok(());
+        }
+        if feats.iter().any(|f| f.fid.is_some()) {
+            return self.insert(rec, feats).map(|_| ());
+        }
+        self.run(async {
+            let mut conn = self.pool.acquire().await?;
+            let mut tx = conn.begin().await?;
+            let srid = Self::srid(&mut tx, rec).await?;
+            let mut columns = vec![qi("geom")];
+            let mut values = vec![format!("ST_GeomFromWKB(wkb, {srid})")];
+            let mut params = vec!["$1::bytea[]".to_owned()];
+            let mut aliases = vec!["wkb".to_owned()];
+            for (i, field) in rec.fields.iter().enumerate() {
+                let alias = format!("value_{i}");
+                let ty = field.ty.postgres();
+                let (param_ty, value) = match field.ty {
+                    FieldType::Date | FieldType::DateTime => ("TEXT", format!("{alias}::{ty}")),
+                    _ => (ty, alias.clone()),
+                };
+                columns.push(qi(&field.name));
+                values.push(value);
+                params.push(format!("${}::{param_ty}[]", i + 2));
+                aliases.push(alias);
+            }
+            aliases.push("seq".to_owned());
+            // Let the database assign the same IDs in input order. Only one round trip is
+            // needed for this batch, with one parameter per column regardless of row count.
+            let sql = format!(
+                "INSERT INTO {} ({}) SELECT {} FROM unnest({}) WITH ORDINALITY AS input({}) ORDER BY seq",
+                tbl(&rec.id),
+                columns.join(", "),
+                values.join(", "),
+                params.join(", "),
+                aliases.join(", "),
+            );
+            let mut q = sqlx::query(&sql).bind(feats.iter().map(|f| f.wkb.as_deref()).collect::<Vec<_>>());
+            for field in &rec.fields {
+                let values = feats
+                    .iter()
+                    .map(|f| coerce(f.props.get(&field.name).unwrap_or(&Value::Null), field.ty))
+                    .collect::<Result<Vec<_>>>()?;
+                q = match field.ty {
+                    FieldType::Integer => q.bind(values.iter().map(Value::as_i64).collect::<Vec<_>>()),
+                    FieldType::Real => q.bind(values.iter().map(Value::as_f64).collect::<Vec<_>>()),
+                    FieldType::Boolean => q.bind(values.iter().map(Value::as_bool).collect::<Vec<_>>()),
+                    _ => q.bind(values.iter().map(|v| v.as_str().map(str::to_owned)).collect::<Vec<_>>()),
+                };
+            }
+            q.execute(&mut *tx).await?;
+            tx.commit().await?;
+            // Large batches can leave a several-megabyte write buffer on an idle connection.
+            conn.shrink_buffers();
+            Ok(())
         })
     }
 

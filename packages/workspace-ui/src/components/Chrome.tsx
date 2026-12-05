@@ -102,21 +102,27 @@ function usePlaces(ws: Workspace, query: string): { commands: Command[]; message
   const api = useWs(ws, (s) => s.transport.data?.location);
   const projectId = useWs(ws, (s) => s.projectId);
   const [res, setRes] = useState<{ commands: Command[]; message: string | null }>({ commands: [], message: null });
-  const seq = useRef(0);
   useEffect(() => {
     const q = query.trim();
     if (q.length < 2 || (!api && !onlineAllowed(ws.getState()))) {
       setRes({ commands: [], message: null });
       return;
     }
-    const n = ++seq.current;
+    const localDelay = 32;
+    const onlineDelay = 180;
+    const onlineAt = performance.now() + onlineDelay;
+    const request = new AbortController();
+    const { signal } = request;
+    let onlineTimer: ReturnType<typeof setTimeout> | undefined;
     const t = setTimeout(() => {
       const b = ws.getState().mapApi?.bounds();
       const near: [number, number] | undefined = b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : undefined;
-      const coords = api && /\d/.test(q) ? api.coordinates(q).catch(() => null) : Promise.resolve(null);
-      const local = api ? api.search(projectId, { q, near, limit: 6 }).catch(() => null) : Promise.resolve(null);
+      const coords = api && /\d/.test(q)
+        ? api.coordinates(q, undefined, signal).catch(() => null)
+        : Promise.resolve(null);
+      const local = api ? api.search(projectId, { q, near, limit: 6 }, signal).catch(() => null) : Promise.resolve(null);
       void Promise.all([local, coords]).then(([r, c]) => {
-        if (n !== seq.current) return;
+        if (signal.aborted) return;
         const out: Command[] = [];
         const mark = (lon: number, lat: number, label: string) => ws.setState({ overlay: { ...ws.getState().overlay, place: { lon, lat, label } } });
         for (const [i, cand] of (c?.candidates ?? []).entries()) {
@@ -165,9 +171,9 @@ function usePlaces(ws: Workspace, query: string): { commands: Command[]; message
         const st = ws.getState();
         const away = near ? outsideRegion(near, st.catalog.region.bbox) : false;
         if (!onlineAllowed(st) || (!away && (r?.hits?.length ?? 0) > 0) || c?.candidates?.length) return;
-        void searchPlaces(q, near, 6)
+        const searchOnline = () => void searchPlaces(q, near, 6, signal)
           .then((places) => {
-            if (n !== seq.current || !places.length) return;
+            if (signal.aborted || !places.length) return;
             const known = new Set((r?.hits ?? []).map((h) => h.name.toLowerCase()));
             const online: Command[] = places
               .filter((p) => !known.has(p.name.toLowerCase()))
@@ -186,9 +192,16 @@ function usePlaces(ws: Workspace, query: string): { commands: Command[]; message
             setRes({ commands: [...out, ...online], message: null });
           })
           .catch(() => undefined);
+        const wait = onlineAt - performance.now();
+        if (wait > 0) onlineTimer = setTimeout(searchOnline, wait);
+        else searchOnline();
       });
-    }, 180);
-    return () => clearTimeout(t);
+    }, api ? localDelay : onlineDelay);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(onlineTimer);
+      request.abort();
+    };
   }, [api, projectId, query, ws]);
   return res;
 }

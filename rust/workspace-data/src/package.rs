@@ -329,8 +329,9 @@ pub fn estimate(ds: &DataSet, store: Option<&dyn FeatureStore>, r: &PackageReque
         if let Some((path, len, _)) = ds.file(&rel) {
             // Share of features inside the area (R-tree counts), applied to the file size.
             let share = feature_share(&path, &layers, r.bbox).unwrap_or(frac);
+            let len = feature_store_size(&path, &rel, len);
             entries.push(EstimateEntry {
-                path: rel,
+                path: package_feature_path(ds, &rel).into(),
                 role: "features".into(),
                 bytes: ((len as f64) * share) as u64 + 98_304,
                 exact: false,
@@ -402,6 +403,24 @@ pub fn estimate(ds: &DataSet, store: Option<&dyn FeatureStore>, r: &PackageReque
     })
 }
 
+fn plain_feature_path(path: &str) -> Option<&str> {
+    path.strip_suffix(".zip").filter(|name| name.ends_with(".gpkg"))
+}
+
+fn package_feature_path<'a>(ds: &DataSet, path: &'a str) -> &'a str {
+    plain_feature_path(path).filter(|plain| ds.file(plain).is_none()).unwrap_or(path)
+}
+
+fn feature_store_size(path: &Path, relative_path: &str, disk_bytes: u64) -> u64 {
+    // Package subsets are written as plain GeoPackages. Estimate their size using the original
+    // database length when the source is a seek-optimized ZIP.
+    let Some(member) = plain_feature_path(relative_path) else { return disk_bytes };
+    let member = member.rsplit('/').next().unwrap_or(member);
+    let Ok(file) = fs::File::open(path) else { return disk_bytes };
+    let Ok(mut archive) = zip::ZipArchive::new(file) else { return disk_bytes };
+    archive.by_name(member).map_or(disk_bytes, |file| file.size())
+}
+
 fn feature_share(path: &Path, layers: &[String], b: [f64; 4]) -> Result<f64> {
     use gdal::vector::LayerAccess;
     let ds = gdal::Dataset::open(path)?;
@@ -443,6 +462,54 @@ fn vector_translate(src: &Path, dst: &Path, args: &[&str]) -> Result<()> {
     Ok(())
 }
 
+fn omit_geopackage_envelope(mut geometry: Vec<u8>) -> Vec<u8> {
+    let Some([b'G', b'P', 0, flags]) = geometry.get(..4) else { return geometry };
+    // Compact standard, nonempty geometries. Byte order and the WKB payload are preserved.
+    if flags & 0xf0 != 0 {
+        return geometry;
+    }
+    let envelope_bytes = match (flags >> 1) & 7 {
+        1 => 32,
+        2 | 3 => 48,
+        4 => 64,
+        _ => return geometry,
+    };
+    let payload_start = 8 + envelope_bytes;
+    if geometry.len() > payload_start {
+        geometry[3] &= !0b1110;
+        geometry.drain(8..payload_start);
+    }
+    geometry
+}
+
+fn compact_feature_store(path: &Path) -> Result<()> {
+    use rusqlite::config::DbConfig::SQLITE_DBCONFIG_ENABLE_TRIGGER;
+    use rusqlite::functions::FunctionFlags;
+    use rusqlite::{Connection, OpenFlags};
+
+    let mut db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+    db.create_scalar_function("solvor_without_envelope", 1, FunctionFlags::SQLITE_DETERMINISTIC, |ctx| {
+        Ok(ctx.get::<Option<Vec<u8>>>(0)?.map(omit_geopackage_envelope))
+    })?;
+    // GDAL has already populated the R-trees. Only this connection skips their update triggers
+    // while removing optional copies of bounds from the geometry headers.
+    db.set_db_config(SQLITE_DBCONFIG_ENABLE_TRIGGER, false)?;
+    let tx = db.transaction()?;
+    let layers = tx
+        .prepare("SELECT table_name, column_name FROM gpkg_geometry_columns ORDER BY table_name")?
+        .query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let quote = |name: &str| format!("\"{}\"", name.replace('"', "\"\""));
+    for (table, column) in layers {
+        let table = quote(&table);
+        let column = quote(&column);
+        tx.execute(&format!("UPDATE {table} SET {column} = solvor_without_envelope({column})"), [])?;
+    }
+    tx.commit()?;
+    db.execute_batch("VACUUM")?;
+    Ok(())
+}
+
 /// Build a package into `out` (a blob store). Returns the manifest.
 pub fn build(
     ds: &DataSet,
@@ -451,7 +518,7 @@ pub fn build(
     out: &Blobs,
     r: &PackageRequest,
 ) -> Result<Manifest> {
-    build_with(ds, store, user_blobs, out, r, None)
+    build_package(ds, store, user_blobs, out, r, None, true)
 }
 
 /// Build a package; `net` allows downloading the requested online basemap for the area.
@@ -463,11 +530,23 @@ pub fn build_with(
     r: &PackageRequest,
     net: Option<&NetPolicy>,
 ) -> Result<Manifest> {
+    build_package(ds, store, user_blobs, out, r, net, false)
+}
+
+fn build_package(
+    ds: &DataSet,
+    store: Option<&dyn FeatureStore>,
+    user_blobs: Option<&Blobs>,
+    out: &Blobs,
+    r: &PackageRequest,
+    net: Option<&NetPolicy>,
+    compact_features: bool,
+) -> Result<Manifest> {
     check_request(r)?;
     let id = crate::model::new_id();
     let work = out.tmp_dir()?.join(format!("build-{id}"));
     fs::create_dir_all(&work)?;
-    let res = build_inner(ds, store, user_blobs, out, r, &id, &work, net);
+    let res = build_inner(ds, store, user_blobs, out, r, &id, &work, net, compact_features);
     let _ = fs::remove_dir_all(&work);
     res
 }
@@ -500,6 +579,7 @@ fn build_inner(
     id: &str,
     work: &Path,
     net: Option<&NetPolicy>,
+    compact_features: bool,
 ) -> Result<Manifest> {
     let mut entries: Vec<ManifestEntry> = Vec::new();
     let put = |path: &str, file: &Path, role: &str, entries: &mut Vec<ManifestEntry>| -> Result<()> {
@@ -549,7 +629,23 @@ fn build_inner(
         ];
         args.extend(layers.iter().map(String::as_str));
         vector_translate(&path, &tmp, &args)?;
-        put(&rel, &tmp, "features", &mut entries)?;
+        if compact_features {
+            compact_feature_store(&tmp)?;
+        }
+        let plain = package_feature_path(ds, &rel);
+        put(plain, &tmp, "features", &mut entries)?;
+        if plain != rel {
+            if let Some(datasets) = catalog["datasets"].as_array_mut() {
+                for dataset in datasets.iter_mut().filter(|item| item["features"]["path"] == rel) {
+                    dataset["features"]["path"] = json!(plain);
+                }
+            }
+            if let Some(files) = catalog.pointer_mut("/products/tiles/files").and_then(Value::as_array_mut) {
+                for file in files.iter_mut().filter(|item| **item == rel) {
+                    *file = json!(plain);
+                }
+            }
+        }
     }
     if let Some(rel) = elevation_path(ds) {
         let (path, ..) = ds.file(&rel).ok_or_else(|| anyhow!("elevation missing"))?;

@@ -927,6 +927,56 @@ fn category_text(e: &Entry) -> String {
     }
 }
 
+fn compact_entry_rows(db: &Connection) -> Result<()> {
+    const DICTIONARY_COLUMNS: [&str; 8] =
+        ["kind", "class", "street", "postcode", "city", "importance", "osm_type", "layer"];
+    let mut encode = String::new();
+    let mut decode = String::new();
+    for column in DICTIONARY_COLUMNS {
+        let table = format!("entry_{column}");
+        db.execute_batch(&format!(
+            "CREATE TABLE {table}(id INTEGER PRIMARY KEY, value UNIQUE);
+             INSERT INTO {table}(value) SELECT {column} FROM entry_values WHERE {column} IS NOT NULL
+                 GROUP BY {column} ORDER BY count(*) DESC, {column};"
+        ))?;
+        encode.push_str(&format!(" LEFT JOIN {table} ON {table}.value = e.{column}"));
+        decode.push_str(&format!(" LEFT JOIN {table} ON {table}.id = e.{column}"));
+    }
+    let feature_id = |osm_type| {
+        format!(
+            "e.osm_id * 10 + CASE coalesce({osm_type}, 'node') WHEN 'node' THEN 1 WHEN 'way' THEN 2 WHEN 'relation' THEN 3 END"
+        )
+    };
+    let original_id = feature_id("e.osm_type");
+    let restored_id = feature_id("entry_osm_type.value");
+    db.execute_batch(&format!(
+        "CREATE TABLE entry_rows(
+            id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, class INTEGER, name TEXT,
+            aliases TEXT, street INTEGER, housenumber TEXT, postcode INTEGER, city INTEGER,
+            lon REAL NOT NULL, lat REAL NOT NULL, minx REAL, miny REAL,
+            maxx REAL, maxy REAL, importance INTEGER NOT NULL,
+            osm_type INTEGER, osm_id INTEGER NOT NULL, feature_id INTEGER,
+            layer INTEGER, admin_level INTEGER);
+         INSERT INTO entry_rows SELECT e.id, entry_kind.id, entry_class.id, e.name, e.aliases,
+            entry_street.id, e.housenumber, entry_postcode.id, entry_city.id, e.lon, e.lat,
+            e.minx, e.miny, e.maxx, e.maxy, entry_importance.id, entry_osm_type.id,
+            e.osm_id, nullif(e.feature_id, {original_id}), entry_layer.id, e.admin_level
+            FROM entry_values e {encode} ORDER BY e.id;
+         DROP TABLE entry_values;
+         CREATE VIEW entries AS SELECT e.id, entry_kind.value AS kind,
+            coalesce(entry_class.value, entry_kind.value) AS class,
+            coalesce(e.name, entry_street.value || ' ' || e.housenumber) AS name,
+            coalesce(e.aliases, '[]') AS aliases, entry_street.value AS street,
+            e.housenumber, entry_postcode.value AS postcode, entry_city.value AS city, e.lon, e.lat,
+            coalesce(e.minx, e.lon) AS minx, coalesce(e.miny, e.lat) AS miny,
+            coalesce(e.maxx, e.lon) AS maxx, coalesce(e.maxy, e.lat) AS maxy,
+            entry_importance.value AS importance, coalesce(entry_osm_type.value, 'node') AS osm_type,
+            e.osm_id, coalesce(e.feature_id, {restored_id}) AS feature_id,
+            entry_layer.value AS layer, e.admin_level FROM entry_rows e {decode};"
+    ))?;
+    Ok(())
+}
+
 /// Build the index at `out` (replaced). Returns entry counts.
 pub fn build(pbf: &Path, out: &Path, meta: &IndexMeta) -> Result<BuildStats> {
     let mut entries = read_entries(pbf, meta.bbox)?;
@@ -944,18 +994,20 @@ pub fn build(pbf: &Path, out: &Path, meta: &IndexMeta) -> Result<BuildStats> {
     let tmp = out.with_extension("sqlite.part");
     let _ = std::fs::remove_file(&tmp);
     let mut db = Connection::open(&tmp)?;
+    // Keep repeated values in lookup tables and expose the original row values through `entries`.
+    // Index single-character prefixes for house numbers.
     db.execute_batch(
         "PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA page_size=4096;
          CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
-         CREATE TABLE entries(
-            id INTEGER PRIMARY KEY, kind TEXT NOT NULL, class TEXT NOT NULL, name TEXT NOT NULL,
-            aliases TEXT NOT NULL, street TEXT, housenumber TEXT, postcode TEXT, city TEXT,
-            lon REAL NOT NULL, lat REAL NOT NULL, minx REAL NOT NULL, miny REAL NOT NULL,
-            maxx REAL NOT NULL, maxy REAL NOT NULL, importance REAL NOT NULL,
-            osm_type TEXT NOT NULL, osm_id INTEGER NOT NULL, feature_id INTEGER NOT NULL,
+         CREATE TEMP TABLE entry_values(
+            id INTEGER PRIMARY KEY, kind TEXT NOT NULL, class TEXT, name TEXT,
+            aliases TEXT, street TEXT, housenumber TEXT, postcode TEXT, city TEXT,
+            lon REAL NOT NULL, lat REAL NOT NULL, minx REAL, miny REAL,
+            maxx REAL, maxy REAL, importance REAL NOT NULL,
+            osm_type TEXT, osm_id INTEGER NOT NULL, feature_id INTEGER NOT NULL,
             layer TEXT, admin_level INTEGER);
          CREATE VIRTUAL TABLE entries_fts USING fts5(name, aliases, address, category, content='',
-            tokenize='unicode61 remove_diacritics 0', prefix='1 2 3');
+            tokenize='unicode61 remove_diacritics 0', prefix='1');
          CREATE VIRTUAL TABLE entries_rtree USING rtree(id, minx, maxx, miny, maxy);
          CREATE TABLE geoms(id INTEGER PRIMARY KEY, wkb BLOB NOT NULL);
          CREATE TABLE categories(term TEXT NOT NULL, class TEXT NOT NULL, label TEXT NOT NULL, PRIMARY KEY(term, class));",
@@ -965,7 +1017,7 @@ pub fn build(pbf: &Path, out: &Path, meta: &IndexMeta) -> Result<BuildStats> {
         let tx = db.transaction()?;
         {
             let mut ins = tx.prepare(
-                "INSERT INTO entries VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21)",
+                "INSERT INTO entry_values VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21)",
             )?;
             let mut fts = tx.prepare(
                 "INSERT INTO entries_fts(rowid, name, aliases, address, category) VALUES (?1,?2,?3,?4,?5)",
@@ -974,26 +1026,35 @@ pub fn build(pbf: &Path, out: &Path, meta: &IndexMeta) -> Result<BuildStats> {
             let mut adm = tx.prepare("INSERT INTO geoms VALUES (?1,?2)")?;
             for (i, e) in entries.iter().enumerate() {
                 let id = i as i64 + 1;
-                let al: Vec<serde_json::Value> =
-                    e.aliases.iter().map(|(k, v)| serde_json::json!({"key": k, "value": v})).collect();
+                let aliases = if e.aliases.is_empty() {
+                    None
+                } else {
+                    let aliases: Vec<_> =
+                        e.aliases.iter().map(|(k, v)| serde_json::json!({"key": k, "value": v})).collect();
+                    Some(serde_json::to_string(&aliases)?)
+                };
+                let address_name = e.kind == "address"
+                    && e.street.as_deref().zip(e.housenumber.as_deref()).is_some_and(|(street, house)| {
+                        e.name.strip_prefix(street).and_then(|rest| rest.strip_prefix(' ')) == Some(house)
+                    });
                 ins.execute(params![
                     id,
                     e.kind,
-                    e.class,
-                    e.name,
-                    serde_json::to_string(&al)?,
+                    (e.class != e.kind).then_some(e.class.as_str()),
+                    (!address_name).then_some(e.name.as_str()),
+                    aliases,
                     e.street,
                     e.housenumber,
                     e.postcode,
                     e.city,
                     e.lon,
                     e.lat,
-                    e.bbox[0],
-                    e.bbox[1],
-                    e.bbox[2],
-                    e.bbox[3],
+                    (e.bbox[0] != e.lon).then_some(e.bbox[0]),
+                    (e.bbox[1] != e.lat).then_some(e.bbox[1]),
+                    (e.bbox[2] != e.lon).then_some(e.bbox[2]),
+                    (e.bbox[3] != e.lat).then_some(e.bbox[3]),
                     e.importance,
-                    e.osm_type,
+                    (e.osm_type != "node").then_some(e.osm_type),
                     e.osm_id,
                     e.feature_id,
                     e.layer,
@@ -1037,6 +1098,7 @@ pub fn build(pbf: &Path, out: &Path, meta: &IndexMeta) -> Result<BuildStats> {
                 m.execute(params![k, v])?;
             }
         }
+        compact_entry_rows(&tx)?;
         tx.commit()?;
     }
     db.execute_batch("INSERT INTO entries_fts(entries_fts) VALUES('optimize'); VACUUM;")?;

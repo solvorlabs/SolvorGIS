@@ -23,7 +23,7 @@
 //! directory (disk-backed mode), within the job's scratch budget.
 
 use std::{
-    cmp::Ordering,
+    cmp::{Ordering, Reverse},
     collections::{BinaryHeap, VecDeque},
     fs::File,
     marker::PhantomData,
@@ -106,19 +106,12 @@ impl<T: Copy + Default> Store<T> {
     }
 }
 
-#[derive(Clone, Copy, PartialEq)]
-struct Cell(f64, u32);
-impl Eq for Cell {}
-impl Ord for Cell {
-    fn cmp(&self, o: &Self) -> Ordering {
-        // Min-heap on elevation, then on index for determinism.
-        o.0.total_cmp(&self.0).then_with(|| o.1.cmp(&self.1))
-    }
-}
-impl PartialOrd for Cell {
-    fn partial_cmp(&self, o: &Self) -> Option<Ordering> {
-        Some(self.cmp(o))
-    }
+fn flood_priority(z: f64, index: usize) -> Reverse<(i64, u32)> {
+    // Transform the float bits once, using f64::total_cmp's signed ordering. Equal elevations
+    // still pop in cell-index order. The cell keeps its original elevation in the DEM.
+    let bits = z.to_bits() as i64;
+    let order = bits ^ ((bits >> 63) as u64 >> 1) as i64;
+    Reverse((order, index as u32))
 }
 
 fn next_up(x: f64) -> f64 {
@@ -159,7 +152,12 @@ impl Hydro {
     }
     pub fn downstream(&self, i: usize) -> Option<usize> {
         let d = self.dir.s()[i];
-        CODES.iter().position(|c| *c == d).and_then(|k| self.neighbour(i, k))
+        if d == 0 || d == 255 {
+            return None;
+        }
+        // Only interior cells have a D8 code, so the target is always in the grid.
+        let k = d.trailing_zeros() as usize;
+        Some(i.wrapping_add_signed(DR[k] * self.w() as isize + DC[k]))
     }
     /// Cell centre in the grid CRS.
     pub fn centre(&self, i: usize) -> (f64, f64) {
@@ -172,6 +170,20 @@ impl Hydro {
     pub fn cell_area(&self) -> f64 {
         (self.grid.gt[1] * self.grid.gt[5]).abs()
     }
+}
+
+/// Interior neighbours differ by fixed offsets. On the border, use the centre index for
+/// missing neighbours so callers can still walk the eight positions in D8 order.
+fn neighbours(i: usize, w: usize, n: usize, offsets: &[isize; 8]) -> [usize; 8] {
+    let col = i % w;
+    if i >= w && i < n - w && col > 0 && col + 1 < w {
+        return offsets.map(|offset| i.wrapping_add_signed(offset));
+    }
+    std::array::from_fn(|k| {
+        let col = col as isize + DC[k];
+        let next = i.wrapping_add_signed(offsets[k]);
+        if col >= 0 && col < w as isize && next < n { next } else { i }
+    })
 }
 
 /// Condition the DEM, derive D8 directions and accumulation.
@@ -212,7 +224,8 @@ pub fn analyse(dem: &Dem, memory_mb: u64, ctx: &mut Ctx) -> R<Hydro> {
         conservation: (0, 0),
     };
     let mut closed = Store::<u8>::new(n, spill)?;
-    let valid = |z: &[f64], i: usize| z[i].is_finite();
+    let w = g.width;
+    let offsets = std::array::from_fn(|k| DR[k] * w as isize + DC[k]);
     // Seeds: valid cells on the edge or next to NoData.
     let mut edge = Store::<u8>::new(n, spill)?;
     let mut heap = BinaryHeap::new();
@@ -220,44 +233,66 @@ pub fn analyse(dem: &Dem, memory_mb: u64, ctx: &mut Ctx) -> R<Hydro> {
         let zs = h.z.s();
         let es = edge.m();
         let cs = closed.m();
-        for i in 0..n {
-            if !valid(zs, i) {
-                cs[i] = 1;
-                continue;
-            }
-            h.valid += 1;
-            let on_edge = (0..8).any(|k| h.neighbour(i, k).is_none_or(|j| !zs[j].is_finite()));
-            if on_edge {
+        if n != 0 && zs.iter().all(|z| z.is_finite()) {
+            // A complete grid has no internal outlets. Seed only its perimeter.
+            h.valid = n as u64;
+            let mut seed = |i| {
                 es[i] = 1;
                 cs[i] = 1;
-                heap.push(Cell(zs[i], i as u32));
+                heap.push(flood_priority(zs[i], i));
+            };
+            for row in 0..g.height {
+                let cells = row * w..(row + 1) * w;
+                if row == 0 || row + 1 == g.height || w == 1 {
+                    cells.for_each(&mut seed);
+                } else {
+                    seed(cells.start);
+                    seed(cells.end - 1);
+                }
+            }
+        } else {
+            for i in 0..n {
+                if !zs[i].is_finite() {
+                    cs[i] = 1;
+                    continue;
+                }
+                h.valid += 1;
+                let on_edge = neighbours(i, w, n, &offsets).into_iter().any(|j| j == i || !zs[j].is_finite());
+                if on_edge {
+                    es[i] = 1;
+                    cs[i] = 1;
+                    heap.push(flood_priority(zs[i], i));
+                }
             }
         }
     }
     ctx.stage("filling depressions", Some(h.valid));
     let mut done = 0u64;
-    while let Some(Cell(zc, c)) = heap.pop() {
+    let cs = closed.m();
+    let zs = h.z.m();
+    while let Some(Reverse((_, c))) = heap.pop() {
+        let cell = c as usize;
+        let zc = zs[cell];
         done += 1;
         if done.is_multiple_of(65_536) {
             ctx.step(done)?;
         }
-        for k in 0..8 {
-            let Some(j) = h.neighbour(c as usize, k) else { continue };
-            if closed.s()[j] == 1 {
+        for j in neighbours(cell, w, n, &offsets) {
+            if cs[j] == 1 {
                 continue;
             }
-            closed.m()[j] = 1;
-            let zj = h.z.s()[j];
+            cs[j] = 1;
+            let zj = zs[j];
             if zj <= zc {
                 let nz = next_up(zc);
                 if nz - zj > 1e-9 {
                     h.filled_cells += 1;
                     h.max_fill_m = h.max_fill_m.max(nz - zj);
                 }
-                h.z.m()[j] = nz;
-                heap.push(Cell(nz, j as u32));
+                zs[j] = nz;
+                heap.push(flood_priority(nz, j));
             } else {
-                heap.push(Cell(zj, j as u32));
+                heap.push(flood_priority(zj, j));
             }
         }
     }
@@ -268,19 +303,22 @@ pub fn analyse(dem: &Dem, memory_mb: u64, ctx: &mut Ctx) -> R<Hydro> {
     let diag = dx.hypot(dy);
     let dist = [dx, diag, dy, diag, dx, diag, dy, diag];
     let mut indeg = Store::<u8>::new(n, spill)?;
+    let zs = h.z.s();
+    let es = edge.s();
+    let ds = h.dir.m();
+    let indegrees = indeg.m();
     for i in 0..n {
-        let zs = h.z.s();
         if !zs[i].is_finite() {
-            h.dir.m()[i] = 255;
+            ds[i] = 255;
             continue;
         }
-        if edge.s()[i] == 1 {
-            h.dir.m()[i] = 0;
+        if es[i] == 1 {
+            ds[i] = 0;
             continue;
         }
         let mut best = (0.0, usize::MAX);
-        for (k, dk) in dist.iter().enumerate() {
-            let Some(j) = h.neighbour(i, k) else { continue };
+        for (k, (&offset, &dk)) in offsets.iter().zip(&dist).enumerate() {
+            let j = i.wrapping_add_signed(offset);
             let s = (zs[i] - zs[j]) / dk;
             if s > best.0 {
                 best = (s, k);
@@ -289,10 +327,8 @@ pub fn analyse(dem: &Dem, memory_mb: u64, ctx: &mut Ctx) -> R<Hydro> {
         if best.1 == usize::MAX {
             return Err(JobError::new("internal", "a conditioned cell has no downslope neighbour"));
         }
-        h.dir.m()[i] = CODES[best.1];
-        if let Some(j) = h.neighbour(i, best.1) {
-            indeg.m()[j] = indeg.s()[j].saturating_add(1);
-        }
+        ds[i] = CODES[best.1];
+        indegrees[i.wrapping_add_signed(offsets[best.1])] += 1;
         if i.is_multiple_of(262_144) {
             ctx.step(i as u64)?;
         }
@@ -324,42 +360,40 @@ pub fn analyse(dem: &Dem, memory_mb: u64, ctx: &mut Ctx) -> R<Hydro> {
     // Accumulation in topological order (cells with no inflow first).
     ctx.stage("flow accumulation", Some(h.valid));
     let mut q: VecDeque<u32> = VecDeque::new();
+    let directions = h.dir.s();
+    let counts = h.acc.m();
+    let clipped = h.clipped.m();
+    let indegrees = indeg.m();
     for i in 0..n {
-        if h.dir.s()[i] != 255 {
-            h.acc.m()[i] = 1;
-            if indeg.s()[i] == 0 {
+        if directions[i] != 255 {
+            counts[i] = 1;
+            if indegrees[i] == 0 {
                 q.push_back(i as u32);
             }
         }
     }
     let mut seen = 0u64;
-    let (mut out_acc, mut out_cells) = (0u64, 0u64);
+    let mut out_acc = 0u64;
     while let Some(c) = q.pop_front() {
         let c = c as usize;
         seen += 1;
         if seen.is_multiple_of(262_144) {
             ctx.step(seen)?;
         }
-        match h.downstream(c) {
-            Some(j) => {
-                let a = h.acc.s()[c];
-                h.acc.m()[j] += a;
-                if h.clipped.s()[c] == 1 {
-                    h.clipped.m()[j] = 1;
-                }
-                let d = indeg.s()[j] - 1;
-                indeg.m()[j] = d;
-                if d == 0 {
-                    q.push_back(j as u32);
-                }
-            }
-            None => {
-                out_acc += h.acc.s()[c] as u64;
-                out_cells += 1;
-            }
+        let direction = directions[c];
+        if direction == 0 {
+            out_acc += counts[c] as u64;
+            continue;
+        }
+        // Only valid cells enter the queue, so every nonzero direction has a downstream cell.
+        let j = c.wrapping_add_signed(offsets[direction.trailing_zeros() as usize]);
+        counts[j] += counts[c];
+        clipped[j] |= clipped[c];
+        indegrees[j] -= 1;
+        if indegrees[j] == 0 {
+            q.push_back(j as u32);
         }
     }
-    let _ = out_cells;
     h.conservation = (out_acc, h.valid);
     if seen != h.valid || out_acc != h.valid {
         return Err(JobError::new(
@@ -431,13 +465,10 @@ pub fn raster_output(
         let range = row0 * w..(row0 + rows) * w;
         match what {
             HydroOutput::Filled => {
-                let v: Vec<f64> = h.z.s()[range].to_vec();
-                wr.write(1, row0, rows, &v)?;
+                wr.write(1, row0, rows, &h.z.s()[range])?;
             }
             HydroOutput::Direction => {
-                let v: Vec<f64> =
-                    h.dir.s()[range].iter().map(|d| if *d == 255 { f64::NAN } else { *d as f64 }).collect();
-                wr.write(1, row0, rows, &v)?;
+                wr.write_bytes(1, row0, rows, &h.dir.s()[range])?;
             }
             HydroOutput::Accumulation => {
                 let dirs = &h.dir.s()[range.clone()];
@@ -462,12 +493,10 @@ pub fn raster_output(
     }
     if what == HydroOutput::Accumulation {
         let flagged = h.clipped.s().iter().zip(h.dir.s()).filter(|(c, d)| **c == 1 && **d != 255).count();
+        let max_cells = h.acc.s().iter().copied().max().unwrap_or(0);
         stats.insert("cellsWithClippedUpstream".into(), json!(flagged));
-        stats.insert("maxUpstreamCells".into(), json!(h.acc.s().iter().copied().max().unwrap_or(0)));
-        stats.insert(
-            "maxUpstreamAreaKm2".into(),
-            json!(h.acc.s().iter().copied().max().unwrap_or(0) as f64 * h.cell_area() / 1e6),
-        );
+        stats.insert("maxUpstreamCells".into(), json!(max_cells));
+        stats.insert("maxUpstreamAreaKm2".into(), json!(max_cells as f64 * h.cell_area() / 1e6));
     }
     wr.finish(stats, vec![])
 }

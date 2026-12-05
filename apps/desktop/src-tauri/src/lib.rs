@@ -90,8 +90,12 @@ fn parse_args() -> anyhow::Result<(LaunchConfig, Option<PathBuf>)> {
 }
 
 #[tauri::command]
-fn launch_config(state: tauri::State<'_, Arc<AppState>>) -> Value {
-    json!({
+fn launch_config(
+    state: tauri::State<'_, Arc<AppState>>,
+    ws: tauri::State<'_, Arc<workspace::LocalWorkspace>>,
+    include_catalog: Option<bool>,
+) -> Value {
+    let mut config = json!({
         "launch": state.launch,
         "startedUnixMs": state.started_unix_ms,
         "platform": std::env::consts::OS,
@@ -105,7 +109,11 @@ fn launch_config(state: tauri::State<'_, Arc<AppState>>) -> Value {
         // Automated sessions draw stored basemaps only (no online map requests).
         "testSession": std::env::var_os("SOLVOR_TEST_SESSION").is_some(),
         "packs": state.packs.ids(),
-    })
+    });
+    if include_catalog == Some(true) && state.launch.proof.is_none() {
+        config["startupCatalog"] = json!(workspace::catalog_value(&ws));
+    }
+    config
 }
 
 #[tauri::command]
@@ -210,6 +218,11 @@ pub fn run() {
     let proto_state = state.clone();
 
     let is_proof = state.launch.proof.is_some();
+    let context = tauri::generate_context!();
+    let resources = tauri::utils::platform::resource_dir(context.package_info(), &tauri::Env::default()).ok();
+    // Verify signed data while Tauri creates the webview. Setup still waits for verification
+    // before publishing the workspace to commands and the data protocol.
+    let verified = std::thread::spawn(move || workspace::verify_dataset(resources));
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(state)
@@ -323,8 +336,7 @@ pub fn run() {
                 Some(d) => PathBuf::from(d),
                 None => app.path().app_data_dir()?.join("workspace"),
             };
-            let resource_dir = app.path().resource_dir().ok();
-            let ws = workspace::open(dir, workspace::find_dataset(resource_dir))
+            let ws = workspace::open(dir, || verified.join().expect("data set verification panicked"))
                 .map_err(|e| anyhow::anyhow!("{}", e.message))?;
             if let Some(v) = &ws.verify {
                 eprintln!("data set verified: {} files, {:.0} ms", v.files_checked, v.millis);
@@ -341,7 +353,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running the Solvor GIS desktop app");
 }
 

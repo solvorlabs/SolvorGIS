@@ -6,11 +6,11 @@ import { notify } from "../notify";
 import { ONLINE_TERRAIN_ID, TERRARIUM, basemapKind, basemapProperties, elevationAnywhere, onlineAllowed, outsideRegion, nearbyPlaces, pickBasemapFeature, reversePlace } from "../online";
 import { type MenuItem, openMenu } from "./ContextMenu";
 import { CopyIcon } from "./icons";
-import { TILE_CACHE_TILES, ensureMapLibre } from "../maplibre";
+import { TILE_CACHE_TILES, attachTerrainCacheCleanup, ensureMapLibre } from "../maplibre";
 import { circlePolygon, runSelection } from "../selection";
 import { type Workspace, useWs } from "../store";
 import { attachEditing, commitSketch, snappedPoint } from "../editing";
-import { compileStyle, datasetOf, routeFeatures } from "../style";
+import { compileStyle, datasetOf, mapOverlayVisibility, mapRouteData, routeFeatures, setMapOverlayData } from "../style";
 import { useActiveDownloads } from "../downloads";
 import { loadEditTarget, runEdit } from "../userdata";
 import { FeaturePopup } from "./FeaturePopup";
@@ -32,7 +32,9 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
   const draw = useRef<{ pts: LngLat[]; boxStart: LngLat | null; free: boolean }>({ pts: [], boxStart: null, free: false });
   const scaleRef = useRef<ScaleControl | null>(null);
   const [, tick] = useState(0);
-  const doc = useWs(ws, (s) => s.doc);
+  const layerTree = useWs(ws, (s) => s.doc.layerTree);
+  const basemap = useWs(ws, (s) => s.doc.basemap);
+  const time = useWs(ws, (s) => s.doc.time);
   const catalog = useWs(ws, (s) => s.catalog);
   const selection = useWs(ws, (s) => s.selection);
   const measure = useWs(ws, (s) => s.measure);
@@ -48,13 +50,13 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
   areasRef.current = JSON.parse(areasKey) as Array<[number, number, number, number]>;
   const crossFilter = useWs(ws, (s) => s.crossFilter);
   const baseStyle = useWs(ws, (s) => s.baseStyle);
-  const units = doc.coordinatePreferences?.distanceUnits ?? "metric";
+  const units = useWs(ws, (s) => s.doc.coordinatePreferences?.distanceUnits ?? "metric");
 
   // --- create the map once -------------------------------------------------
   useEffect(() => {
     ensureMapLibre();
     const s = ws.getState();
-    const compiled = compileStyle(s.catalog, s.doc, s.transport, { projectId: s.projectId, datasets: s.datasets, view3d: view3dCtx(s), crossFilter: s.crossFilter, base: s.baseStyle });
+    const compiled = compileStyle(s.catalog, s.doc, s.transport, { projectId: s.projectId, datasets: s.datasets, view3d: view3dCtx(s), crossFilter: s.crossFilter, base: s.baseStyle, overlays: {} });
     const v = s.doc.views[0];
     const map = new MlMap({
       container: container.current as HTMLDivElement,
@@ -73,6 +75,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       maxTileCacheSize: TILE_CACHE_TILES,
       maxTileCacheZoomLevels: 3,
     });
+    const detachTerrainCacheCleanup = attachTerrainCacheCleanup(map);
     ws.setState({ styleLayers: compiled.layers, missingDatasets: compiled.missingDatasets, timeGaps: compiled.timeGaps });
     mapRef.current = map;
     panes.left = map;
@@ -116,10 +119,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       },
     });
 
-    const setDraw = (geoms: DrawGeom[]) => {
-      const src = map.getSource("draw") as { setData?: (d: unknown) => void } | undefined;
-      src?.setData?.(fc(geoms));
-    };
+    const setDraw = (geoms: DrawGeom[]) => setMapOverlayData(map, "draw", fc(geoms));
 
     map.on("load", () => ws.setState({ mapReady: true }));
     // Test/automation hooks: readiness flag and the map handle on the container element.
@@ -128,8 +128,12 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
     map.on("movestart", () => container.current?.setAttribute("data-idle", "0"));
     map.on("dataloading", () => container.current?.setAttribute("data-idle", "0"));
     map.on("move", () => {
-      ws.setState({ zoom: map.getZoom(), bearing: map.getBearing() });
-      tick((t) => t + 1);
+      const zoom = map.getZoom();
+      const bearing = map.getBearing();
+      const state = ws.getState();
+      if (zoom !== state.zoom || bearing !== state.bearing) ws.setState({ zoom, bearing });
+      // Only an open popup needs to be reprojected as the map moves.
+      if (ws.getState().popup) tick((t) => t + 1);
     });
     map.on("moveend", () => {
       const c = map.getCenter();
@@ -534,6 +538,7 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       window.removeEventListener("keydown", onKey);
       map.getCanvasContainer().removeEventListener("mousedown", onRightDown, true);
       detachEditing();
+      detachTerrainCacheCleanup();
       unsubMode();
       ws.setState({ mapApi: null, mapReady: false });
       if (panes.left === map) panes.left = null;
@@ -553,10 +558,15 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
       return;
     }
     const st = ws.getState();
-    const compiled = compileStyle(catalog, doc, st.transport, { projectId: st.projectId, datasets, view3d: view3dCtx(st), crossFilter, base: baseStyle });
+    const compiled = compileStyle(catalog, { basemap, time, layerTree }, st.transport, {
+      projectId: st.projectId, datasets, view3d: view3dCtx(st), crossFilter, base: baseStyle,
+      overlays: mapOverlayVisibility(map), routeData: mapRouteData(map),
+    });
     map.setStyle(compiled.style, { diff: true });
+    // Paint-only style diffs do not fire dataloading, but still need a render before idle.
+    if (!map.loaded()) container.current?.setAttribute("data-idle", "0");
     ws.setState({ styleLayers: compiled.layers, missingDatasets: compiled.missingDatasets, timeGaps: compiled.timeGaps });
-  }, [doc.layerTree, doc.basemap, catalog, ws, doc, datasets, view3d, crossFilter, baseStyle]);
+  }, [layerTree, basemap, time, catalog, ws, datasets, view3d, crossFilter, baseStyle]);
 
   // --- the scale bar follows the project's units (Settings → Units and coordinates)
   useEffect(() => {
@@ -576,19 +586,18 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
     }
   }, [view3d.enabled]);
 
-  // --- Route overlay: re-applied after every restyle (a diffed style resets source data)
+  // --- Route overlay: apply new route data or restore it if the source was recreated.
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    const apply = () => {
-      const src = map.getSource("route") as { setData?: (d: unknown) => void } | undefined;
-      src?.setData?.(routeFeatures(ws.getState().overlay, areasRef.current));
-    };
+    const data = routeFeatures(overlay, areasRef.current);
+    const apply = () => setMapOverlayData(map, "route", data);
     if (map.isStyleLoaded()) apply();
     else map.once("idle", apply);
     map.on("styledata", apply);
     return () => {
       map.off("styledata", apply);
+      map.off("idle", apply);
     };
   }, [overlay, areasKey, ws]);
 
@@ -623,12 +632,10 @@ export function MapView({ ws, label = "Map" }: { ws: Workspace; label?: string }
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !measure.points.length || mode === "select-polygon") return;
-    const src = map.getSource("draw") as { setData?: (d: unknown) => void } | undefined;
-    if (!src?.setData) return;
     const pts = measure.points;
     const geoms: DrawGeom[] = pts.map((q) => ({ type: "Point", coordinates: q }));
     if (pts.length > 1) geoms.unshift(mode === "measure-area" ? { type: "Polygon", coordinates: [[...pts, pts[0] as LngLat]] } : { type: "LineString", coordinates: pts });
-    src.setData(fc(geoms));
+    setMapOverlayData(map, "draw", fc(geoms));
   }, [measure, mode]);
 
   const map = mapRef.current;

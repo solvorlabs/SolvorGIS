@@ -8,11 +8,12 @@ import type { CatalogDataset, Condition, DataSetCatalog, LayerStyle, MapLayer, P
 import { colorExpr, compileLabel, rampColors, rendererFilter, ruleExpr } from "./cartography";
 import { currentFrame, overlaps, timeFilter } from "./time";
 import type { DatasetRecord } from "./data";
-import type { ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from "maplibre-gl";
+import type { ExpressionSpecification, FilterSpecification, GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, Map as MlMap, SourceSpecification, StyleSpecification } from "maplibre-gl";
 import { drawOrder } from "./project";
 import type { Transport } from "./transport";
 import { type BaseStyle, isBuiltInKind } from "./basemaps";
 import { glyphsTemplate } from "./glyphs";
+import { spriteTemplate } from "./mapAssetBatch";
 
 export const HIGHLIGHT = "#ffb300";
 const FONT_REGULAR = ["Noto Sans Regular"];
@@ -386,6 +387,40 @@ const EDIT_LAYERS: LayerSpecification[] = [
   { id: "edit-snap", type: "circle", source: "edit", filter: ["==", ["get", "role"], "snap"], paint: { "circle-radius": 8, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#00a3ff", "circle-stroke-width": 3 } },
 ];
 
+const OVERLAY_LAYERS = { route: ROUTE_LAYERS, draw: DRAW_LAYERS, edit: EDIT_LAYERS };
+const EMPTY_OVERLAY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+type OverlayName = keyof typeof OVERLAY_LAYERS;
+type OverlayVisibility = Partial<Record<OverlayName, boolean>>;
+
+export function mapOverlayVisibility(map: MlMap): OverlayVisibility {
+  const visible = (name: OverlayName) => {
+    const layer = OVERLAY_LAYERS[name][0];
+    return !!layer && !!map.getLayer(layer.id) && map.getLayoutProperty(layer.id, "visibility") === "visible";
+  };
+  return { route: visible("route"), draw: visible("draw"), edit: visible("edit") };
+}
+
+export function mapRouteData(map: MlMap): GeoJSONSourceSpecification["data"] | undefined {
+  return map.getSource<GeoJSONSource>("route")?.serialize().data;
+}
+
+/** Empty overlays have no tiles to draw, including when the map drapes layers over terrain. */
+export function setMapOverlayData(map: MlMap, name: OverlayName, data: { type: "FeatureCollection"; features: readonly unknown[] }): void {
+  const source = map.getSource<GeoJSONSource>(name);
+  if (!source?.setData) return;
+  const previous = source.serialize().data;
+  const wasEmpty = typeof previous !== "string" && previous.type === "FeatureCollection" && !previous.features.length;
+  if (previous !== data && (!wasEmpty || data.features.length)) {
+    void source.setData(data as GeoJSON.FeatureCollection);
+  }
+  const visibility = data.features.length ? "visible" : "none";
+  for (const layer of OVERLAY_LAYERS[name]) {
+    if (map.getLayer(layer.id) && map.getLayoutProperty(layer.id, "visibility") !== visibility) {
+      map.setLayoutProperty(layer.id, "visibility", visibility);
+    }
+  }
+}
+
 export interface UserDataContext {
   projectId: string;
   datasets: Record<string, DatasetRecord>;
@@ -395,6 +430,10 @@ export interface UserDataContext {
   crossFilter?: CrossFilter | null;
   /** A loaded online, offline-area or custom basemap; it replaces the installed basemap layers. */
   base?: BaseStyle | null;
+  /** Visibility of the workspace's transient drawing, routing and editing layers. */
+  overlays?: OverlayVisibility;
+  /** The route already displayed by the workspace, reused when its style changes. */
+  routeData?: GeoJSONSourceSpecification["data"];
 }
 
 /** Building heights for 3D: mapped `height`, else `levels` × 3 m (an estimate), else unknown. */
@@ -416,7 +455,7 @@ export interface CompiledStyle {
   timeGaps: string[];
 }
 
-export function compileStyle(catalog: DataSetCatalog, doc: ProjectDocument, t: Transport, ctx?: UserDataContext): CompiledStyle {
+export function compileStyle(catalog: DataSetCatalog, doc: Pick<ProjectDocument, "basemap" | "time" | "layerTree">, t: Transport, ctx?: UserDataContext): CompiledStyle {
   const base = ctx?.base ?? null;
   // A custom basemap that is not loaded yet (or not available) draws nothing rather than the
   // installed street map.
@@ -491,14 +530,23 @@ export function compileStyle(catalog: DataSetCatalog, doc: ProjectDocument, t: T
     layers.push(...specs);
     infos.push(info);
   }
-  layers.push(...ROUTE_LAYERS, ...DRAW_LAYERS, ...EDIT_LAYERS);
+  for (const name of ["route", "draw", "edit"] as const) {
+    const overlay = OVERLAY_LAYERS[name];
+    if (ctx?.overlays) {
+      const visibility = ctx.overlays[name] ? "visible" : "none";
+      layers.push(...overlay.map((layer) => ({ ...layer, layout: { ...layer.layout, visibility } } as LayerSpecification)));
+    } else {
+      layers.push(...overlay);
+    }
+  }
+  const catalogSources = sources(catalog, t);
   const allSources: Record<string, SourceSpecification> = {
-    ...sources(catalog, t),
+    ...catalogSources,
     ...(base?.sources ?? {}),
     ...extra,
-    draw: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
-    route: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
-    edit: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+    draw: { type: "geojson", data: EMPTY_OVERLAY },
+    route: { type: "geojson", data: ctx?.routeData ?? EMPTY_OVERLAY },
+    edit: { type: "geojson", data: EMPTY_OVERLAY },
   };
   // A package catalog may lack a source (no tiles in its area): drop the layers that use it
   // instead of letting the renderer reject the whole style.
@@ -541,12 +589,14 @@ export function compileStyle(catalog: DataSetCatalog, doc: ProjectDocument, t: T
     }
   }
   const usable = layers.filter((l) => !("source" in l) || typeof l.source !== "string" || l.source in allSources);
+  const usedSources = new Set(usable.flatMap((l) => "source" in l && typeof l.source === "string" ? [l.source] : []));
+  const activeSources = Object.fromEntries(Object.entries(allSources).filter(([id, source]) => catalogSources[id] !== source || usedSources.has(id)));
   return {
     style: {
       version: 8,
       glyphs: glyphsTemplate(t.resourceUrl(catalog.glyphs), base?.glyphs),
-      sprite: base?.sprite ?? t.resourceUrl(catalog.sprite),
-      sources: allSources,
+      sprite: base?.sprite ?? spriteTemplate(t.resourceUrl(catalog.sprite)),
+      sources: activeSources,
       layers: usable,
       ...(terrain ? { terrain } : {}),
     },

@@ -20,7 +20,7 @@ export const SITE = {
   twitter: "@solvorlabs",
   /** The newest release; each download row shows the version of its own file. */
   version: release.version,
-  released: "2026-12-02",
+  released: "2026-12-05",
 };
 
 /** Search and social previews: the default image and the phrases people search for. */
@@ -107,7 +107,7 @@ export function appSchema(): Record<string, unknown> {
 }
 
 /** Release dates by version (a platform can stay on an earlier release). */
-export const RELEASED: Record<string, string> = { "0.2.0": "2026-12-02", "0.1.0": "2026-11-27" };
+export const RELEASED: Record<string, string> = { "0.3.0": "2026-12-05", "0.2.0": "2026-12-02", "0.1.0": "2026-11-27" };
 
 export type ReleaseFile = (typeof release.files)[number];
 export const files: ReleaseFile[] = release.files;

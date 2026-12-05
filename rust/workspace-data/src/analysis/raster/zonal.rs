@@ -14,9 +14,10 @@
 
 use std::path::Path;
 
-use gdal::vector::Geometry;
+use gdal::vector::{Geometry, OGRwkbGeometryType};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use solvor_gis_engine::geometry::Prepared;
 
 use super::{OnGrid, R, Raster, ops::polygons_in};
 use crate::{
@@ -66,33 +67,24 @@ impl ZoneStats {
     }
 }
 
-struct Prepared(gdal_sys::OGRPreparedGeometryH);
-
-impl Prepared {
-    fn new(g: &Geometry) -> Self {
-        // SAFETY: valid geometry handle; the prepared geometry is destroyed in Drop and the
-        // source geometry outlives it.
-        Self(unsafe { gdal_sys::OGRCreatePreparedGeometry(g.c_geometry()) })
+fn pixel_geometry(rule: ZonalRule) -> R<Geometry> {
+    if rule == ZonalRule::Centre {
+        return Geometry::empty(OGRwkbGeometryType::wkbPoint).map_err(err);
     }
-    fn contains(&self, g: &Geometry) -> bool {
-        // SAFETY: both handles valid for the call.
-        unsafe { gdal_sys::OGRPreparedGeometryContains(self.0, g.c_geometry()) != 0 }
+    let mut ring = Geometry::empty(OGRwkbGeometryType::wkbLinearRing).map_err(err)?;
+    for point in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (0.0, 0.0)] {
+        ring.add_point_2d(point);
     }
-    fn intersects(&self, g: &Geometry) -> bool {
-        // SAFETY: both handles valid for the call.
-        unsafe { gdal_sys::OGRPreparedGeometryIntersects(self.0, g.c_geometry()) != 0 }
-    }
+    let mut polygon = Geometry::empty(OGRwkbGeometryType::wkbPolygon).map_err(err)?;
+    polygon.add_geometry(ring).map_err(err)?;
+    Ok(polygon)
 }
 
-impl Drop for Prepared {
-    fn drop(&mut self) {
-        // SAFETY: created by OGRCreatePreparedGeometry.
-        unsafe { gdal_sys::OGRDestroyPreparedGeometry(self.0) }
+fn set_pixel_bounds(pixel: &mut Geometry, x0: f64, y0: f64, x1: f64, y1: f64) {
+    let mut ring = pixel.get_geometry(0);
+    for (i, point) in [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)].into_iter().enumerate() {
+        ring.set_point_2d(i, point);
     }
-}
-
-fn rect(x0: f64, y0: f64, x1: f64, y1: f64) -> R<Geometry> {
-    Geometry::from_wkt(&format!("POLYGON(({x0} {y0},{x1} {y0},{x1} {y1},{x0} {y1},{x0} {y0}))")).map_err(err)
 }
 
 /// Statistics of one zone (geometry in the raster CRS) over a band on the raster's own grid.
@@ -108,41 +100,41 @@ pub fn zone_stats(on: &OnGrid, band: usize, g: &Geometry, rule: ZonalRule, ctx: 
     let prep = Prepared::new(g);
     let (rx, ry) = grid.res();
     let pix_area = (rx * ry).abs();
-    for r in 0..win.height {
+    let mut pixel = pixel_geometry(rule)?;
+    let rows_per_read = (65536 / win.width).clamp(1, 64);
+    for start in (0..win.height).step_by(rows_per_read) {
         ctx.check()?;
-        let row = row0 + r;
-        let vals = on.read_at(band, col0, row, win.width, 1, false)?;
-        let y0 = grid.gt[3] + row as f64 * ry;
-        let y1 = y0 + ry;
-        for (c, value) in vals.iter().enumerate().take(win.width) {
-            let col = col0 + c;
-            let x0 = grid.gt[0] + col as f64 * rx;
-            let x1 = x0 + rx;
-            let w = match rule {
-                ZonalRule::Centre => {
-                    let p = Geometry::from_wkt(&format!("POINT({} {})", (x0 + x1) / 2.0, (y0 + y1) / 2.0))
-                        .map_err(err)?;
-                    if prep.intersects(&p) { 1.0 } else { 0.0 }
-                }
-                ZonalRule::AllTouched => {
-                    if prep.intersects(&rect(x0, y0.min(y1), x1, y0.max(y1))?) {
-                        1.0
-                    } else {
-                        0.0
+        let rows = rows_per_read.min(win.height - start);
+        let vals = on.read_at(band, col0, row0 + start, win.width, rows, false)?;
+        for (r, values) in vals.chunks_exact(win.width).enumerate() {
+            ctx.check()?;
+            let y0 = grid.gt[3] + (row0 + start + r) as f64 * ry;
+            let y1 = y0 + ry;
+            for (c, &value) in values.iter().enumerate() {
+                let x0 = grid.gt[0] + (col0 + c) as f64 * rx;
+                let x1 = x0 + rx;
+                let w = match rule {
+                    ZonalRule::Centre => {
+                        pixel.set_point_2d(0, ((x0 + x1) / 2.0, (y0 + y1) / 2.0));
+                        if prep.intersects(&pixel) { 1.0 } else { 0.0 }
                     }
-                }
-                ZonalRule::Fractional => {
-                    let px = rect(x0, y0.min(y1), x1, y0.max(y1))?;
-                    if prep.contains(&px) {
-                        1.0
-                    } else if prep.intersects(&px) {
-                        g.intersection(&px).map(|i| i.area()).unwrap_or(0.0) / pix_area
-                    } else {
-                        0.0
+                    ZonalRule::AllTouched => {
+                        set_pixel_bounds(&mut pixel, x0, y0.min(y1), x1, y0.max(y1));
+                        if prep.intersects(&pixel) { 1.0 } else { 0.0 }
                     }
-                }
-            };
-            st.add(*value, w.min(1.0));
+                    ZonalRule::Fractional => {
+                        set_pixel_bounds(&mut pixel, x0, y0.min(y1), x1, y0.max(y1));
+                        if prep.contains(&pixel) {
+                            1.0
+                        } else if prep.intersects(&pixel) {
+                            g.intersection(&pixel).map(|i| i.area()).unwrap_or(0.0) / pix_area
+                        } else {
+                            0.0
+                        }
+                    }
+                };
+                st.add(value, w.min(1.0));
+            }
         }
     }
     Ok(st)

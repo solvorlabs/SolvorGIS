@@ -4,7 +4,7 @@
 use std::{
     io::{Read, Seek, SeekFrom},
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, OnceLock},
 };
 
 use serde::Serialize;
@@ -15,6 +15,7 @@ use solvor_gis_engine::{
     query::{self, FeatureQuery},
 };
 use solvor_project_store::local::{LocalProjectStore, ProjectError};
+use solvor_workspace_data::terrain::ElevationSource;
 use tauri::http;
 
 pub struct LocalWorkspace {
@@ -23,6 +24,7 @@ pub struct LocalWorkspace {
     pub dataset: Option<Arc<DataSet>>,
     pub dataset_error: Option<String>,
     pub verify: Option<VerifyReport>,
+    pub(crate) bundled_elevation: OnceLock<Vec<ElevationSource>>,
     /// Data set of the open project: the bundled one, or the offline package bound to it.
     pub active: std::sync::Mutex<Option<Arc<DataSet>>>,
     pub ud: Arc<crate::userdata::UserData>,
@@ -72,7 +74,7 @@ fn internal(e: impl std::fmt::Display) -> CommandError {
 }
 
 /// Locate the data set: packaged resources, `SOLVOR_DATASET_DIR`, or the dev build.
-pub fn find_dataset(resource_dir: Option<PathBuf>) -> Option<PathBuf> {
+fn find_dataset(resource_dir: Option<PathBuf>) -> Option<PathBuf> {
     if let Some(d) = std::env::var_os("SOLVOR_DATASET_DIR") {
         return Some(PathBuf::from(d));
     }
@@ -102,18 +104,31 @@ pub fn find_dataset(resource_dir: Option<PathBuf>) -> Option<PathBuf> {
     None
 }
 
-pub fn open(workspace_dir: PathBuf, dataset_dir: Option<PathBuf>) -> Res<LocalWorkspace> {
+pub fn verify_dataset(resource_dir: Option<PathBuf>) -> Result<(DataSet, VerifyReport), String> {
+    let path = find_dataset(resource_dir).ok_or_else(|| "no public data set is installed".to_string())?;
+    DataSet::open(path, true).map_err(|e| format!("{e:#}"))
+}
+
+pub fn open(
+    workspace_dir: PathBuf,
+    verified: impl FnOnce() -> Result<(DataSet, VerifyReport), String>,
+) -> Res<LocalWorkspace> {
     let offline = std::env::var_os("SOLVOR_FORCE_OFFLINE").is_some();
     let ud = Arc::new(crate::userdata::UserData::new(workspace_dir.clone(), offline));
     let store = LocalProjectStore::open(workspace_dir)?;
-    let (dataset, verify, dataset_error) = match dataset_dir {
-        Some(d) => match DataSet::open(&d, true) {
-            Ok((ds, rep)) => (Some(Arc::new(ds)), Some(rep), None),
-            Err(e) => (None, None, Some(format!("{e:#}"))),
-        },
-        None => (None, None, Some("no public data set is installed".into())),
+    let (dataset, verify, dataset_error) = match verified() {
+        Ok((ds, rep)) => (Some(Arc::new(ds)), Some(rep), None),
+        Err(e) => (None, None, Some(e)),
     };
-    Ok(LocalWorkspace { store, dataset, dataset_error, verify, active: std::sync::Mutex::new(None), ud })
+    Ok(LocalWorkspace {
+        store,
+        dataset,
+        dataset_error,
+        verify,
+        bundled_elevation: OnceLock::new(),
+        active: std::sync::Mutex::new(None),
+        ud,
+    })
 }
 
 fn dataset(ws: &LocalWorkspace) -> Res<Arc<DataSet>> {
@@ -131,7 +146,11 @@ type W<'a> = tauri::State<'a, Arc<LocalWorkspace>>;
 
 #[tauri::command]
 pub async fn catalog(ws: W<'_>) -> Res<Value> {
-    Ok(dataset(&ws)?.catalog.clone())
+    catalog_value(&ws)
+}
+
+pub(crate) fn catalog_value(ws: &LocalWorkspace) -> Res<Value> {
+    Ok(dataset(ws)?.catalog.clone())
 }
 
 #[tauri::command]

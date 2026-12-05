@@ -178,6 +178,10 @@ fn elevation_sources(
 ) -> anyhow::Result<Vec<solvor_workspace_data::terrain::ElevationSource>> {
     use solvor_workspace_data::terrain;
     let mut out = match ws.active_dataset() {
+        Some(ds) if ws.dataset.as_ref().is_some_and(|bundled| Arc::ptr_eq(bundled, &ds)) => ws
+            .bundled_elevation
+            .get_or_init(|| terrain::public_sources(&ds.catalog, &|rel| ds.file(rel).map(|f| f.0)))
+            .clone(),
         Some(ds) => terrain::public_sources(&ds.catalog, &|rel| ds.file(rel).map(|f| f.0)),
         None => vec![],
     };

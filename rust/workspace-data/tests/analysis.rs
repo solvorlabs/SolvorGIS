@@ -307,7 +307,11 @@ fn point_in_polygon_boundary_rule_and_summary() {
         "zones",
         28992,
         &[("zone", STR)],
-        &[(&sq(0.0, 0.0, 10.0), vec![json!("Z1")]), (&sq(20.0, 0.0, 10.0), vec![json!("Z2")])],
+        &[
+            (&sq(0.0, 0.0, 10.0), vec![json!("Z1")]),
+            ("POLYGON((30 10,30 0,20 0,20 10,30 10))", vec![json!("Z2")]),
+            ("POLYGON((40 40,60 40,60 60,40 60,40 40),(45 45,45 55,55 55,55 45,45 45))", vec![json!("Z3")]),
+        ],
     );
     let pts = layer(
         &d,
@@ -319,6 +323,7 @@ fn point_in_polygon_boundary_rule_and_summary() {
             ("POINT(10 5)", vec![json!(2)]),
             ("POINT(25 5)", vec![json!(3)]),
             ("POINT(50 50)", vec![json!(4)]),
+            ("POINT(42 42)", vec![json!(5)]),
         ],
     );
     let e = go(
@@ -340,6 +345,7 @@ fn point_in_polygon_boundary_rule_and_summary() {
     assert_eq!(zone(2), json!("Z1"), "boundary point counted inside under 'include'");
     assert_eq!(zone(3), json!("Z2"));
     assert_eq!(zone(4), Value::Null);
+    assert_eq!(zone(5), json!("Z3"));
     let out = go(
         &d,
         spec(json!({"tool": "pointInPolygon", "points": dsref(), "polygons": dsref(), "summary": true, "options": {"boundary": "exclude"}})),
@@ -350,6 +356,7 @@ fn point_in_polygon_boundary_rule_and_summary() {
     let count = |z: &str| r.iter().find(|x| x.1["zone"] == json!(z)).unwrap().1["point_count"].clone();
     assert_eq!(count("Z1"), json!(1));
     assert_eq!(count("Z2"), json!(1));
+    assert_eq!(count("Z3"), json!(1));
 }
 
 #[test]

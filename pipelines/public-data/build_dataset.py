@@ -13,7 +13,7 @@ Output: .build/datasets/<id>/<version>/ with
   overview.pmtiles            simplified Natural Earth (z0-7)
   imagery.pmtiles             Sentinel-2 true colour (WebP, z9-14)
   hillshade.pmtiles           Copernicus DEM hillshade (PNG, z9-13)
-  features/osm-<region>.gpkg  indexed feature store for exact queries (R-tree)
+  features/osm-<region>.gpkg.zip  seek-optimized GeoPackage for exact queries (R-tree)
   elevation/dem.tif           Copernicus DEM COG for elevation samples
   glyphs/<font>/<range>.pbf   SDF glyphs (Noto Sans, OFL)
   sprites/solvor[@2x].png/json
@@ -49,6 +49,7 @@ import shutil
 import subprocess
 import sys
 import zipfile
+from copy import deepcopy
 from pathlib import Path
 
 import numpy as np
@@ -149,9 +150,8 @@ def validate_timestamp(ts: dict, pinned_date: str) -> str:
 def location_index_exe() -> Path:
     name = "solvor-location-index.exe" if sys.platform == "win32" else "solvor-location-index"
     exe = ROOT / "target" / "release" / name
-    if not exe.exists():
-        subprocess.run(["cargo", "build", "--release", "-p", "solvor-workspace-data", "--bin",
-                        "solvor-location-index"], check=True, cwd=ROOT)
+    subprocess.run(["cargo", "build", "--release", "--locked", "-p", "solvor-workspace-data", "--bin",
+                    "solvor-location-index"], check=True, cwd=ROOT)
     return exe
 
 
@@ -478,6 +478,56 @@ def build_feature_store(pbf: Path, out: Path) -> dict[str, int]:
     return counts
 
 
+def compress_feature_store(path: Path, keep_original_at: Path | None = None) -> Path:
+    """Create a byte-preserving seekable archive and optionally keep a plain installer copy."""
+    archive = path.with_suffix(".gpkg.zip")
+    subprocess.run(
+        ["sozip", "--overwrite", "--junk-paths", "--enable-sozip", "yes", "--sozip-chunk-size", "128K",
+         str(archive), str(path)],
+        check=True,
+    )
+    if keep_original_at is None:
+        path.unlink()
+    else:
+        path.replace(keep_original_at)
+        compact_installer_geopackage(keep_original_at)
+    return archive
+
+
+def compact_installer_geopackage(path: Path) -> None:
+    """Drop repeated envelopes from the install copy while retaining its R-tree indexes."""
+    import sqlite3
+    from contextlib import closing
+
+    envelope_sizes = (0, 32, 48, 48, 64)
+
+    def without_envelope(geometry: bytes | None) -> bytes | None:
+        if geometry is None or len(geometry) < 9 or geometry[:3] != b"GP\0" or geometry[3] & 0xF0:
+            return geometry
+        flags = geometry[3]
+        kind = (flags >> 1) & 7
+        if kind == 0 or kind >= len(envelope_sizes):
+            return geometry
+        start = 8 + envelope_sizes[kind]
+        if start >= len(geometry):
+            return geometry
+        return geometry[:3] + bytes([flags & ~0x0E]) + geometry[4:8] + geometry[start:]
+
+    def quote(identifier: str) -> str:
+        return '"' + identifier.replace('"', '""') + '"'
+
+    with closing(sqlite3.connect(path)) as db:
+        # The feature geometry is unchanged, so the existing indexed bounds stay valid.
+        db.setconfig(sqlite3.SQLITE_DBCONFIG_ENABLE_TRIGGER, False)
+        db.create_function("without_envelope", 1, without_envelope, deterministic=True)
+        with db:
+            columns = db.execute("SELECT table_name, column_name FROM gpkg_geometry_columns").fetchall()
+            for table, column in columns:
+                geom = quote(column)
+                db.execute(f"UPDATE {quote(table)} SET {geom} = without_envelope({geom})")
+        db.execute("VACUUM")
+
+
 def vector_tiles(gpkg: Path, out: Path) -> None:
     conf = {
         "places": {"minzoom": 9, "maxzoom": 14}, "roads": {"minzoom": 10, "maxzoom": 14},
@@ -655,6 +705,45 @@ def sign(catalog: dict) -> dict:
     return catalog
 
 
+def dataset_version(entries: list[dict], date: str) -> str:
+    content = hashlib.sha256("".join(f"{e['path']}:{e['sha256']}" for e in entries).encode()).hexdigest()[:8]
+    return f"{date}-{content}"
+
+
+def publish_installer_dataset(stage: Path, catalog: dict, raw_store: Path, archive: Path, output: Path) -> None:
+    """Package the plain GeoPackage so the installer can compress it with its other files."""
+    bundled = deepcopy(catalog)
+    archive_rel = archive.relative_to(stage).as_posix()
+    store = archive.with_suffix("")
+    store_rel = store.relative_to(stage).as_posix()
+    entry = next(e for e in bundled["files"] if e["path"] == archive_rel)
+    raw_bytes = raw_store.stat().st_size
+    size_change = raw_bytes - entry["bytes"]
+    entry.update(path=store_rel, bytes=raw_bytes, sha256=sha256_file(raw_store))
+    bundled["files"].sort(key=lambda e: e["path"])
+    bundled["version"] = dataset_version(bundled["files"], catalog["version"].rsplit("-", 1)[0])
+    for product in bundled["products"].values():
+        product["version"] = bundled["version"]
+    tiles = bundled["products"]["tiles"]
+    tiles["files"] = [store_rel if path == archive_rel else path for path in tiles["files"]]
+    tiles["bytes"] += size_change
+    for dataset in bundled["datasets"]:
+        if dataset.get("features", {}).get("path") == archive_rel:
+            dataset["features"]["path"] = store_rel
+            dataset["bytes"] += size_change
+
+    errors = validate_catalog(bundled)
+    if errors:
+        raise SystemExit("installer catalog invalid: " + "; ".join(errors))
+    dest = output / catalog["version"] / catalog["id"] / bundled["version"]
+    shutil.copytree(stage, dest, dirs_exist_ok=True,
+                    ignore=lambda directory, _names: {archive.name} if Path(directory) == archive.parent else set())
+    shutil.copy2(raw_store, dest / store_rel)
+    verify_products(dest, bundled["products"])
+    write_json(dest / "catalog.json", sign(bundled))
+    (dest.parent / "current").write_text(bundled["version"] + "\n", encoding="utf-8")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--keep-work", action="store_true")
@@ -701,6 +790,9 @@ def main() -> None:
     print("  feature counts", counts, flush=True)
     print("[vector tiles]", flush=True)
     vector_tiles(gpkg, stage / f"osm-{region}.pmtiles")
+    installer_store = work / gpkg.name if sys.platform in {"win32", "linux"} and PIN["id"] == DEFAULT_ID else None
+    gpkg = compress_feature_store(gpkg, installer_store)
+    features_rel = gpkg.relative_to(stage).as_posix()
     print("[overview]", flush=True)
     overview_tiles(work, stage / "overview.pmtiles")
     print("[imagery]", flush=True)
@@ -729,17 +821,15 @@ def main() -> None:
     files = sorted(p for p in stage.rglob("*") if p.is_file())
     entries = [{"path": p.relative_to(stage).as_posix(), "bytes": p.stat().st_size, "sha256": sha256_file(p)}
                for p in files]
-    content = hashlib.sha256("".join(f"{e['path']}:{e['sha256']}" for e in entries).encode()).hexdigest()[:8]
-    today = dt.date.today()
-    version = f"{today:%Y.%m.%d}-{content}"
+    version = dataset_version(entries, f"{dt.date.today():%Y.%m.%d}")
     size = {e["path"]: e["bytes"] for e in entries}
-    osm_bytes = size[f"osm-{region}.pmtiles"] + size[f"features/osm-{region}.gpkg"]
+    osm_bytes = size[f"osm-{region}.pmtiles"] + size[features_rel]
     sha = {e["path"]: e["sha256"] for e in entries}
     graph_rel = f"routing/graph-{region}.tar"
     osm_cov = {"region": PIN["title"], "bbox": PIN["bbox"], "bufferM": 0}
     products = {
         "tiles": {"kind": "tiles", "version": version, "osmRevision": PIN["osm"]["revisionId"],
-                  "osmTimestamp": snapshot, "files": [f"osm-{region}.pmtiles", f"features/osm-{region}.gpkg"],
+                  "osmTimestamp": snapshot, "files": [f"osm-{region}.pmtiles", features_rel],
                   "bytes": osm_bytes, "licence": "ODbL-1.0", "attribution": OSM_ATTR, "coverage": osm_cov},
         "search": {"kind": "search", "path": search_rel, "version": version,
                    "schemaVersion": search_stats["schemaVersion"], "osmRevision": PIN["osm"]["revisionId"],
@@ -761,7 +851,7 @@ def main() -> None:
                 "licence": "ODbL-1.0", "attribution": OSM_ATTR, "bounds": bounds,
                 "timestamp": PIN["osm"]["timestamp"], "crs": "EPSG:4326", "bytes": osm_bytes,
                 "featureCount": count, "tiles": {"source": "osm", "sourceLayer": layer},
-                "features": {"path": f"features/osm-{region}.gpkg", "layer": layer},
+                "features": {"path": features_rel, "layer": layer},
                 "attributes": [{"name": a, "type": t} for a, t in attrs], "titleAttribute": title_attr,
                 "defaultStyle": style}
 
@@ -862,6 +952,8 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(stage, out)
     write_json(out / "catalog.json", catalog)
+    if installer_store is not None:
+        publish_installer_dataset(stage, catalog, installer_store, gpkg, ROOT / ".build" / "installer-datasets")
     (out.parent / "current").write_text(version + "\n", encoding="utf-8")
     report = {"version": version, "counts": counts, "imagery": img, "dem": dem,
               "total_bytes": sum(e["bytes"] for e in entries), "files": len(entries)}
@@ -874,6 +966,8 @@ def main() -> None:
         write_json(out.parent / f"build-{version}.json", {**report, **report6})
     if not args.keep_work:
         shutil.rmtree(work / "stage", ignore_errors=True)
+        if installer_store is not None:
+            installer_store.unlink()
     print(json.dumps(report, indent=1))
 
 

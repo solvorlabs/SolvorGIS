@@ -4,7 +4,13 @@
 //!
 //!   SOLVOR_TEST_DATABASE_URL=postgres://solvor:solvor-dev@127.0.0.1:54329/solvor cargo test -p solvor-web-api --test userdata
 
-use std::{path::PathBuf, sync::Arc};
+use std::{
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
+};
 
 use axum::{
     Router,
@@ -17,16 +23,19 @@ use solvor_gis_engine::dataset::{DataSet, dev_dataset_root};
 use solvor_web_api::{AppState, Config, MIGRATOR, router};
 use solvor_workspace_data::{
     blobs::Blobs,
-    import::{ImportOptions, import},
+    crs::parse_user_crs,
+    import::{ImportOptions, import, new_record},
+    model::{DatasetKind, FieldDef, FieldType, NewFeature},
     probe::probe,
     query::{self, SelectRequest, SpatialFilter, SpatialPredicate},
-    store::{FeatureStore, gpkg::GpkgStore},
+    store::{FeatureStore, PageRequest, gpkg::GpkgStore, pg::PgStore},
 };
-use sqlx::{Connection, Executor, PgConnection, postgres::PgPoolOptions};
+use sqlx::{Connection, Executor, PgConnection, PgPool, postgres::PgPoolOptions};
 use tower::ServiceExt;
 
 struct H {
     app: Router,
+    db: PgPool,
     admin_url: String,
     db_name: String,
     files: PathBuf,
@@ -49,10 +58,16 @@ impl Drop for H {
 }
 
 async fn harness() -> Option<H> {
+    static NEXT_DATABASE: AtomicUsize = AtomicUsize::new(0);
     let admin_url = std::env::var("SOLVOR_TEST_DATABASE_URL").ok()?;
     let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let root = dev_dataset_root(&repo, "solvor-delft")?;
-    let db_name = format!("solvor_ud_{}_{}", std::process::id(), chrono::Utc::now().timestamp_millis());
+    let db_name = format!(
+        "solvor_ud_{}_{}_{}",
+        std::process::id(),
+        chrono::Utc::now().timestamp_millis(),
+        NEXT_DATABASE.fetch_add(1, Ordering::Relaxed)
+    );
     let mut admin = PgConnection::connect(&admin_url).await.unwrap();
     admin.execute(format!("CREATE DATABASE {db_name}").as_str()).await.unwrap();
     let url = format!("{}/{db_name}", admin_url.rsplit_once('/').unwrap().0);
@@ -65,7 +80,13 @@ async fn harness() -> Option<H> {
     ))
     .unwrap();
     let (ds, _) = DataSet::open(root, false).unwrap();
-    Some(H { app: router(AppState::new(config, db, Arc::new(ds)).unwrap()), admin_url, db_name, files })
+    Some(H {
+        app: router(AppState::new(config, db.clone(), Arc::new(ds)).unwrap()),
+        db,
+        admin_url,
+        db_name,
+        files,
+    })
 }
 
 struct R {
@@ -140,6 +161,56 @@ fn example() -> Value {
     let p = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../packages/contracts/examples/project.example.json");
     serde_json::from_str(&std::fs::read_to_string(p).unwrap()).unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn hosted_staged_inserts_preserve_types_order_and_atomicity() {
+    let Some(h) = harness().await else { return };
+    let email = "staged@solvor.test";
+    register(&h.app, email).await;
+    let owner: String = sqlx::query_scalar("SELECT id FROM users WHERE email = $1")
+        .bind(email)
+        .fetch_one(&h.db)
+        .await
+        .unwrap();
+    let store = PgStore::new(h.db.clone(), tokio::runtime::Handle::current(), &owner, None);
+    tokio::task::spawn_blocking(move || {
+        let fields: Vec<_> = [
+            ("quoted \"name\"", FieldType::Text),
+            ("count", FieldType::Integer),
+            ("measure", FieldType::Real),
+            ("active", FieldType::Boolean),
+            ("day", FieldType::Date),
+            ("stamp", FieldType::DateTime),
+        ].into_iter().map(|(name, ty)| FieldDef { name: name.into(), ty }).collect();
+        let crs = parse_user_crs("EPSG:4326").unwrap();
+        let reference = new_record("row inserts", DatasetKind::Vector, &crs, fields.clone());
+        let staged = new_record("batch insert", DatasetKind::Vector, &crs, fields);
+        store.create_table(&reference).unwrap();
+        store.create_table(&staged).unwrap();
+
+        let mut point = vec![1, 1, 0, 0, 0]; // Little-endian WKB Point.
+        point.extend(4.0_f64.to_le_bytes());
+        point.extend(52.0_f64.to_le_bytes());
+        let row = |name: &str, wkb| NewFeature {
+            fid: None,
+            wkb,
+            props: json!({"quoted \"name\"": name, "count": "13", "measure": "1.25", "active": "yes", "day": "2026-11-22", "stamp": "2026-11-22T10:00:00+01:00"}).as_object().unwrap().clone(),
+        };
+        let rows = [
+            row("last alphabetically", Some(point)),
+            NewFeature { fid: None, wkb: None, props: Default::default() },
+            row("first alphabetically", None),
+        ];
+        let mut malformed = rows[2].clone();
+        malformed.props.insert("stamp".into(), json!("not a timestamp"));
+        assert!(store.insert_staged(&staged, &[rows[0].clone(), malformed]).is_err());
+        assert_eq!(store.insert(&reference, &rows).unwrap(), vec![1, 2, 3]);
+        store.insert_staged(&staged, &rows).unwrap();
+        for rec in [&reference, &staged] { store.register(rec).unwrap(); }
+        let req = PageRequest { limit: 10, ..Default::default() };
+        assert_eq!(store.page(&staged, &req).unwrap().rows, store.page(&reference, &req).unwrap().rows);
+    }).await.unwrap();
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

@@ -4,7 +4,8 @@
 use axum::{
     Json,
     extract::{Path, Query, State},
-    http::StatusCode,
+    http::{StatusCode, header},
+    response::{IntoResponse, Response},
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -142,6 +143,36 @@ pub async fn get(
     // Roll older documents forward on read (the stored copy stays recoverable in project_revisions).
     let (doc, migrated) = migrate_document(doc).map_err(ApiError::internal)?;
     Ok(Json(json!({"id": id, "revision": revision, "document": doc, "migratedFrom": migrated})))
+}
+
+/// The data a signed-in browser needs to open a project directly.
+pub async fn bootstrap(
+    State(state): State<Shared>,
+    user: AuthUser,
+    Path(id): Path<String>,
+) -> ApiResult<Response> {
+    let email = user.email.clone();
+    let Json(project) = get(State(state.clone()), user.clone(), Path(id.clone())).await?;
+    let (datasets, jobs) = tokio::join!(
+        crate::userdata::list(State(state.clone()), user.clone(), Path(id.clone())),
+        crate::jobs::list(
+            State(state.clone()),
+            user,
+            Path(id),
+            Query(crate::jobs::ListQuery { limit: Some(60) })
+        ),
+    );
+    Ok((
+        [(header::CACHE_CONTROL, "private, no-store")],
+        Json(json!({
+            "account": {"email": email},
+            "catalog": &state.dataset.catalog,
+            "project": project,
+            "datasets": datasets.ok().map(|Json(list)| list),
+            "jobs": jobs.ok().map(|Json(mut reply)| reply["jobs"].take()),
+        })),
+    )
+        .into_response())
 }
 
 pub async fn save(

@@ -14,6 +14,8 @@ serde_json.workspace = true
 cairo-rs.workspace = true
 freetype-rs = "0.38"
 png.workspace = true
+# Use the SIMD-enabled DEFLATE backend for streaming PNGs at the existing compression level.
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 mozjpeg = { version = "0.10", default-features = false }
 
 [target.'cfg(windows)'.dependencies]

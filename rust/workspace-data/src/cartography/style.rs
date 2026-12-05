@@ -356,12 +356,16 @@ fn label_value(v: &Value) -> String {
 
 /// Label text, or None when a referenced field is missing or the text is empty.
 pub fn label_text(template: &str, p: &Map<String, Value>) -> Option<String> {
+    label_from_parts(&parse_template(template), p)
+}
+
+pub(crate) fn label_from_parts(parts: &[Part], p: &Map<String, Value>) -> Option<String> {
     let mut s = String::new();
-    for part in parse_template(template) {
+    for part in parts {
         match part {
-            Part::Text(t) => s.push_str(&t),
+            Part::Text(t) => s.push_str(t),
             Part::Field(f) => {
-                let v = p.get(&f);
+                let v = p.get(f);
                 if missing(v) || v.is_some_and(|x| x.as_str() == Some("")) {
                     return None;
                 }

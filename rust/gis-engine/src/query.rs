@@ -5,7 +5,12 @@
 //! the predicate exactly. `dwithin` measures in metres in the local UTM zone of the query.
 //! Results are feature IDs (== vector tile feature IDs), never native handles.
 
-use std::{cell::RefCell, collections::HashMap, path::Path, time::Instant};
+use std::{
+    cell::RefCell,
+    collections::HashMap,
+    path::{Path, PathBuf},
+    time::Instant,
+};
 
 use anyhow::{Context, Result, anyhow, bail};
 use gdal::{
@@ -65,7 +70,7 @@ pub const MAX_LIMIT: usize = 100_000;
 pub const MAX_FEATURES_PER_LOOKUP: usize = 1_000;
 
 thread_local! {
-    static OPEN: RefCell<HashMap<String, Dataset>> = RefCell::new(HashMap::new());
+    static OPEN: RefCell<HashMap<PathBuf, Dataset>> = RefCell::new(HashMap::new());
 }
 
 /// Close this thread's cached dataset handles (needed before replacing files on Windows).
@@ -75,15 +80,37 @@ pub fn close_all() {
 
 /// Run `f` with a per-thread cached read-only dataset handle.
 pub(crate) fn with_dataset<T>(path: &Path, f: impl FnOnce(&Dataset) -> Result<T>) -> Result<T> {
-    let key = path.to_string_lossy().to_string();
     OPEN.with(|open| {
         let mut open = open.borrow_mut();
-        if !open.contains_key(&key) {
-            let ds = Dataset::open(path).with_context(|| format!("open {key}"))?;
-            open.insert(key.clone(), ds);
+        if let Some(ds) = open.get(path) {
+            return f(ds);
         }
-        f(&open[&key])
+        let ds = Dataset::open(path).with_context(|| format!("open {}", path.display()))?;
+        f(open.entry(path.to_path_buf()).or_insert(ds))
     })
+}
+
+/// A selection reads FIDs and geometry only. Keep attribute decoding enabled for later lookups
+/// on the same cached layer.
+fn without_attributes<T>(
+    layer: &mut gdal::vector::Layer<'_>,
+    scan: impl FnOnce(&mut gdal::vector::Layer<'_>) -> Result<T>,
+) -> Result<T> {
+    let mut ignored = CslStringList::new();
+    for field in layer.defn().fields() {
+        let name = field.name();
+        if !name.eq_ignore_ascii_case("OGR_GEOMETRY") && !name.eq_ignore_ascii_case("OGR_STYLE") {
+            ignored.add_string(&name)?;
+        }
+    }
+    // SAFETY: the layer stays live for the scan. GDAL processes the list during this call.
+    let raw = unsafe { layer.c_layer() };
+    unsafe { gdal_sys::OGR_L_SetIgnoredFields(raw, ignored.as_ptr().cast()) };
+    let result = scan(layer);
+    layer.clear_spatial_filter();
+    // SAFETY: this same layer is still live. A null list restores all fields.
+    unsafe { gdal_sys::OGR_L_SetIgnoredFields(raw, std::ptr::null_mut()) };
+    result
 }
 
 fn wgs84() -> Result<SpatialRef> {
@@ -131,53 +158,56 @@ pub fn query(gpkg: &Path, layer_name: &str, q: &FeatureQuery) -> Result<QueryRes
         let mut layer = ds.layer_by_name(layer_name).map_err(|_| anyhow!("layer {layer_name} not found"))?;
         let mut ids = Vec::new();
         let mut candidates = 0usize;
-        match q.predicate {
-            Predicate::Intersects | Predicate::Within => {
-                layer.set_spatial_filter_rect(env.MinX, env.MinY, env.MaxX, env.MaxY);
-                for f in layer.features() {
-                    candidates += 1;
-                    let Some(fg) = f.geometry() else { continue };
-                    let hit = match q.predicate {
-                        Predicate::Intersects => fg.intersects(&geom),
-                        _ => fg.within(&geom),
-                    };
-                    if hit && let Some(fid) = f.fid() {
-                        ids.push(fid as i64);
+        without_attributes(&mut layer, |layer| {
+            match q.predicate {
+                Predicate::Intersects | Predicate::Within => {
+                    layer.set_spatial_filter_rect(env.MinX, env.MinY, env.MaxX, env.MaxY);
+                    let prepared = crate::geometry::Prepared::new(&geom);
+                    for f in layer.features() {
+                        candidates += 1;
+                        let Some(fg) = f.geometry() else { continue };
+                        let hit = match q.predicate {
+                            Predicate::Intersects => prepared.intersects(fg),
+                            _ => prepared.contains(fg),
+                        };
+                        if hit && let Some(fid) = f.fid() {
+                            ids.push(fid as i64);
+                        }
+                    }
+                }
+                Predicate::Dwithin => {
+                    let d = q.distance_m.ok_or_else(|| anyhow!("dwithin needs distanceM"))?;
+                    if !(0.0..=50_000.0).contains(&d) {
+                        bail!("distanceM must be between 0 and 50000");
+                    }
+                    // Envelope expanded by d in degrees (generous at this latitude), then exact metres.
+                    let dlat = d / 110_574.0 * 1.01;
+                    let dlon = d / (111_320.0 * cy.to_radians().cos().max(0.01)) * 1.01;
+                    layer.set_spatial_filter_rect(
+                        env.MinX - dlon,
+                        env.MinY - dlat,
+                        env.MaxX + dlon,
+                        env.MaxY + dlat,
+                    );
+                    let to_utm = CoordTransform::new(&wgs84()?, &utm_for(cx, cy)?)?;
+                    let qg = geom.transform(&to_utm)?;
+                    for f in layer.features() {
+                        candidates += 1;
+                        let Some(fg) = f.geometry() else { continue };
+                        let fu = fg.transform(&to_utm)?;
+                        // SAFETY: both geometry handles are valid for the duration of the call.
+                        let dist = unsafe { gdal_sys::OGR_G_Distance(fu.c_geometry(), qg.c_geometry()) };
+                        if dist >= 0.0
+                            && dist <= d
+                            && let Some(fid) = f.fid()
+                        {
+                            ids.push(fid as i64);
+                        }
                     }
                 }
             }
-            Predicate::Dwithin => {
-                let d = q.distance_m.ok_or_else(|| anyhow!("dwithin needs distanceM"))?;
-                if !(0.0..=50_000.0).contains(&d) {
-                    bail!("distanceM must be between 0 and 50000");
-                }
-                // Envelope expanded by d in degrees (generous at this latitude), then exact metres.
-                let dlat = d / 110_574.0 * 1.01;
-                let dlon = d / (111_320.0 * cy.to_radians().cos().max(0.01)) * 1.01;
-                layer.set_spatial_filter_rect(
-                    env.MinX - dlon,
-                    env.MinY - dlat,
-                    env.MaxX + dlon,
-                    env.MaxY + dlat,
-                );
-                let to_utm = CoordTransform::new(&wgs84()?, &utm_for(cx, cy)?)?;
-                let qg = geom.transform(&to_utm)?;
-                for f in layer.features() {
-                    candidates += 1;
-                    let Some(fg) = f.geometry() else { continue };
-                    let fu = fg.transform(&to_utm)?;
-                    // SAFETY: both geometry handles are valid for the duration of the call.
-                    let dist = unsafe { gdal_sys::OGR_G_Distance(fu.c_geometry(), qg.c_geometry()) };
-                    if dist >= 0.0
-                        && dist <= d
-                        && let Some(fid) = f.fid()
-                    {
-                        ids.push(fid as i64);
-                    }
-                }
-            }
-        }
-        layer.clear_spatial_filter();
+            Ok(())
+        })?;
         ids.sort_unstable();
         ids.dedup();
         let truncated = ids.len() > limit;
@@ -260,6 +290,7 @@ mod tests {
         ] {
             let layer =
                 ds.create_layer(LayerOptions { name, srs: Some(&srs), ty: gt, options: None }).unwrap();
+            layer.create_defn_fields(&[("label", gdal::vector::OGRFieldType::OFTString)]).unwrap();
             for r in 0..10 {
                 for c in 0..10 {
                     let (x, y) = (4.0 + c as f64 * 0.001, 52.0 + r as f64 * 0.001);
@@ -280,6 +311,7 @@ mod tests {
                     let defn = layer.defn();
                     let mut f = gdal::vector::Feature::new(defn).unwrap();
                     f.set_geometry(Geometry::from_wkt(&wkt).unwrap()).unwrap();
+                    f.set_field_string(0, name).unwrap();
                     // SAFETY: valid feature handle.
                     unsafe { gdal_sys::OGR_F_SetFID(f.c_feature(), fid) };
                     f.create(&layer).unwrap();
@@ -317,6 +349,8 @@ mod tests {
             [2, 3].iter().flat_map(|r| (1..=3).map(move |c| 1000 + r * 10 + c)).collect();
         assert_eq!(within.ids, expect_within);
         assert!(inter.candidates >= inter.ids.len());
+        let records = features(&g, "squares", &within.ids[..1]).unwrap();
+        assert_eq!(records[0].properties["label"], "squares");
     }
 
     #[test]

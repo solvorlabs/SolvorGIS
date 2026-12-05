@@ -7,6 +7,51 @@ All notable changes to Solvor GIS are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+
+Faster and smaller: the same features as 0.2.0, with quicker start-up, analysis, print and map
+loading, and smaller downloads. Measured with the benchmark suite (`pixi run benchmark`); the
+numbers are in [benchmarks/README.md](benchmarks/README.md).
+
+### Changed
+
+- **Start-up and map loading:** the web and desktop apps load the map and workspace on demand. The
+  web app batches map tile, glyph and sprite requests, and opens a project with one request. The
+  desktop app reuses open tile files. 3D terrain memory is released when you return to the flat
+  map, and switching basemaps keeps the route on the map.
+- **Analysis:** spatial joins, clipping and zonal statistics reuse prepared geometries and read
+  only the attributes they need. The raster calculator, zonal statistics, drainage tools and
+  overlays do less work and allocate less memory.
+- **Print and export:** paths are drawn in batches, raster output is rendered in bands with less
+  memory, and large SVG and image files are streamed to disk. Large exports are several times
+  faster.
+- **Hosted server:** data set verification runs while the database starts, catalog and elevation
+  metadata are reused, the web app's files are sent compressed, and print downloads are streamed
+  from a temporary file.
+- **Smaller data:** the example data sets and region packs store features without repeated
+  bounding boxes (the spatial indexes stay), the place search index stores repeated values once,
+  and the hosted data set keeps its features in a seekable archive. Region packs are about a
+  quarter smaller.
+- **Smaller packages:** release builds are optimised for size, except the analysis, print and
+  compression code, which stays optimised for speed. The Windows installer carries only the ICU
+  data its libraries use, and checks it before packaging.
+
+### Fixed
+
+- A download the client stops reading (a stalled print or package download) is dropped after two
+  minutes, and print files left behind by a stopped server are removed.
+- If part of the web app cannot be loaded (for example after the site was updated), it asks you
+  to reload instead of showing an error screen; the start screen's background map never blocks
+  sign-in.
+- Changing the search text cancels the previous search request in the web app.
+
+### Notes
+
+- **Region packs:** the 0.3.0 packs need Solvor GIS 0.3.0 or later. Packs from earlier releases
+  keep working in 0.3.0.
+- Linux 0.3.0 packages follow separately; Linux stays on 0.2.0 until they are built and tested on
+  Ubuntu.
+
 ## [0.2.0] - 2026-12-02
 
 Solvor GIS for Linux, and a Windows installer with the same version.

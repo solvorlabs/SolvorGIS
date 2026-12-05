@@ -102,7 +102,7 @@ def point_ndvi(name: str, lon: float, lat: float) -> float | None:
 
 def zonal_oracle(dataset_root: Path) -> dict:
     """WorldPop people over the Delft municipality: Σ value × covered fraction of each pixel."""
-    ds = ogr.Open(str(dataset_root / "features" / "osm-delft.gpkg"))
+    ds = ogr.Open(core.feature_store(dataset_root))
     bl = ds.GetLayerByName("boundaries")
     bl.SetAttributeFilter("name = 'Delft' AND admin_level = 8")
     zone = None

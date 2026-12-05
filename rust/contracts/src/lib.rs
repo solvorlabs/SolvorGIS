@@ -53,10 +53,8 @@ pub const SCHEMA_SOURCES: &[(&str, &str)] = schema_sources![
     "publication.schema.json",
 ];
 
-fn schema_json(name: &str) -> serde_json::Value {
-    let src =
-        SCHEMA_SOURCES.iter().find(|(n, _)| *n == name).unwrap_or_else(|| panic!("unknown schema {name}")).1;
-    serde_json::from_str(src).expect("checked-in schema is valid JSON")
+fn schema_source(name: &str) -> Option<&'static str> {
+    SCHEMA_SOURCES.iter().find_map(|&(key, source)| (key == name).then_some(source))
 }
 
 /// Validate `value` against the named schema (for example `project.schema.json`).
@@ -68,31 +66,36 @@ pub fn validate(schema: &str, value: &serde_json::Value) -> Vec<String> {
     let cache = CACHE.get_or_init(Default::default);
     let validator = {
         let mut map = cache.lock().unwrap();
-        map.entry(schema.to_string())
-            .or_insert_with(|| {
-                let mut retriever = std::collections::HashMap::new();
-                for (name, _) in SCHEMA_SOURCES {
-                    retriever.insert(format!("https://schemas.solvor.dev/v1/{name}"), schema_json(name));
-                }
-                std::sync::Arc::new(
-                    jsonschema::options()
-                        .with_retriever(MapRetriever(retriever))
-                        .build(&schema_json(schema))
-                        .expect("schema compiles"),
-                )
-            })
-            .clone()
+        if let Some(validator) = map.get(schema) {
+            validator.clone()
+        } else {
+            let source = schema_source(schema).unwrap_or_else(|| panic!("unknown schema {schema}"));
+            let parsed = serde_json::from_str(source).expect("checked-in schema is valid JSON");
+            let validator = std::sync::Arc::new(
+                jsonschema::options()
+                    .with_retriever(BundledRetriever)
+                    .build(&parsed)
+                    .expect("schema compiles"),
+            );
+            map.insert(schema.to_owned(), validator.clone());
+            validator
+        }
     };
     validator.iter_errors(value).map(|e| format!("{} {}", e.instance_path(), e)).collect()
 }
 
-struct MapRetriever(std::collections::HashMap<String, serde_json::Value>);
+struct BundledRetriever;
 
-impl jsonschema::Retrieve for MapRetriever {
+impl jsonschema::Retrieve for BundledRetriever {
     fn retrieve(
         &self,
         uri: &jsonschema::Uri<String>,
     ) -> Result<serde_json::Value, Box<dyn std::error::Error + Send + Sync>> {
-        self.0.get(uri.as_str()).cloned().ok_or_else(|| format!("schema {uri} is not bundled").into())
+        let source = uri
+            .as_str()
+            .strip_prefix("https://schemas.solvor.dev/v1/")
+            .and_then(schema_source)
+            .ok_or_else(|| format!("schema {uri} is not bundled"))?;
+        Ok(serde_json::from_str(source)?)
     }
 }

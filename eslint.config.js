@@ -11,6 +11,7 @@ export default tseslint.config(
       "**/target/**",
       "**/.astro/**",
       ".pixi/**",
+      ".build/**",
       "packages/contracts/generated/**",
       "apps/desktop/src-tauri/gen/**",
     ],

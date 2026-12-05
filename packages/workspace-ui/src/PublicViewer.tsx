@@ -1,7 +1,7 @@
 import type { DataSetCatalog, PublicMap } from "@solvor/contracts";
 import { VIEWER_VERSION } from "@solvor/contracts/constants";
 import { useEffect, useMemo, useState } from "react";
-import "maplibre-gl/dist/maplibre-gl.css";
+import { ViewerMessage } from "./ViewerMessage";
 import { LiveRegion, MapTools, ModeChip, StatusBar } from "./components/Chrome";
 import { BasemapGallery, LayersPanel } from "./components/LayersPanel";
 import { MapView } from "./components/MapView";
@@ -81,16 +81,5 @@ export function PublicViewer({ map, catalog, transport }: { map: PublicMap; cata
       <footer className="viewer-attribution">{map.attribution.join(" · ")}</footer>
       <LiveRegion ws={ws} />
     </div>
-  );
-}
-
-export function ViewerMessage({ title, text }: { title: string; text: string }) {
-  return (
-    <main className="picker">
-      <div className="picker-card" role="alert">
-        <h1>{title}</h1>
-        <p>{text}</p>
-      </div>
-    </main>
   );
 }

@@ -6,18 +6,21 @@ import {
   CrashGuard,
   ProjectPicker,
   type ProofScenario,
-  ProofWorkspace,
   type StoredProject,
   type Transport,
   ViewerMessage,
-  Workspace,
   setHostInfo,
   setTestSession,
-} from "@solvor/workspace-ui";
+} from "@solvor/workspace-ui/shell";
 import "@solvor/workspace-ui/styles.css";
-import { StrictMode, useEffect, useState } from "react";
+import { lazy, StrictMode, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { localData } from "./data";
+
+const Workspace = lazy(async () => ({ default: (await import("@solvor/workspace-ui/workspace")).Workspace }));
+const ProofWorkspace = lazy(async () => ({ default: (await import("@solvor/workspace-ui/proof-workspace")).ProofWorkspace }));
+
+type StartupCatalog = { Ok: DataSetCatalog } | { Err: { message: string } };
 
 interface LaunchInfo {
   launch: { proof: ProofScenario | null; offline: boolean };
@@ -31,6 +34,7 @@ interface LaunchInfo {
   version?: string;
   arch?: string;
   webview?: string | null;
+  startupCatalog?: StartupCatalog;
 }
 
 /** Typed command errors from the Rust adapter. */
@@ -70,15 +74,20 @@ function localTransport(info: LaunchInfo): Transport {
   };
 }
 
-function DesktopApp({ transport }: { transport: Transport }) {
+function DesktopApp({ transport, startupCatalog }: { transport: Transport; startupCatalog?: StartupCatalog }) {
   const [catalog, setCatalog] = useState<DataSetCatalog | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [project, setProject] = useState<StoredProject | null>(null);
   const [flush, setFlush] = useState<(() => Promise<void>) | null>(null);
 
   useEffect(() => {
+    if (startupCatalog) {
+      if ("Ok" in startupCatalog) setCatalog(startupCatalog.Ok);
+      else setError(startupCatalog.Err.message);
+      return;
+    }
     transport.catalog().then(setCatalog).catch((e: unknown) => setError(String(e instanceof Error ? e.message : e)));
-  }, [transport]);
+  }, [transport, startupCatalog]);
 
   // Finish any pending autosave before the window closes.
   useEffect(() => {
@@ -101,22 +110,24 @@ function DesktopApp({ transport }: { transport: Transport }) {
   if (!catalog) return <ViewerMessage title="Opening…" text="Verifying the public data set on this device." />;
   if (!project) return <ProjectPicker transport={transport} catalog={catalog} onOpen={setProject} />;
   return (
-    <Workspace
-      key={project.id}
-      tour={info.tour !== false}
-      transport={transport}
-      catalog={project.catalog ?? catalog}
-      project={project}
-      onOpenProject={async (id) => {
-        if (flush) await flush();
-        setProject(await transport.openProject(id));
-      }}
-      onExit={async () => {
-        if (flush) await flush();
-        setProject(null);
-      }}
-      registerFlush={(f) => setFlush(() => f)}
-    />
+    <Suspense fallback={<ViewerMessage title="Opening…" text="" />}>
+      <Workspace
+        key={project.id}
+        tour={info.tour !== false}
+        transport={transport}
+        catalog={project.catalog ?? catalog}
+        project={project}
+        onOpenProject={async (id) => {
+          if (flush) await flush();
+          setProject(await transport.openProject(id));
+        }}
+        onExit={async () => {
+          if (flush) await flush();
+          setProject(null);
+        }}
+        registerFlush={(f) => setFlush(() => f)}
+      />
+    </Suspense>
   );
 }
 
@@ -148,13 +159,13 @@ window.addEventListener("keydown", (e) => {
   void w.isFullscreen().then((on) => w.setFullscreen(!on)).catch(() => undefined);
 });
 
-const info = await invoke<LaunchInfo>("launch_config");
+const info = await invoke<LaunchInfo>("launch_config", { includeCatalog: true });
 const transport = localTransport(info);
 setTestSession(info.testSession === true);
 const OS_NAME: Record<string, string> = { windows: "Windows", macos: "macOS", linux: "Linux" };
 setHostInfo({
   host: "desktop",
-  version: info.version ?? "0.2.0",
+  version: info.version ?? "0.3.0",
   platform: OS_NAME[info.platform] ?? info.platform,
   details: { ...(info.webview ? { WebView: info.webview } : {}), ...(info.arch ? { Architecture: info.arch } : {}) },
   saveFile: async (name, text) => `Saved ${(await call<{ path: string }>("save_export_file", { name, text, dir: null })).path}`,
@@ -179,10 +190,14 @@ if (!rootEl) throw new Error("missing #root element");
 createRoot(rootEl).render(
   <StrictMode>
     {info.launch.proof ? (
-      <ProofWorkspace transport={transport} proof={{ scenario: info.launch.proof, processStartUnixMs: info.startedUnixMs }} />
+      <CrashGuard name="Solvor GIS" variant="screen">
+        <Suspense fallback={<ViewerMessage title="Opening…" text="" />}>
+          <ProofWorkspace transport={transport} proof={{ scenario: info.launch.proof, processStartUnixMs: info.startedUnixMs }} />
+        </Suspense>
+      </CrashGuard>
     ) : (
       <CrashGuard name="Solvor GIS" variant="screen">
-        <DesktopApp transport={transport} />
+        <DesktopApp transport={transport} startupCatalog={info.startupCatalog} />
       </CrashGuard>
     )}
   </StrictMode>,

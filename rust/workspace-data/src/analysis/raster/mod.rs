@@ -378,32 +378,39 @@ impl<'a> OnGrid<'a> {
         raw: bool,
     ) -> R<Vec<f64>> {
         let info = &self.raster.bands[band - 1];
-        let mut out = vec![f64::NAN; rows * width];
         let (sw, sh) = (self.size.0 as isize, self.size.1 as isize);
         let (c0, r0) = (self.off.0 + col0 as isize, self.off.1 + row0 as isize);
         let (rc0, rc1) = (c0.max(0), (c0 + width as isize).min(sw));
         let (rr0, rr1) = (r0.max(0), (r0 + rows as isize).min(sh));
         if rc0 >= rc1 || rr0 >= rr1 {
-            return Ok(out);
+            return Ok(vec![f64::NAN; rows * width]);
         }
         let (w, h) = ((rc1 - rc0) as usize, (rr1 - rr0) as usize);
         let b = self.ds().rasterband(band).map_err(err)?;
         let buf = b.read_as::<f64>((rc0, rr0), (w, h), (w, h), None).map_err(err)?;
         let nd = b.no_data_value().or(info.nodata);
+        let value = |v: f64| {
+            if !v.is_finite() || nd == Some(v) {
+                f64::NAN
+            } else if raw {
+                v
+            } else {
+                v * info.scale + info.offset
+            }
+        };
+        if w == width && h == rows {
+            let (_, mut out) = buf.into_shape_and_vec();
+            out.iter_mut().for_each(|v| *v = value(*v));
+            return Ok(out);
+        }
+        let mut out = vec![f64::NAN; rows * width];
         let data = buf.data();
+        let offset = (rc0 - c0) as usize;
         for y in 0..h {
             let ty = (rr0 - r0) as usize + y;
-            for x in 0..w {
-                let tx = (rc0 - c0) as usize + x;
-                let v = data[y * w + x];
-                out[ty * width + tx] =
-                    if !v.is_finite() || nd.is_some_and(|n| v == n || (n.is_nan() && v.is_nan())) {
-                        f64::NAN
-                    } else if raw {
-                        v
-                    } else {
-                        v * info.scale + info.offset
-                    };
+            let start = ty * width + offset;
+            for (dst, &src) in out[start..start + w].iter_mut().zip(&data[y * w..(y + 1) * w]) {
+                *dst = value(src);
             }
         }
         Ok(out)
@@ -448,6 +455,9 @@ impl RasterWriter {
         let drv = DriverManager::get_driver_by_name("GTiff").map_err(err)?;
         let mut opts =
             vec!["TILED=YES", "BLOCKXSIZE=256", "BLOCKYSIZE=256", "COMPRESS=DEFLATE", "BIGTIFF=IF_SAFER"];
+        if grid.width >= 1024 && grid.cells() >= 1_048_576 {
+            opts.push("NUM_THREADS=4");
+        }
         if matches!(ty, OutType::Float) {
             opts.push("PREDICTOR=3");
         }
@@ -535,9 +545,9 @@ impl RasterWriter {
                         self.min[i] = self.min[i].min(x as f64);
                         self.max[i] = self.max[i].max(x as f64);
                     }
-                    self.hasher.update(x.to_le_bytes());
                     out.push(x);
                 }
+                Self::hash_pixels(&mut self.hasher, &out, f32::to_le_bytes);
                 let mut buf = Buffer::new((w, rows), out);
                 b.write((0, row0 as isize), (w, rows), &mut buf).map_err(err)?;
             }
@@ -558,14 +568,55 @@ impl RasterWriter {
                         self.min[i] = self.min[i].min(x);
                         self.max[i] = self.max[i].max(x);
                     }
-                    self.hasher.update(x.to_le_bytes());
                     out.push(x);
                 }
+                Self::hash_pixels(&mut self.hasher, &out, f64::to_le_bytes);
                 let mut buf = Buffer::new((w, rows), out);
                 b.write((0, row0 as isize), (w, rows), &mut buf).map_err(err)?;
             }
         }
         Ok(())
+    }
+
+    /// Write stored byte pixels, with the band's byte NoData value already in the strip.
+    pub(super) fn write_bytes(&mut self, band: usize, row0: usize, rows: usize, pixels: &[u8]) -> R<()> {
+        let OutType::Keep(GdalDataType::UInt8, nd) = self.ty else {
+            return Err(JobError::new("internal", "byte pixels require an unsigned byte output band"));
+        };
+        let i = band - 1;
+        self.hasher.update((band as u32).to_le_bytes());
+        self.hasher.update((row0 as u64).to_le_bytes());
+        // Keep writes have always hashed the values as little-endian doubles, including NoData.
+        Self::hash_pixels(&mut self.hasher, pixels, |v| f64::from(v).to_le_bytes());
+        for &value in pixels {
+            let value = f64::from(value);
+            if value != nd {
+                self.valid[i] += 1;
+                self.sum[i] += value;
+                self.min[i] = self.min[i].min(value);
+                self.max[i] = self.max[i].max(value);
+            }
+        }
+        let mut buf = Buffer::new((self.grid.width, rows), pixels.to_vec());
+        self.ds
+            .rasterband(band)
+            .map_err(err)?
+            .write((0, row0 as isize), (self.grid.width, rows), &mut buf)
+            .map_err(err)
+    }
+
+    fn hash_pixels<T: Copy, const N: usize>(
+        hasher: &mut Sha256,
+        pixels: &[T],
+        to_le_bytes: impl Fn(T) -> [u8; N],
+    ) {
+        let mut bytes = [[0; N]; 256];
+        for chunk in pixels.chunks(bytes.len()) {
+            for (dst, &pixel) in bytes.iter_mut().zip(chunk) {
+                *dst = to_le_bytes(pixel);
+            }
+            hasher.update(bytes[..chunk.len()].as_flattened());
+        }
     }
 
     /// Flush and describe the result.

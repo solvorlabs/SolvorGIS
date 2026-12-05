@@ -13,6 +13,7 @@ export async function loadDatasets(ws: Workspace): Promise<void> {
   if (!s.transport.data || s.projectId === "public") return;
   try {
     const list = await s.transport.data.list(s.projectId);
+    if (list.length === 0 && Object.keys(ws.getState().datasets).length === 0) return;
     ws.setState({ datasets: Object.fromEntries(list.map((d) => [d.id, d])) });
   } catch (e) {
     s.announce(`Could not load project layers: ${errorText(e)}`);

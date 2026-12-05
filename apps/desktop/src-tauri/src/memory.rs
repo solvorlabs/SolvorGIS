@@ -40,9 +40,11 @@ pub fn process_tree() -> TreeMem {
     while changed {
         changed = false;
         for (pid, p) in sys.processes() {
+            // A snapshot can contain an older process whose former parent's PID has been reused.
             if let Some(parent) = p.parent()
                 && members.contains(&parent)
                 && !members.contains(pid)
+                && sys.process(parent).is_some_and(|parent| parent.start_time() <= p.start_time())
             {
                 members.push(*pid);
                 changed = true;

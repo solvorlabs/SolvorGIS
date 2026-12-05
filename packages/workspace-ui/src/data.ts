@@ -776,12 +776,16 @@ export interface OptimizeResult {
 
 export interface LocationApi {
   info(projectId: string): Promise<LocationInfo>;
-  search(projectId: string, q: { q: string; near?: [number, number]; limit?: number; kinds?: string[]; radiusM?: number }): Promise<SearchResult>;
+  search(
+    projectId: string,
+    q: { q: string; near?: [number, number]; limit?: number; kinds?: string[]; radiusM?: number },
+    signal?: AbortSignal,
+  ): Promise<SearchResult>;
   reverse(
     projectId: string,
     q: { lon: number; lat: number; kinds?: string[]; category?: string; radiusM?: number; limit?: number; units?: "m" | "km" | "mi"; by?: "route"; mode?: TravelMode; objective?: Objective },
   ): Promise<ReverseResult>;
-  coordinates(text: string, datum?: "wgs84" | "etrs89" | "ed50"): Promise<CoordParse | null>;
+  coordinates(text: string, datum?: "wgs84" | "etrs89" | "ed50", signal?: AbortSignal): Promise<CoordParse | null>;
   route(projectId: string, req: { stops: RouteStop[]; mode: TravelMode; objective: Objective }): Promise<RouteResult>;
   optimize(projectId: string, req: { stops: RouteStop[]; mode: TravelMode; objective: Objective; keepFirst: boolean; keepLast: boolean }): Promise<OptimizeResult>;
 }

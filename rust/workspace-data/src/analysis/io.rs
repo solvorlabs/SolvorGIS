@@ -1,11 +1,14 @@
 //! Reading inputs into the working CRS and writing results.
 
-use std::{collections::BTreeSet, path::Path};
+use std::{collections::BTreeSet, fmt::Write as _, path::Path};
 
 use gdal::{
     Dataset, DriverManager,
     spatial_ref::{AxisMappingStrategy, SpatialRef},
-    vector::{Feature as OgrFeature, Geometry, LayerAccess, LayerOptions, OGRFieldType, OGRwkbGeometryType},
+    vector::{
+        Feature as OgrFeature, Geometry, LayerAccess, LayerOptions, OGRFieldType, OGRwkbGeometryType,
+        OwnedLayer, geometry_type_has_m, geometry_type_has_z,
+    },
 };
 use rstar::{AABB, RTree, primitives::GeomWithData, primitives::Rectangle};
 use serde_json::{Map, Value};
@@ -15,7 +18,7 @@ use super::{InvalidPolicy, JobError, LayerFile, Options};
 use crate::{
     crs::{self, Transformer},
     expr, geom,
-    import::{base_name, combine_types, iso_wkb},
+    import::{base_name, combine_types, iso_wkb, iso_wkb_into},
     model::{FieldDef, FieldType, sanitize_field_names},
     probe::{feature_field, feature_geometry, layer_fields},
 };
@@ -316,10 +319,15 @@ pub fn envelope(b: [f64; 4], grow: f64) -> AABB<[f64; 2]> {
 
 /// Candidates whose envelope intersects `g`'s envelope grown by `grow`, sorted by input order.
 pub fn candidates(tree: &RTree<Indexed>, g: &Geometry, grow: f64) -> Vec<usize> {
-    let mut v: Vec<usize> =
-        tree.locate_in_envelope_intersecting(&envelope(geom::bounds(g), grow)).map(|c| c.data).collect();
-    v.sort_unstable();
+    let mut v = Vec::new();
+    candidates_into(tree, g, grow, &mut v);
     v
+}
+
+pub fn candidates_into(tree: &RTree<Indexed>, g: &Geometry, grow: f64, v: &mut Vec<usize>) {
+    v.clear();
+    v.extend(tree.locate_in_envelope_intersecting(&envelope(geom::bounds(g), grow)).map(|c| c.data));
+    v.sort_unstable();
 }
 
 /// Fields of a second layer, prefixed and kept distinct from the first layer's names.
@@ -344,11 +352,14 @@ pub fn joined_fields(
 
 /// Result writer: geometries in the working CRS are written back in `out_crs`.
 pub struct Writer {
-    ds: Dataset,
+    layer: OwnedLayer,
     t: Option<Transformer>,
     pub fields: Vec<FieldDef>,
     hashes: Vec<[u8; 32]>,
     types: BTreeSet<String>,
+    seen_types: BTreeSet<OGRwkbGeometryType::Type>,
+    geometry_wkb: Vec<u8>,
+    property_json: String,
     pub count: u64,
     pub path: std::path::PathBuf,
     pub out_crs: String,
@@ -408,11 +419,14 @@ impl Writer {
             Some(Transformer::new(&w.def, out_crs, Some(w.aoi)).map_err(err)?)
         };
         Ok(Self {
-            ds,
+            layer: ds.into_layer_by_name(RESULT_LAYER).map_err(err)?,
             t,
             fields,
             hashes: Vec::new(),
             types: BTreeSet::new(),
+            seen_types: BTreeSet::new(),
+            geometry_wkb: Vec::new(),
+            property_json: String::new(),
             count: 0,
             path,
             out_crs: out_crs.into(),
@@ -422,28 +436,40 @@ impl Writer {
 
     /// Write one feature; `props` keys are the field names passed to `create` (before sanitizing).
     pub fn write(&mut self, g: Option<&Geometry>, props: &[Value]) -> R<()> {
-        let layer = self.ds.layer_by_name(RESULT_LAYER).map_err(err)?;
-        let mut of = OgrFeature::new(layer.defn()).map_err(err)?;
+        let mut of = OgrFeature::new(self.layer.defn()).map_err(err)?;
         let mut h = Sha256::new();
         if let Some(g) = g {
-            let g = match self.grid {
-                Some(s) if s > 0.0 => geom::set_precision(g, s).map_err(err)?,
-                _ => g.clone(),
-            };
-            let wkb = iso_wkb(&g).map_err(err)?;
-            let wkb = match &self.t {
-                Some(t) => t.wkb(&wkb).map_err(err)?,
-                None => wkb,
-            };
-            h.update(&wkb);
-            let og = Geometry::from_wkb(&wkb).map_err(err)?;
-            self.types.insert(base_name(&og));
-            of.set_geometry(og).map_err(err)?;
+            let snapped =
+                self.grid.filter(|s| *s > 0.0).map(|s| geom::set_precision(g, s)).transpose().map_err(err)?;
+            let g = snapped.as_ref().unwrap_or(g);
+            iso_wkb_into(g, &mut self.geometry_wkb).map_err(err)?;
+            if let Some(t) = &self.t {
+                self.geometry_wkb = t.wkb(&self.geometry_wkb).map_err(err)?;
+            }
+            h.update(&self.geometry_wkb);
+            if self.seen_types.insert(geom::base_type(g)) {
+                self.types.insert(base_name(g));
+            }
+            let ty = g.geometry_type();
+            if self.t.is_none() && !geometry_type_has_z(ty) && !geometry_type_has_m(ty) {
+                // SAFETY: both handles are valid. OGR_F_SetGeometry copies the geometry.
+                let code = unsafe { gdal_sys::OGR_F_SetGeometry(of.c_feature(), g.c_geometry()) };
+                if code != gdal_sys::OGRErr::OGRERR_NONE {
+                    return Err(err(gdal::errors::GdalError::OgrError {
+                        err: code,
+                        method_name: "OGR_F_SetGeometry",
+                    }));
+                }
+            } else {
+                of.set_geometry(Geometry::from_wkb(&self.geometry_wkb).map_err(err)?).map_err(err)?;
+            }
         }
         for (i, fd) in self.fields.iter().enumerate() {
             let v = props.get(i).unwrap_or(&Value::Null);
             h.update(fd.name.as_bytes());
-            h.update(v.to_string().as_bytes());
+            self.property_json.clear();
+            write!(&mut self.property_json, "{v}").expect("writing to a string cannot fail");
+            h.update(self.property_json.as_bytes());
             match v {
                 Value::Null => of.set_field_null(i),
                 Value::Bool(b) => of.set_field_integer64(i, *b as i64),
@@ -455,11 +481,11 @@ impl Writer {
                     None => of.set_field_double(i, n.as_f64().unwrap_or(0.0)),
                 },
                 Value::String(s) => of.set_field_string(i, s),
-                other => of.set_field_string(i, &other.to_string()),
+                _ => of.set_field_string(i, &self.property_json),
             }
             .map_err(err)?;
         }
-        of.create(&layer).map_err(err)?;
+        of.create(&self.layer).map_err(err)?;
         self.hashes.push(h.finalize().into());
         self.count += 1;
         Ok(())
@@ -467,9 +493,9 @@ impl Writer {
 
     /// Commit and return (geometry type, digest). The digest ignores feature order.
     pub fn finish(mut self) -> R<(String, String, std::path::PathBuf)> {
+        let ds = self.layer.into_dataset();
         // SAFETY: valid dataset handle with the transaction started in `create`.
-        if unsafe { gdal_sys::GDALDatasetCommitTransaction(self.ds.c_dataset()) }
-            != gdal_sys::OGRErr::OGRERR_NONE
+        if unsafe { gdal_sys::GDALDatasetCommitTransaction(ds.c_dataset()) } != gdal_sys::OGRErr::OGRERR_NONE
         {
             return Err(JobError::new("internal", "writing the result failed"));
         }

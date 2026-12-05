@@ -898,7 +898,7 @@ fn range_file(path: &FsPath, len: u64, sha: &str, headers: &HeaderMap) -> Respon
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     }
     let n = if len == 0 { 0 } else { end - start + 1 };
-    let reader = tokio_util_compat(f.take(n));
+    let reader = stream_reader(f.take(n));
     let mut r = Response::new(Body::from_stream(reader));
     *r.status_mut() = status;
     let h = r.headers_mut();
@@ -917,22 +917,29 @@ fn range_file(path: &FsPath, len: u64, sha: &str, headers: &HeaderMap) -> Respon
 }
 
 /// Stream a blocking reader in 256 KiB chunks.
-fn tokio_util_compat<R: Read + Send + 'static>(
+/// How long a download may stall (the client reads nothing) before the server gives up on it and
+/// frees the reading thread and anything the reader owns, such as a staged export file.
+const STALLED_DOWNLOAD: std::time::Duration = std::time::Duration::from_secs(120);
+
+pub(crate) fn stream_reader<R: Read + Send + 'static>(
     mut r: R,
 ) -> impl futures_core::Stream<Item = std::io::Result<Vec<u8>>> + Send {
     let (tx, rx) = tokio::sync::mpsc::channel::<std::io::Result<Vec<u8>>>(4);
+    let runtime = tokio::runtime::Handle::current();
     tokio::task::spawn_blocking(move || {
+        let send = |item| runtime.block_on(tokio::time::timeout(STALLED_DOWNLOAD, tx.send(item)));
         let mut buf = vec![0u8; 256 << 10];
         loop {
             match r.read(&mut buf) {
                 Ok(0) => break,
                 Ok(n) => {
-                    if tx.blocking_send(Ok(buf[..n].to_vec())).is_err() {
+                    // Closed by the client, or stalled: stop reading and drop the reader.
+                    if !matches!(send(Ok(buf[..n].to_vec())), Ok(Ok(()))) {
                         break;
                     }
                 }
                 Err(e) => {
-                    let _ = tx.blocking_send(Err(e));
+                    let _ = send(Err(e));
                     break;
                 }
             }
@@ -977,7 +984,7 @@ pub async fn package_container(
     })
     .await?;
     let f = std::fs::File::open(&out).map_err(ApiError::internal)?;
-    let mut r = Response::new(Body::from_stream(tokio_util_compat(f)));
+    let mut r = Response::new(Body::from_stream(stream_reader(f)));
     let fname: String =
         m.name.chars().map(|c| if c.is_alphanumeric() || c == '-' { c } else { '_' }).collect();
     let h = r.headers_mut();

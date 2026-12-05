@@ -32,10 +32,11 @@ pub mod projects;
 pub mod publish;
 pub mod userdata;
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use axum::{
     Router,
+    body::Bytes,
     extract::Request,
     http::{Method, StatusCode},
     middleware::{self, Next},
@@ -43,7 +44,9 @@ use axum::{
     routing::{delete, get, post, put},
 };
 use sqlx::postgres::PgPoolOptions;
+use tower::Layer;
 use tower_http::{
+    compression::CompressionLayer,
     limit::RequestBodyLimitLayer,
     services::{ServeDir, ServeFile},
 };
@@ -55,6 +58,9 @@ pub struct AppState {
     pub config: Config,
     pub db: sqlx::PgPool,
     pub dataset: Arc<DataSet>,
+    catalog_json: Bytes,
+    /// Metadata derived from the signed public DEMs, which are fixed for this server instance.
+    public_elevation: OnceLock<Vec<solvor_workspace_data::terrain::ElevationSource>>,
     pub jobs: jobs::Jobs,
     /// Search index, routing worker and population product of the data set.
     pub location: solvor_workspace_data::location::ServiceCache,
@@ -64,8 +70,17 @@ impl AppState {
     /// State with the job store; starts the job runner when `[jobs] enabled` (the default).
     /// Must be called inside a Tokio runtime.
     pub fn new(config: Config, db: sqlx::PgPool, dataset: Arc<DataSet>) -> anyhow::Result<Shared> {
+        let catalog_json = Bytes::from(serde_json::to_vec(&dataset.catalog)?);
         let jobs = jobs::Jobs::start(&config, &db, &dataset)?;
-        Ok(Arc::new(AppState { config, db, dataset, jobs, location: Default::default() }))
+        Ok(Arc::new(AppState {
+            config,
+            db,
+            dataset,
+            catalog_json,
+            public_elevation: OnceLock::new(),
+            jobs,
+            location: Default::default(),
+        }))
     }
 }
 
@@ -76,6 +91,9 @@ pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 pub async fn build_state(config: Config) -> anyhow::Result<Shared> {
     let url = std::env::var(&config.storage.database_url_env)
         .map_err(|_| anyhow::anyhow!("{} is not set", config.storage.database_url_env))?;
+    // Signature and file checks use the filesystem only and can run with the database checks.
+    let root = config.data_root();
+    let dataset = tokio::task::spawn_blocking(move || DataSet::open(root?, true));
     let db = PgPoolOptions::new().max_connections(16).connect(&url).await?;
     // Staging and production run migrations as a separate step with the schema owner's
     // credentials (`solvor-web-api migrate`); the service account cannot change the schema.
@@ -94,8 +112,7 @@ pub async fn build_state(config: Config) -> anyhow::Result<Shared> {
             MIGRATOR.iter().count()
         );
     }
-    let root = config.data_root()?;
-    let ds = tokio::task::spawn_blocking(move || DataSet::open(root, true)).await??;
+    let ds = dataset.await??;
     eprintln!(
         "data set {} {} verified ({} files, {:.0} ms)",
         ds.0.id(),
@@ -131,6 +148,7 @@ pub fn router(state: Shared) -> Router {
         .route("/metrics", get(metrics::metrics))
         .route("/projects", get(projects::list).post(projects::create))
         .route("/projects/{id}", get(projects::get).put(projects::save).delete(projects::remove))
+        .route("/projects/{id}/bootstrap", get(projects::bootstrap))
         .route("/projects/{id}/publications", get(publish::list).post(publish::create))
         .route("/publications/{token}", delete(publish::revoke))
         .route("/public/{token}", get(publish::public_map))
@@ -225,6 +243,7 @@ pub fn router(state: Shared) -> Router {
 
     let mut app = Router::new()
         .nest("/api/v1", uploads.merge(print).merge(api))
+        .route("/data-assets/{id}/{version}", get(data::map_assets))
         .route("/data/{*path}", get(data::serve))
         .layer(middleware::from_fn(csrf_guard))
         .layer(middleware::from_fn(metrics::count))
@@ -232,7 +251,9 @@ pub fn router(state: Shared) -> Router {
 
     if let Some(dir) = state.config.web_dir() {
         let index = dir.join("index.html");
-        app = app.fallback_service(ServeDir::new(&dir).fallback(ServeFile::new(index)));
+        // Compress application assets only. Versioned data objects keep their byte ranges.
+        let files = ServeDir::new(&dir).fallback(ServeFile::new(index));
+        app = app.fallback_service(CompressionLayer::new().layer(files));
     }
     app
 }

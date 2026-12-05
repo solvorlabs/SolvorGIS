@@ -13,6 +13,7 @@ import {
   estimateDownload,
   genericVectorStyle,
   imageryLabels,
+  loadBaseStyle,
   planKey,
   prefixStyle,
   tileCount,
@@ -111,6 +112,22 @@ describe("provider styles", () => {
     expect(schemaOf(["water", "transportation", "place"])).toBe("openmaptiles");
     expect(schemaOf(["earth", "roads", "places"])).toBe("protomaps");
     expect(schemaOf(["parcels"])).toBe("other");
+  });
+  it("loads the Protomaps style for a custom vector archive", async () => {
+    const url = "https://maps.example/tiles.pmtiles";
+    const plan = {
+      mode: "custom",
+      basemap: { id: "custom", name: "Custom map", type: "pmtiles", url, schema: "protomaps", attribution: "© City" },
+    } as const;
+    const transport = { kind: "local", offline: false } as never;
+    const base = await loadBaseStyle(plan, { projectId: "p", transport });
+    expect(base).toMatchObject({
+      attribution: "© City",
+      sources: { "ob-custom": { type: "vector", url: `pmtiles://${url}` } },
+      glyphs: "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf",
+      sprite: "https://protomaps.github.io/basemaps-assets/sprites/v4/light",
+    });
+    expect(base?.layers.some((layer) => layer.id.startsWith("ob-roads"))).toBe(true);
   });
   it("replaces the installed basemap in the compiled workspace style", () => {
     const t = { kind: "local", offline: false, resourceUrl: (p: string) => `http://x/${p}` } as never;

@@ -49,6 +49,20 @@ def library_prefix(prefix: Path) -> Path:
     return prefix / "Library" if sys.platform == "win32" else prefix
 
 
+def desktop_dataset_root(*, prefer_plain: bool = True) -> Path:
+    """Choose the signed package variant for the currently selected public data set."""
+    public = ROOT / ".build" / "datasets" / "solvor-delft"
+    version = (public / "current").read_text().strip()
+    if prefer_plain:
+        bundled = ROOT / ".build" / "installer-datasets" / version / public.name
+        pointer = bundled / "current"
+        if pointer.is_file():
+            candidate = bundled / pointer.read_text().strip()
+            if (candidate / "catalog.json").is_file():
+                return candidate
+    return public / version
+
+
 def spaceless(path: Path, name: str) -> Path:
     """Return a path without spaces that resolves to ``path``.
 

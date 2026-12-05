@@ -96,6 +96,13 @@ impl Report {
 /// 2D ISO WKB. Stores hold XY geometries (decision 0015), so Z and M values (KML altitudes,
 /// measured lines) are dropped here, on every write path.
 pub fn iso_wkb(g: &Geometry) -> Result<Vec<u8>> {
+    let mut buf = Vec::new();
+    iso_wkb_into(g, &mut buf)?;
+    Ok(buf)
+}
+
+/// Encode the same XY geometry into a reusable buffer.
+pub(crate) fn iso_wkb_into(g: &Geometry, buf: &mut Vec<u8>) -> Result<()> {
     // SAFETY: valid handle; the flattened copy is owned; the buffer is sized by OGR_G_WkbSize.
     unsafe {
         let src = g.c_geometry();
@@ -103,16 +110,16 @@ pub fn iso_wkb(g: &Geometry) -> Result<Vec<u8>> {
             let flat = crate::geom::geometry_from_owned(gdal_sys::OGR_G_Clone(src));
             gdal_sys::OGR_G_Set3D(flat.c_geometry(), 0);
             gdal_sys::OGR_G_SetMeasured(flat.c_geometry(), 0);
-            return iso_wkb(&flat);
+            return iso_wkb_into(&flat, buf);
         }
         let h = src;
         let n = gdal_sys::OGR_G_WkbSize(h) as usize;
-        let mut buf = vec![0u8; n];
+        buf.resize(n, 0);
         let err = gdal_sys::OGR_G_ExportToIsoWkb(h, gdal_sys::OGRwkbByteOrder::wkbNDR, buf.as_mut_ptr());
         if err != gdal_sys::OGRErr::OGRERR_NONE {
             bail!("geometry export failed");
         }
-        Ok(buf)
+        Ok(())
     }
 }
 
@@ -410,12 +417,12 @@ fn import_vector(store: &dyn FeatureStore, opts: &ImportOptions) -> Result<Impor
             batch.push(NewFeature { fid: None, wkb, props });
             imported += 1;
             if batch.len() >= BATCH {
-                store.insert(&rec, &batch)?;
+                store.insert_staged(&rec, &batch)?;
                 batch.clear();
             }
         }
         if !batch.is_empty() {
-            store.insert(&rec, &batch)?;
+            store.insert_staged(&rec, &batch)?;
         }
         if dupes > 20 {
             rep.push(Issue::warning(None, None, format!("{dupes} duplicate id values in total")));

@@ -158,6 +158,10 @@ pub trait FeatureStore: Send + Sync {
     fn create_table(&self, rec: &DatasetRecord) -> Result<()>;
     /// Bulk insert into a (staging or live) table; returns assigned fids. No history.
     fn insert(&self, rec: &DatasetRecord, feats: &[NewFeature]) -> Result<Vec<i64>>;
+    /// Insert a batch into an unregistered table when the caller does not need the assigned IDs.
+    fn insert_staged(&self, rec: &DatasetRecord, feats: &[NewFeature]) -> Result<()> {
+        self.insert(rec, feats).map(|_| ())
+    }
     /// Register a complete dataset (insert or replace its registry record).
     fn register(&self, rec: &DatasetRecord) -> Result<()>;
     /// Update registry metadata only (name, source/refresh state, lineage) without a revision bump.

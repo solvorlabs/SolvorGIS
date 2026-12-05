@@ -131,7 +131,7 @@ def restrictive_fixtures(env: dict) -> dict:
 
 def address_oracle(root: Path) -> dict:
     """A building in the centre that carries a unique street + house number."""
-    ds = ogr.Open(str(root / "features" / "osm-delft.gpkg"))
+    ds = ogr.Open(core.feature_store(root))
     lyr = ds.GetLayerByName("buildings")
     lyr.SetAttributeFilter("street IS NOT NULL AND housenumber IS NOT NULL")
     lyr.SetSpatialFilterRect(4.354, 52.008, 4.362, 52.014)
@@ -149,7 +149,7 @@ def address_oracle(root: Path) -> dict:
 
 
 def poi_oracle(root: Path, name: str) -> dict:
-    ds = ogr.Open(str(root / "features" / "osm-delft.gpkg"))
+    ds = ogr.Open(core.feature_store(root))
     lyr = ds.GetLayerByName("pois")
     lyr.SetAttributeFilter(f"name = '{name}'")
     f = next(iter(lyr))
@@ -158,7 +158,7 @@ def poi_oracle(root: Path, name: str) -> dict:
 
 
 def admin_oracle(root: Path, lon: float, lat: float) -> list:
-    ds = ogr.Open(str(root / "features" / "osm-delft.gpkg"))
+    ds = ogr.Open(core.feature_store(root))
     lyr = ds.GetLayerByName("boundaries")
     pt = ogr.CreateGeometryFromWkt(f"POINT({lon} {lat})")
     lyr.SetSpatialFilter(pt)
@@ -167,7 +167,7 @@ def admin_oracle(root: Path, lon: float, lat: float) -> list:
 
 def oneway_candidates(root: Path, k: int = 4) -> list:
     """One-way car streets (100–250 m, straight-ish, central): points 15 % and 85 % along."""
-    ds = ogr.Open(str(root / "features" / "osm-delft.gpkg"))
+    ds = ogr.Open(core.feature_store(root))
     lyr = ds.GetLayerByName("roads")
     lyr.SetAttributeFilter("oneway = 'yes' AND class IN ('residential', 'tertiary', 'unclassified', 'living_street')")
     lyr.SetSpatialFilterRect(4.345, 51.998, 4.372, 52.02)

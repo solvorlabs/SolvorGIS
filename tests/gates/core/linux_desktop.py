@@ -43,16 +43,16 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(HERE))
-from toolenv import write_json  # noqa: E402
+from toolenv import desktop_dataset_root, write_json  # noqa: E402
 
 EVIDENCE = ROOT / ".build" / "evidence" / "linux"
 SYSTEM_PY = "/usr/bin/python3"
 
 
-def expected_values() -> dict:
+def expected_values(*, appimage: bool) -> dict:
     import gate as core_gate  # NumPy + GDAL, from the pixi environment
 
-    root = core_gate.current_dataset_root()
+    root = desktop_dataset_root(prefer_plain=appimage)
     z = core_gate.expected_elevation(root, 4.3571, 52.0116)
     jp2 = ROOT / "fixtures" / "large" / "data" / "T31UET_20250404T104641_B01.jp2"
     return {"elevation": {"lngLat": [4.3571, 52.0116], "m": z}, "dataset": f"{root.parent.name}/{root.name}",
@@ -326,7 +326,7 @@ def run_gate(app: str, label: str, online: bool = True, offline: bool = True, ou
     for old in list(out.glob(f"connect-{label}-*.log")) + list(out.glob(f"sessions-{label}-*.json")):
         old.unlink()
     display, xvfb = start_xvfb()
-    expected = expected_values()
+    expected = expected_values(appimage=app.endswith(".AppImage"))
     evidence: dict = {"generated": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "label": label, "app": app,
                       "display": f"{display} (Xvfb {SCREEN[0]}x{SCREEN[1]}, started by the gate)", "expected": expected}
     try:

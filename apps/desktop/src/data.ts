@@ -1,7 +1,7 @@
 /** Desktop implementation of the user-data API (Tauri commands + local protocol). */
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { type BasemapProgress, HostError, type JobRecord, type PackageProgress, type RecipeRecord, type ToolDef, type UserDataApi, rasterStyleQuery } from "@solvor/workspace-ui";
+import { type BasemapProgress, HostError, type JobRecord, type PackageProgress, type RecipeRecord, type ToolDef, type UserDataApi, rasterStyleQuery } from "@solvor/workspace-ui/shell";
 
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   try {

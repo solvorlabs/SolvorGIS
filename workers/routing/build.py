@@ -103,6 +103,14 @@ def cmake_version(env) -> str:
     return subprocess.check_output(["cmake", "--version"], text=True, env=env).splitlines()[0]
 
 
+def strip_elf_debug(files: list[Path]) -> None:
+    """Remove debug sections from staged ELF files before creating the bundle manifest."""
+    strip = shutil.which("strip") or shutil.which("llvm-strip")
+    if strip is None:
+        raise SystemExit("ELF release packaging requires strip from binutils")
+    subprocess.run([strip, "--strip-debug", "--preserve-dates", *map(str, files)], check=True)
+
+
 def collect_runtime(exe: Path, lib: Path, env) -> list[str]:
     """Copy non-system shared-library dependencies from the pinned environment into the bundle.
 
@@ -110,7 +118,11 @@ def collect_runtime(exe: Path, lib: Path, env) -> list[str]:
     configure time. System libraries (outside the environment) are not bundled.
     """
     if sys.platform != "win32":
-        return collect_runtime_unix(exe, lib / "lib", exe.parent.parent / "lib")
+        dest = exe.parent.parent / "lib"
+        copied = collect_runtime_unix(exe, lib / "lib", dest)
+        if sys.platform.startswith("linux"):
+            strip_elf_debug([exe, *(dest / name for name in copied)])
+        return copied
     bindir = lib / "bin"
     copied: list[str] = []
     pending = [exe]

@@ -26,16 +26,19 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
+from native_bundle import Elf, ldd  # noqa: E402
 from nativeenv import native_env  # noqa: E402
-from toolenv import BUILD_ROOT, sha256_file, target_triple, write_json  # noqa: E402
+from toolenv import BUILD_ROOT, desktop_dataset_root as dataset_root, sha256_file, target_triple, write_json  # noqa: E402
 
 TAURI = ROOT / "apps" / "desktop" / "src-tauri"
 NATIVE = TAURI / "native"
@@ -49,22 +52,18 @@ INSTALL_DIR = Path("/usr/lib") / PRODUCT  # Tauri's resource folder for a .deb
 WORKSPACE = Path.home() / ".local" / "share" / CONF["identifier"]
 
 
-def dataset_root() -> Path:
-    p = ROOT / ".build" / "datasets" / "solvor-delft"
-    return p / (p / "current").read_text().strip()
-
-
 def sh(cmd: list, **kw) -> subprocess.CompletedProcess:
     print("+", " ".join(str(c) for c in cmd), flush=True)
     return subprocess.run([str(c) for c in cmd], **kw)
 
 
-def config_override() -> Path:
+def config_override(*, appimage: bool) -> Path:
     resources: dict[str, str] = {}
     for p in sorted(NATIVE.rglob("*")):
         if p.is_file():
             resources[p.as_posix()] = f"native/{p.relative_to(NATIVE).as_posix()}"
-    ds = dataset_root()
+    # AppImage serves files from its compressed filesystem. Debian extracts its payload to disk.
+    ds = dataset_root(prefer_plain=appimage)
     for p in sorted(ds.rglob("*")):
         if p.is_file():
             resources[p.as_posix()] = f"data/{ds.parent.name}/{ds.name}/{p.relative_to(ds).as_posix()}"
@@ -80,7 +79,8 @@ def config_override() -> Path:
     cfg: dict = {"bundle": {"resources": resources}}
     if not UPDATER_KEY.exists():
         cfg["bundle"]["createUpdaterArtifacts"] = False
-    out = BUILD_ROOT / "tauri-package-override-linux.json"
+    kind = "appimage" if appimage else "deb"
+    out = BUILD_ROOT / f"tauri-package-override-linux-{kind}.json"
     out.write_text(json.dumps(cfg, indent=1))
     return out
 
@@ -100,12 +100,28 @@ def binary_checks(exe: Path) -> dict:
             "ok": f"$ORIGIN/../lib/{PRODUCT}/native/lib" in runpath and not exported_sqlite}
 
 
+def appimage_dependency_probe(shims: Path) -> None:
+    manifest = json.loads((NATIVE / "bundle-manifest.json").read_text(encoding="utf-8"))
+    if not manifest["pinned"]:
+        return
+    pinned = shims / "pinned-libraries"
+    pinned.mkdir()
+    for name in manifest["pinned"]:
+        (pinned / name).symlink_to(NATIVE / "lib" / name)
+    # Resolve same-soname dependencies to the compatible bundled build when linuxdeploy
+    # examines system GTK libraries. Keep the system loader environment for other tools.
+    wrapper = shims / "ldd"
+    wrapper.write_text(f'#!/bin/sh\nLD_LIBRARY_PATH={shlex.quote(str(pinned))}${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}} '
+                       'exec /usr/bin/ldd "$@"\n', encoding="utf-8")
+    wrapper.chmod(0o755)
+
+
 def deb_contents(deb: Path) -> dict:
     info = subprocess.run(["dpkg-deb", "-f", str(deb)], capture_output=True, text=True, check=True).stdout
     listing = subprocess.run(["dpkg-deb", "-c", str(deb)], capture_output=True, text=True, check=True).stdout.splitlines()
     files = {"/" + ln.split(None, 5)[5].lstrip("./"): ln.split()[0] for ln in listing if not ln.startswith("d")}
     res = f"/usr/lib/{PRODUCT}"
-    ds = dataset_root()
+    ds = dataset_root(prefer_plain=False)
     want = {
         "binary": "/usr/bin/solvor-desktop",
         "libgdal": f"{res}/native/lib/" + next(p.name for p in (NATIVE / "lib").glob("libgdal.so.*")),
@@ -139,13 +155,20 @@ def appimage_contents(app: Path) -> dict:
         "routing_worker": os.access(res / "routing" / "bin" / "solvor-routing-worker", os.X_OK),
         "webkit_helpers": any(root.rglob("WebKitWebProcess")),
     }
-    exe = binary_checks(root / "usr" / "bin" / "solvor-desktop")
+    program = root / "usr" / "bin" / "solvor-desktop"
+    exe = binary_checks(program)
+    manifest = json.loads((res / "native" / "bundle-manifest.json").read_text(encoding="utf-8"))
+    resolved = ldd(program, {"PATH": "/usr/bin:/bin"})
+    elf = Elf()
+    pins = {name: name in resolved and resolved[name] is not None
+            and elf.defined(resolved[name]) == elf.defined(res / "native" / "lib" / name)
+            for name in manifest["pinned"]}
     sig = app.with_name(app.name + ".sig")
     size = sum(p.stat().st_size for p in root.rglob("*") if p.is_file() and not p.is_symlink())
     shutil.rmtree(out, ignore_errors=True)
     return {"file": app.name, "bytes": app.stat().st_size, "sha256": sha256_file(app), "extracted_bytes": size,
-            "present": present, "binary": exe, "update_signature": sig.name if sig.exists() else None,
-            "ok": all(present.values())}
+            "present": present, "binary": exe, "pinned_libraries": pins,
+            "update_signature": sig.name if sig.exists() else None, "ok": all(present.values()) and all(pins.values())}
 
 
 def installed_checks() -> dict:
@@ -172,6 +195,18 @@ def package_name(deb: Path) -> str:
     return subprocess.run(["dpkg-deb", "-f", str(deb), "Package"], capture_output=True, text=True, check=True).stdout.strip()
 
 
+def compress_deb(deb: Path) -> None:
+    """Repack Tauri's root-owned payload with XZ and retain the Debian control files."""
+    with tempfile.TemporaryDirectory(prefix="solvor-deb-", dir=deb.parent) as staging:
+        directory = Path(staging)
+        contents = directory / "contents"
+        packed = directory / deb.name
+        sh(["dpkg-deb", "--raw-extract", deb, contents], check=True)
+        sh(["dpkg-deb", "--root-owner-group", "--no-uniform-compression", "-Zxz", "-z6",
+            "--build", contents, packed], check=True)
+        packed.replace(deb)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--skip-build", action="store_true")
@@ -190,7 +225,6 @@ def main() -> int:
         t0 = time.time()
         sh([pnpm, "--filter", "@solvor/desktop", "run", "tauri", "build", "--no-bundle"], check=True, env=env, cwd=ROOT)
         sh([sys.executable, ROOT / "scripts" / "native_bundle.py", "--exe", EXE, "--patch-exe"], check=True, env=env)
-        override = config_override()
         # Bundle with the system toolchain only: the AppImage tool (linuxdeploy and its GTK plugin)
         # resolves libraries and asks pkg-config for GTK/GIO folders itself, and must find the
         # bundled libraries through the binary's RUNPATH and the system's for the rest, never the
@@ -202,16 +236,20 @@ def main() -> int:
         shims.mkdir(parents=True)
         for tool in ("node", "pnpm"):
             (shims / tool).symlink_to(shutil.which(tool, path=env["PATH"]))
+        appimage_dependency_probe(shims)
         cargo = Path(shutil.which("cargo", path=env["PATH"]) or Path.home() / ".cargo" / "bin" / "cargo").parent
         benv["PATH"] = os.pathsep.join([str(shims), "/usr/local/bin", "/usr/bin", "/bin", str(cargo)])
         pnpm = str(shims / "pnpm")
-        for d in ("deb", "appimage"):
-            shutil.rmtree(BUNDLE / d, ignore_errors=True)
-        sh([pnpm, "--filter", "@solvor/desktop", "run", "tauri", "bundle", "--bundles", "deb,appimage", "--config", override],
-           check=True, env=benv, cwd=ROOT)
-        evidence["build_seconds"] = round(time.time() - t0, 1)
+        for kind in ("deb", "appimage"):
+            shutil.rmtree(BUNDLE / kind, ignore_errors=True)
+            override = config_override(appimage=kind == "appimage")
+            sh([pnpm, "--filter", "@solvor/desktop", "run", "tauri", "bundle", "--bundles", kind, "--config", override],
+               check=True, env=benv, cwd=ROOT)
 
     deb = sorted((BUNDLE / "deb").glob("*.deb"))[-1]
+    if not args.skip_build:
+        compress_deb(deb)
+        evidence["build_seconds"] = round(time.time() - t0, 1)
     appimage = sorted((BUNDLE / "appimage").glob("*.AppImage"))[-1]
     evidence["binary"] = binary_checks(EXE)
     evidence["deb"] = deb_contents(deb)

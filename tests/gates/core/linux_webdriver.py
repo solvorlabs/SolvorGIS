@@ -66,10 +66,11 @@ class Session:
                 last = self.js(script, *args)
             except WebDriverError as e:
                 last = str(e)
-                if "no such window" in last:
+                if "no such window" in last or "invalid session id" in last:
                     raise
-            if last:
-                return last
+            else:
+                if last:
+                    return last
             time.sleep(0.25)
         raise WebDriverError(f"timed out after {timeout:.0f} s waiting for {what or script[:120]} (last: {str(last)[:200]})")
 

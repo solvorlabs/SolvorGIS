@@ -18,7 +18,11 @@
 //! filters, a radius, and the administrative areas that contain the point (exact
 //! point-in-polygon on the full boundary).
 
-use std::{collections::HashMap, path::Path, sync::Mutex};
+use std::{
+    collections::{HashMap, HashSet},
+    path::Path,
+    sync::Mutex,
+};
 
 use anyhow::{Context, Result, bail};
 use gdal::vector::Geometry;
@@ -261,9 +265,7 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Row> {
 /// Geodesic distance in metres (Karney).
 pub fn geodesic_m(a: [f64; 2], b: [f64; 2]) -> f64 {
     let g = geographiclib_rs::Geodesic::wgs84();
-    let (d, _, _, _) =
-        geographiclib_rs::InverseGeodesic::<(f64, f64, f64, f64)>::inverse(&g, a[1], a[0], b[1], b[0]);
-    d
+    geographiclib_rs::InverseGeodesic::<f64>::inverse(&g, a[1], a[0], b[1], b[0])
 }
 
 /// Distance from a point to a (multi)line in metres, in a local equirectangular projection.
@@ -440,7 +442,10 @@ impl SearchIndex {
 
     fn geometry(&self, id: i64) -> Option<Geometry> {
         let c = self.conn.lock().unwrap_or_else(|e| e.into_inner());
-        let wkb: Vec<u8> = c.query_row("SELECT wkb FROM geoms WHERE id = ?1", [id], |r| r.get(0)).ok()?;
+        let mut query = c.prepare_cached("SELECT wkb FROM geoms WHERE id = ?1").ok()?;
+        let wkb: Vec<u8> = query.query_row([id], |r| r.get(0)).ok()?;
+        drop(query);
+        drop(c);
         Geometry::from_wkb(&wkb).ok()
     }
 
@@ -568,6 +573,7 @@ impl SearchIndex {
         });
         let all_expr = format!("{{name aliases address category}} : ({})", fts_terms.join(" AND "));
         let mut rows: Vec<Row> = Vec::new();
+        let mut seen = HashSet::new();
         for expr in name_expr.into_iter().chain(std::iter::once(all_expr)) {
             let got = self
                 .rows(
@@ -576,15 +582,24 @@ impl SearchIndex {
                 )
                 .map_err(|e| LocationError::invalid(format!("search failed: {e}")))?;
             for r in got {
-                if !rows.iter().any(|x| x.id == r.id) {
+                if seen.insert(r.id) {
                     rows.push(r);
                 }
             }
         }
-        let qn = joined.clone();
+        let qn = &joined;
         let hn_norm = hn.as_ref().map(|h| h.replace(' ', ""));
         let mut street_partial: Vec<Row> = Vec::new();
         let mut exact_address = false;
+        let words_in = |hay: &[&str]| {
+            words.iter().enumerate().all(|(k, w)| {
+                if k + 1 == words.len() {
+                    hay.iter().any(|h| h.starts_with(w.as_str()))
+                } else {
+                    hay.contains(&w.as_str())
+                }
+            })
+        };
         for r in rows {
             if !kinds_ok(&r.kind) {
                 continue;
@@ -594,79 +609,81 @@ impl SearchIndex {
             if r.kind == "address" && hn.is_none() && postcode.is_none() {
                 continue;
             }
-            let name_n = normalize(&r.name);
-            let name_toks: Vec<&str> = name_n.split(' ').collect();
-            let words_in = |hay: &[&str]| {
-                words.iter().enumerate().all(|(k, w)| {
-                    if k + 1 == words.len() {
-                        hay.iter().any(|h| h.starts_with(w.as_str()))
-                    } else {
-                        hay.contains(&w.as_str())
-                    }
-                })
-            };
-            let alias_hit = r.aliases.iter().find_map(|a| {
-                let v = normalize(a["value"].as_str().unwrap_or(""));
-                (v == qn).then(|| a["key"].as_str().unwrap_or("alias").to_string())
-            });
-            let alias_words = !words.is_empty()
-                && r.aliases.iter().any(|a| {
-                    let v = normalize(a["value"].as_str().unwrap_or(""));
-                    let t: Vec<&str> = v.split(' ').collect();
-                    words_in(&t)
-                });
-            let addr_n = normalize(&format!(
-                "{} {} {}",
-                r.street.as_deref().unwrap_or(""),
-                r.postcode.as_deref().unwrap_or(""),
-                r.city.as_deref().unwrap_or("")
-            ));
-            let mut all_toks: Vec<&str> = name_toks.clone();
-            all_toks.extend(addr_n.split(' '));
-            let (mut quality, mut matched) = if !qn.is_empty() && name_n == qn {
-                (1.0, "name".to_string())
-            } else if let Some(k) = &alias_hit {
-                (0.95, format!("alias:{k}"))
-            } else if !qn.is_empty() && name_n.starts_with(&qn) {
-                (0.9, "name".into())
-            } else if !words.is_empty() && words_in(&name_toks) {
-                (0.8, "name".into())
-            } else if alias_words {
-                (0.75, "alias".into())
-            } else if words_in(&all_toks) || (postcode.is_some() && words.is_empty()) {
-                (0.7, "address".into())
-            } else {
-                // Some words matched the category text (e.g. "museum prinsenhof").
-                let in_name =
-                    words.iter().filter(|w| name_toks.iter().any(|t| t.starts_with(w.as_str()))).count();
-                (0.5 + 0.25 * in_name as f64 / words.len().max(1) as f64, "category".into())
-            };
-            if let Some(pc) = &postcode {
-                let rp = r.postcode.as_deref().map(|p| normalize(p).replace(' ', ""));
-                if rp.as_deref() != Some(pc.as_str()) && r.kind == "address" {
-                    continue;
-                }
+            if let Some(pc) = &postcode
+                && r.kind == "address"
+                && r.postcode.as_deref().map(|p| normalize(p).replace(' ', "")).as_deref()
+                    != Some(pc.as_str())
+            {
+                continue;
             }
-            // House numbers: exact number on the street, else remember the street for a partial.
-            if let Some(h) = &hn_norm {
-                let rh = r.housenumber.as_deref().map(|x| normalize(x).replace(' ', ""));
-                let street_n = r.street.as_deref().map(normalize).unwrap_or_default();
-                let street_city =
-                    format!("{street_n} {}", r.city.as_deref().map(normalize).unwrap_or_default());
-                let street_toks: Vec<&str> = street_city.split(' ').collect();
+            // A house number decides the address score before name, alias or category scoring.
+            let (quality, matched) = if let Some(h) = &hn_norm {
                 match r.kind.as_str() {
-                    "address" | "poi" if rh.as_deref() == Some(h.as_str()) && words_in(&street_toks) => {
-                        quality = if street_n == qn { 1.0 } else { 0.92 };
-                        matched = "address".into();
+                    "address" | "poi" => {
+                        let rh = r.housenumber.as_deref().map(|x| normalize(x).replace(' ', ""));
+                        if rh.as_ref() != Some(h) {
+                            continue;
+                        }
+                        let street_n = r.street.as_deref().map(normalize).unwrap_or_default();
+                        let street_city =
+                            format!("{street_n} {}", r.city.as_deref().map(normalize).unwrap_or_default());
+                        if !words_in(&street_city.split(' ').collect::<Vec<_>>()) {
+                            continue;
+                        }
                         exact_address = true;
+                        (if &street_n == qn { 1.0 } else { 0.92 }, "address".into())
                     }
-                    "street" if name_n == qn || words_in(&name_toks) => {
-                        street_partial.push(r.clone());
+                    "street" => {
+                        let name = normalize(&r.name);
+                        if &name == qn || words_in(&name.split(' ').collect::<Vec<_>>()) {
+                            street_partial.push(r);
+                        }
                         continue;
                     }
                     _ => continue,
                 }
-            }
+            } else {
+                let name_n = normalize(&r.name);
+                let name_toks: Vec<&str> = name_n.split(' ').collect();
+                if !qn.is_empty() && &name_n == qn {
+                    (1.0, "name".to_string())
+                } else if let Some(k) = r.aliases.iter().find_map(|a| {
+                    let v = normalize(a["value"].as_str().unwrap_or(""));
+                    (&v == qn).then(|| a["key"].as_str().unwrap_or("alias"))
+                }) {
+                    (0.95, format!("alias:{k}"))
+                } else if !qn.is_empty() && name_n.starts_with(qn) {
+                    (0.9, "name".into())
+                } else if !words.is_empty() && words_in(&name_toks) {
+                    (0.8, "name".into())
+                } else if !words.is_empty()
+                    && r.aliases.iter().any(|a| {
+                        let v = normalize(a["value"].as_str().unwrap_or(""));
+                        words_in(&v.split(' ').collect::<Vec<_>>())
+                    })
+                {
+                    (0.75, "alias".into())
+                } else {
+                    let addr_n = normalize(&format!(
+                        "{} {} {}",
+                        r.street.as_deref().unwrap_or(""),
+                        r.postcode.as_deref().unwrap_or(""),
+                        r.city.as_deref().unwrap_or("")
+                    ));
+                    let mut all_toks = name_toks.clone();
+                    all_toks.extend(addr_n.split(' '));
+                    if words_in(&all_toks) || (postcode.is_some() && words.is_empty()) {
+                        (0.7, "address".into())
+                    } else {
+                        // Some words matched the category text (e.g. "museum prinsenhof").
+                        let in_name = words
+                            .iter()
+                            .filter(|w| name_toks.iter().any(|t| t.starts_with(w.as_str())))
+                            .count();
+                        (0.5 + 0.25 * in_name as f64 / words.len().max(1) as f64, "category".into())
+                    }
+                }
+            };
             let d = q.near.map(|n| geodesic_m(n, [r.lon, r.lat]));
             let score = match d {
                 Some(d) => 0.6 * quality + 0.25 * r.importance + 0.15 / (1.0 + d / 3000.0),

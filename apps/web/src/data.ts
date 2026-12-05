@@ -1,12 +1,13 @@
 /** Hosted implementation of the user-data API (same-origin web API). */
-import { HostError, type JobRecord, type RecipeRecord, type ReplayResult, type ToolDef, type UserDataApi, rasterStyleQuery } from "@solvor/workspace-ui";
+import { HostError, type DatasetRecord, type JobRecord, type RecipeRecord, type ReplayResult, type ToolDef, type UserDataApi, rasterStyleQuery } from "@solvor/workspace-ui/shell";
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function call<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const res = await fetch(`/api/v1${path}`, {
     method,
     credentials: "same-origin",
     headers: { ...(body !== undefined ? { "Content-Type": "application/json" } : {}), ...(method !== "GET" ? { "X-Solvor-Request": "1" } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal,
   });
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
@@ -29,10 +30,23 @@ function download(blob: Blob, name: string) {
   }, 1000);
 }
 
-export function hostedData(): UserDataApi {
+export interface InitialWorkspaceLists {
+  projectId: string;
+  datasets?: DatasetRecord[] | null;
+  jobs?: JobRecord[] | null;
+}
+
+export function hostedData(initial?: { current: InitialWorkspaceLists | null }): UserDataApi {
   const P = (pid: string) => `/projects/${encodeURIComponent(pid)}`;
+  const firstList = (pid: string) => initial?.current?.projectId === pid ? initial.current : null;
   return {
-    list: (pid) => call("GET", `${P(pid)}/datasets`),
+    list: async (pid) => {
+      const cached = firstList(pid);
+      if (!cached?.datasets) return call("GET", `${P(pid)}/datasets`);
+      const rows = cached.datasets;
+      cached.datasets = null;
+      return rows;
+    },
     get: (pid, id) => call("GET", `${P(pid)}/datasets/${id}`),
     async upload(files) {
       const fd = new FormData();
@@ -85,7 +99,13 @@ export function hostedData(): UserDataApi {
     jobs: {
       tools: async () => (await call<{ tools: ToolDef[] }>("GET", "/tools")).tools,
       submit: (pid, body) => call("POST", `${P(pid)}/jobs`, body),
-      list: async (pid, limit) => (await call<{ jobs: JobRecord[] }>("GET", `${P(pid)}/jobs?limit=${limit ?? 50}`)).jobs,
+      list: async (pid, limit) => {
+        const cached = limit === 60 ? firstList(pid) : null;
+        if (!cached?.jobs) return (await call<{ jobs: JobRecord[] }>("GET", `${P(pid)}/jobs?limit=${limit ?? 50}`)).jobs;
+        const rows = cached.jobs;
+        cached.jobs = null;
+        return rows;
+      },
       get: (id) => call("GET", `/jobs/${encodeURIComponent(id)}`),
       cancel: (id) => call("POST", `/jobs/${encodeURIComponent(id)}/cancel`),
       retry: (id) => call("POST", `/jobs/${encodeURIComponent(id)}/retry`),
@@ -128,13 +148,13 @@ export function hostedData(): UserDataApi {
     },
     location: {
       info: (pid) => call("GET", `${P(pid)}/location/info`),
-      search: (pid, q) => {
+      search: (pid, q, signal) => {
         const u = new URLSearchParams({ q: q.q });
         if (q.near) u.set("near", `${q.near[0]},${q.near[1]}`);
         if (q.limit) u.set("limit", String(q.limit));
         if (q.kinds?.length) u.set("kinds", q.kinds.join(","));
         if (q.radiusM) u.set("radiusM", String(q.radiusM));
-        return call("GET", `${P(pid)}/location/search?${u.toString()}`);
+        return call("GET", `${P(pid)}/location/search?${u.toString()}`, undefined, signal);
       },
       reverse: (pid, q) => {
         const u = new URLSearchParams({ lon: String(q.lon), lat: String(q.lat) });
@@ -145,7 +165,7 @@ export function hostedData(): UserDataApi {
         if (q.kinds?.length) u.set("kinds", q.kinds.join(","));
         return call("GET", `${P(pid)}/location/reverse?${u.toString()}`);
       },
-      coordinates: (text, datum) => call("POST", "/location/coordinates", { text, datum: datum ?? "wgs84" }),
+      coordinates: (text, datum, signal) => call("POST", "/location/coordinates", { text, datum: datum ?? "wgs84" }, signal),
       route: (pid, req) => call("POST", `${P(pid)}/routing/route`, req),
       optimize: (pid, req) => call("POST", `${P(pid)}/routing/optimize`, req),
     },

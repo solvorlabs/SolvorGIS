@@ -138,7 +138,7 @@ def make_plane(path: Path) -> dict:
 
 
 def building_oracle(dataset_root: Path) -> dict:
-    ds = ogr.Open(str(dataset_root / "features" / "osm-delft.gpkg"))
+    ds = ogr.Open(core.feature_store(dataset_root))
     lyr = ds.GetLayerByName("buildings")
     lyr.SetSpatialFilterRect(4.355, 52.008, 4.362, 52.014)
     mapped, est = None, None

@@ -3,7 +3,7 @@
  * the host draws it over everything, traps focus and closes on Escape.
  */
 import type { CatalogDataset } from "@solvor/contracts";
-import { getVersion as maplibreVersion } from "maplibre-gl";
+import { version as mapLibreVersion } from "maplibre-gl/package.json";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import notices from "../../../../docs/licences/THIRD_PARTY_NOTICES.md?raw";
 import { copyText } from "../clipboard";
@@ -302,7 +302,7 @@ function nativeNotices(): Array<[string, string, string]> {
 }
 
 const WEB_NOTICES: Array<[string, string, string]> = [
-  ["MapLibre GL JS", maplibreVersion(), "BSD-3-Clause"],
+  ["MapLibre GL JS", mapLibreVersion, "BSD-3-Clause"],
   ["React", "19", "MIT"],
   ["Zustand", "5", "MIT"],
   ["PMTiles", "4", "BSD-3-Clause"],
@@ -403,7 +403,7 @@ function AboutDialog({ ws }: { ws: Workspace | null }) {
         )}
         <div>
           <dt>Map engine</dt>
-          <dd>MapLibre GL JS {maplibreVersion()}</dd>
+          <dd>MapLibre GL JS {mapLibreVersion}</dd>
         </div>
         {Object.entries(host.details).map(([k, v]) => (
           <div key={k}>
@@ -470,7 +470,7 @@ function aboutText(host: ReturnType<typeof hostInfo>, dataSet?: string, dataVers
     `${host.app} ${host.version}`,
     host.host === "desktop" ? `Desktop for ${host.platform}` : `Web, ${host.platform}`,
     ...Object.entries(host.details).map(([k, v]) => `${k}: ${v}`),
-    `MapLibre GL JS ${maplibreVersion()}`,
+    `MapLibre GL JS ${mapLibreVersion}`,
     ...(dataSet ? [`Data set: ${dataSet} ${dataVersion ?? ""}`.trim()] : []),
   ].join("\n");
 }

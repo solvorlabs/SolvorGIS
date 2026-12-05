@@ -4,6 +4,7 @@ use std::{collections::BTreeMap, path::Path};
 
 use gdal::vector::Geometry;
 use serde_json::{Map, Value, json};
+use solvor_gis_engine::geometry::Prepared;
 
 use super::{
     AggFn, Aggregate, CollapsePolicy, Ctx, JobError, LayerFile, Options, OverlayMode, RunOutput,
@@ -239,47 +240,51 @@ pub fn dissolve(
     io::vector_output(wr, &w, stats, vec![])
 }
 
-/// Polygon pieces of a layer (large polygons subdivided), indexed, with the owning feature.
+/// Polygon pieces of a layer (large polygons subdivided) and their envelope index.
 struct Pieces {
     geoms: Vec<Geometry>,
-    owner: Vec<usize>,
     tree: rstar::RTree<io::Indexed>,
 }
 
+enum ClipMask {
+    Outside,
+    Inside,
+    Overlap(Geometry),
+}
+
 fn pieces(feats: &[Feat]) -> R<Pieces> {
-    let (mut geoms, mut owner) = (Vec::new(), Vec::new());
-    for (i, f) in feats.iter().enumerate() {
+    let mut geoms = Vec::new();
+    for f in feats {
         let Some(g) = &f.geom else { continue };
         let parts = if geom::dim(g) == 2 {
             geom::subdivide(g, MAX_PIECE_VERTICES).map_err(err)?
         } else {
             vec![g.clone()]
         };
-        for p in parts {
-            geoms.push(p);
-            owner.push(i);
-        }
+        geoms.extend(parts);
     }
     let shells: Vec<Feat> =
         geoms.iter().map(|g| Feat { fid: 0, geom: Some(g.clone()), props: Map::new() }).collect();
     let tree = io::index(&shells);
-    Ok(Pieces { geoms, owner, tree })
+    Ok(Pieces { geoms, tree })
 }
 
 impl Pieces {
-    /// Union of the pieces touching `g` (None: nothing near), plus the owners involved.
-    fn near(&self, g: &Geometry) -> R<(Option<Geometry>, Vec<usize>)> {
-        let c = io::candidates(&self.tree, g, 0.0);
-        let hits: Vec<usize> = c.into_iter().filter(|&i| self.geoms[i].intersects(g)).collect();
-        let mut owners: Vec<usize> = hits.iter().map(|&i| self.owner[i]).collect();
-        owners.sort_unstable();
-        owners.dedup();
-        // Fast path: one piece containing the whole geometry.
-        if let Some(&i) = hits.iter().find(|&&i| self.geoms[i].contains(g)) {
-            return Ok((Some(self.geoms[i].clone()), owners));
+    fn clip_mask(&self, prepared: &[Prepared<'_>], g: &Geometry) -> R<ClipMask> {
+        let mut hits = Vec::new();
+        for i in io::candidates(&self.tree, g, 0.0) {
+            if prepared[i].intersects(g) {
+                if prepared[i].contains(g) {
+                    return Ok(ClipMask::Inside);
+                }
+                hits.push(&self.geoms[i]);
+            }
         }
-        let refs: Vec<&Geometry> = hits.iter().map(|&i| &self.geoms[i]).collect();
-        Ok((geom::union_all(&refs).map_err(err)?, owners))
+        Ok(match geom::union_all(&hits).map_err(err)? {
+            Some(local) if local.contains(g) => ClipMask::Inside,
+            Some(local) => ClipMask::Overlap(local),
+            None => ClipMask::Outside,
+        })
     }
 }
 
@@ -293,6 +298,7 @@ pub fn clip(input: &LayerFile, clip: &LayerFile, o: &Options, out: &Path, ctx: &
         ));
     }
     let p = pieces(&c.feats)?;
+    let prepared: Vec<_> = p.geoms.iter().map(Prepared::new).collect();
     let mut wr = Writer::create(out, a.fields.clone(), &w, &a.crs_def, o.grid_m)?;
     let mut collapse = Collapse::default();
     let (mut whole, mut cut, mut outside) = (0u64, 0u64, 0u64);
@@ -302,16 +308,16 @@ pub fn clip(input: &LayerFile, clip: &LayerFile, o: &Options, out: &Path, ctx: &
             ctx.step(i as u64)?;
         }
         let Some(g) = &f.geom else { continue };
-        let (local, _) = p.near(g)?;
-        let Some(local) = local else {
-            outside += 1;
-            continue;
-        };
-        let r = if local.contains(g) {
-            whole += 1;
-            Some(g.clone())
-        } else {
-            match g.intersection(&local) {
+        let r = match p.clip_mask(&prepared, g)? {
+            ClipMask::Outside => {
+                outside += 1;
+                continue;
+            }
+            ClipMask::Inside => {
+                whole += 1;
+                Some(g.clone())
+            }
+            ClipMask::Overlap(local) => match g.intersection(&local) {
                 Some(x) if !x.is_empty() => {
                     cut += 1;
                     collapse.apply(x, geom::dim(g), o.collapse)?
@@ -320,7 +326,7 @@ pub fn clip(input: &LayerFile, clip: &LayerFile, o: &Options, out: &Path, ctx: &
                     outside += 1;
                     None
                 }
-            }
+            },
         };
         if let Some(r) = r {
             wr.write(Some(&io::valid_output(r)?), &io::values(&f.props, &a.fields))?;

@@ -1,3 +1,4 @@
+@import "maplibre-gl/dist/maplibre-gl.css";
 @import "@fontsource-variable/overpass";
 /* Solvor workspace — tokens, layout and components.
    Layouts: >=1280px map + layer list + contextual panel side by side;

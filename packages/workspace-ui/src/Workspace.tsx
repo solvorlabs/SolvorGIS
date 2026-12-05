@@ -1,6 +1,5 @@
 import type { DataSetCatalog } from "@solvor/contracts";
-import { useEffect, useMemo, useRef, useState } from "react";
-import "maplibre-gl/dist/maplibre-gl.css";
+import { useEffect, useMemo, useRef } from "react";
 import { FirstUseTask, LiveRegion, MapTools, ModeChip, StatusBar, TopBar } from "./components/Chrome";
 import { AddDataPanel } from "./components/AddData";
 import { AttributeTable } from "./components/AttributeTable";
@@ -21,10 +20,9 @@ import { PrintPanel } from "./components/Print";
 import { notify } from "./notify";
 import { HelpPanel } from "./components/Help";
 import { ProductTour } from "./components/Tour";
-import { ContextMenuHost } from "./components/ContextMenu";
+import { AppOverlays } from "./AppOverlays";
 import { CrashGuard } from "./components/CrashGuard";
-import { DialogHost, openDialog } from "./components/Dialogs";
-import { Notices } from "./components/Notices";
+import { openDialog } from "./components/Dialogs";
 import { attachHistory, redoAction, undoAction } from "./history";
 import { attachBasemaps } from "./basemapLoader";
 import { isTextField } from "./clipboard";
@@ -288,33 +286,4 @@ export function Workspace({ transport, catalog, project, onExit, registerFlush, 
       <AppOverlays ws={ws} />
     </>
   );
-}
-
-/** Notices, right-click menus and dialogs: drawn once, above everything. */
-export function AppOverlays({ ws }: { ws?: WorkspaceStore | null }) {
-  return (
-    <>
-      <Notices />
-      <ContextMenuHost />
-      <DialogHost ws={ws} />
-    </>
-  );
-}
-
-export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): { data: T | null; error: string | null; reload: () => void } {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    let live = true;
-    setError(null);
-    fn()
-      .then((d) => live && setData(d))
-      .catch((e: unknown) => live && setError(e instanceof Error ? e.message : String(e)));
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, n]);
-  return { data, error, reload: () => setN((x) => x + 1) };
 }

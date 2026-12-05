@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -37,6 +38,8 @@ DB = "postgres://solvor:solvor-dev@127.0.0.1:54329/solvor"
 
 def run(cmd: list[str], env: dict | None = None, timeout: int = 7200) -> dict:
     t0 = time.time()
+    # On Windows, pnpm and other tools are .bat/.cmd shims that only start through their full path.
+    cmd = [shutil.which(cmd[0], path=(env or os.environ).get("PATH")) or cmd[0], *cmd[1:]]
     r = subprocess.run(cmd, cwd=str(ROOT), env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
     return {"exit": r.returncode, "seconds": round(time.time() - t0, 1), "tail": (r.stdout + r.stderr)[-1500:]}
 

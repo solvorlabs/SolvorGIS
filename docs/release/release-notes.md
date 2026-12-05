@@ -1,3 +1,51 @@
+# Solvor GIS 0.3.0: release notes
+
+Faster and smaller, with the same features as 0.2.0. Every number below was measured on the same
+computer (AMD Ryzen 7 9700X, Windows 11) with the benchmark suite (`pixi run benchmark`), for the
+published 0.2.0 and for 0.3.0; the full tables are in
+[benchmarks/README.md](../../benchmarks/README.md).
+
+## What's new
+
+| | 0.2.0 | 0.3.0 |
+| --- | ---: | ---: |
+| Desktop cold start (median) | 1.22 s | 0.32 s |
+| Desktop place lookup (median) | 133 ms | 9 ms |
+| Desktop memory in 3D | 1.7 GiB | 1.3 GiB |
+| Clip roads to boundaries (hosted job) | 13.0 s | 1.4 s |
+| 10-minute service area (hosted job) | 7.7 s | 0.6 s |
+| Raster calculator, 50 million cells | 9.4 s | 2.2 s |
+| Point-in-polygon, 1 million points | 14.4 s | 3.1 s |
+| Large PNG export (~180 megapixels) | 36.7 s | 6.0 s |
+| A3 export at 300 dpi | 4.5 s | 0.8 s |
+| Web app, first visit: data transferred | 3.5 MiB | 1.3 MiB |
+| Web app on slow 4G: first paint / map ready | 10.7 s / 23.6 s | 1.2 s / 9.4 s |
+| Building query in a box (hosted, median) | 20.9 ms | 6.0 ms |
+| Windows installer | 72.8 MiB | 61.9 MiB |
+| Delft region pack | 124.8 MB | 93.0 MB |
+| Luxembourg City region pack | 47.8 MB | 38.8 MB |
+
+- **Map and start-up:** the map and workspace load on demand; the web app batches tile, glyph and
+  sprite requests and opens a project with one request; 3D terrain memory is released when you
+  return to the flat map; the route stays on the map when you switch basemaps.
+- **Analysis and print:** prepared geometries and attribute-only reads for joins, clipping and
+  zonal statistics; leaner raster, drainage and overlay code; banded raster rendering and
+  streamed SVG and image output.
+- **Smaller data:** features stored without repeated bounding boxes (spatial indexes kept), a
+  compact place search index, and a seekable archive for the hosted data set.
+- **Fixes:** stalled downloads are dropped after two minutes and leftover print files are removed;
+  the web app asks you to reload if part of it cannot be loaded after an update; a new search
+  cancels the previous one.
+
+## Before you install (0.3.0)
+
+- **Windows:** install over 0.2.0; projects and installed regions are kept.
+- **Linux** stays on 0.2.0 until the 0.3.0 `.deb` and AppImage are built and tested on Ubuntu.
+- **Region packs:** the 0.3.0 packs are made for Solvor GIS 0.3.0. Update the app before
+  installing them. Earlier packs keep working.
+- Desktop memory with the example project in 2D (about 700 MiB) is still above the provisional
+  650 MiB budget; see [known gaps](known-gaps.md).
+
 # Solvor GIS 0.2.0: release notes
 
 Solvor GIS (SGIS) for Linux, and a Windows installer with the same version. The features are

@@ -90,6 +90,32 @@ test("LOCATION-01: search, reverse lookup, administrative areas, coordinates and
   await searchChecks("web", adapter(page));
 });
 
+test("LOCATION-01: changing the search cancels the previous hosted request", async ({ page }) => {
+  await open(page);
+  const oldSearch = (url: URL) =>
+    url.pathname.endsWith("/location/search") && url.searchParams.get("q") === "Stadhuis Delft";
+  const intercepted = Promise.withResolvers<undefined>();
+  const release = Promise.withResolvers<undefined>();
+  await page.route(oldSearch, async (route) => {
+    intercepted.resolve(undefined);
+    await release.promise;
+    await route.continue().catch(() => undefined);
+  });
+  try {
+    const box = page.getByRole("combobox").getByRole("searchbox");
+    await box.fill("Stadhuis Delft");
+    await intercepted.promise;
+    const cancelled = page.waitForEvent("requestfailed", (request) => oldSearch(new URL(request.url())));
+    await box.fill("Markt");
+    const request = await cancelled;
+    expect(request.failure()?.errorText).toBe("net::ERR_ABORTED");
+    const places = page.getByRole("group", { name: "Places", exact: true });
+    await expect(places.getByRole("option", { name: /Markt/i }).first()).toBeVisible();
+  } finally {
+    release.resolve(undefined);
+  }
+});
+
 test("LOCATION-02/03: directed graph, time vs distance, multi-stop, modes, coverage, optimization, route profile", async ({ page }) => {
   test.setTimeout(300_000);
   await open(page);

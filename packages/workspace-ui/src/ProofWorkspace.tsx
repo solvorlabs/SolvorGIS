@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import "maplibre-gl/dist/maplibre-gl.css";
 import { proofDiagnostics, runProof } from "./proof/runner";
 import type { ProofScenario, Transport } from "./transport";
 

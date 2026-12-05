@@ -15,7 +15,12 @@
 //!   outlines); PNG/JPEG render in 256-row bands at the requested DPI; `render_frame_rows`
 //!   renders only the frame (no page decorations) for georeferenced GeoTIFF.
 
-use std::{io::Write, path::PathBuf};
+use std::{
+    borrow::Borrow,
+    cell::RefCell,
+    io::Write,
+    path::{Path, PathBuf},
+};
 
 use anyhow::{Context as _, Result, bail};
 use cairo::{Context, Format, ImageSurface};
@@ -136,29 +141,42 @@ pub struct RenderReport {
 
 pub struct Fonts {
     pub face: cairo::FontFace,
-    _ft: freetype::face::Face,
+}
+
+thread_local! {
+    static PRINT_FONT: RefCell<Option<cairo::FontFace>> = const { RefCell::new(None) };
 }
 
 impl Fonts {
     pub fn load() -> Result<Self> {
-        let lib = freetype::Library::init().context("init FreeType")?;
-        let ft = lib.new_memory_face(FONT.to_vec(), 0).context("load the embedded font")?;
-        let face = cairo::FontFace::create_from_ft(&ft).context("cairo FT font face")?;
-        Ok(Self { face, _ft: ft })
+        PRINT_FONT.with(|cached| {
+            let mut cached = cached.borrow_mut();
+            if let Some(face) = cached.as_ref() {
+                return Ok(Self { face: face.clone() });
+            }
+            let lib = freetype::Library::init().context("init FreeType")?;
+            let ft = lib.new_memory_face(FONT.to_vec(), 0).context("load the embedded font")?;
+            // Cairo owns a reference to the FreeType face. Reusing it also reuses scaled glyphs.
+            let face = cairo::FontFace::create_from_ft(&ft).context("cairo FT font face")?;
+            *cached = Some(face.clone());
+            Ok(Self { face })
+        })
     }
 }
 
 struct Images(Vec<Option<ImageSurface>>);
 
 impl Images {
-    fn load(scene: &MapScene) -> Result<Self> {
+    fn load(scene: &MapScene, keep_png: bool) -> Result<Self> {
         let mut v = Vec::new();
         for l in &scene.layers {
             v.push(match l {
                 SceneLayer::Image { png, .. } => {
-                    let mut f =
-                        std::fs::File::open(png).with_context(|| format!("open {}", png.display()))?;
-                    Some(ImageSurface::create_from_png(&mut f).context("decode raster layer PNG")?)
+                    let image = load_image(png)?;
+                    if !keep_png {
+                        crate::discard_png_bytes(&image)?;
+                    }
+                    Some(image)
                 }
                 SceneLayer::Shapes { .. } => None,
             });
@@ -167,15 +185,29 @@ impl Images {
     }
 }
 
+fn load_image(path: &Path) -> Result<ImageSurface> {
+    let mut file = std::fs::File::open(path).with_context(|| format!("open {}", path.display()))?;
+    ImageSurface::create_from_png(&mut file).context("decode raster layer PNG")
+}
+
 impl MapScene {
     /// Page position (mm) of an EPSG:3857 point.
     pub fn to_page(&self, x: f64, y: f64) -> (f64, f64) {
+        self.page_projection()(x, y)
+    }
+
+    fn page_projection(&self) -> impl Fn(f64, f64) -> (f64, f64) + '_ {
         let b = self.bearing_deg.to_radians();
-        let dx = (x - self.center[0]) / self.mpp_mm;
-        let dy = (y - self.center[1]) / self.mpp_mm;
-        let mx = dx * b.cos() - dy * b.sin();
-        let my = dx * b.sin() + dy * b.cos();
-        (self.frame.x_mm + self.frame.w_mm / 2.0 + mx, self.frame.y_mm + self.frame.h_mm / 2.0 - my)
+        let (cos, sin) = (b.cos(), b.sin());
+        let page_x = self.frame.x_mm + self.frame.w_mm / 2.0;
+        let page_y = self.frame.y_mm + self.frame.h_mm / 2.0;
+        move |x, y| {
+            let dx = (x - self.center[0]) / self.mpp_mm;
+            let dy = (y - self.center[1]) / self.mpp_mm;
+            let mx = dx * cos - dy * sin;
+            let my = dx * sin + dy * cos;
+            (page_x + mx, page_y - my)
+        }
     }
 
     /// EPSG:3857 bounds covering the frame (rotated frames cover more).
@@ -206,78 +238,100 @@ fn set(cr: &Context, c: Rgba, opacity: f64) {
 }
 
 fn draw_layers(cr: &Context, scene: &MapScene, images: &Images, rep: &mut RenderReport) -> Result<()> {
+    let project = scene.page_projection();
     for (i, layer) in scene.layers.iter().enumerate() {
         match layer {
             SceneLayer::Image { bounds, opacity, .. } => {
                 let Some(img) = &images.0[i] else { continue };
-                cr.save()?;
-                scene.world_matrix(cr);
-                cr.translate(bounds[0], bounds[3]);
-                cr.scale(
-                    (bounds[2] - bounds[0]) / img.width() as f64,
-                    -(bounds[3] - bounds[1]) / img.height() as f64,
-                );
-                cr.set_source_surface(img, 0.0, 0.0)?;
-                cr.source().set_filter(cairo::Filter::Good);
-                cr.paint_with_alpha(*opacity)?;
-                cr.restore()?;
+                draw_image(cr, scene, img, *bounds, *opacity)?;
                 rep.images += 1;
             }
             SceneLayer::Shapes { shapes, opacity, .. } => {
-                for s in shapes {
-                    rep.shapes += 1;
-                    if s.kind == "point" {
-                        let Some(p) = s.parts.first().and_then(|p| p.first()) else { continue };
-                        let (x, y) = scene.to_page(p[0], p[1]);
-                        cr.new_path();
-                        cr.arc(x, y, s.radius_mm, 0.0, std::f64::consts::TAU);
-                        if let Some(f) = s.fill {
-                            set(cr, f, *opacity);
-                            cr.fill_preserve()?;
-                        }
-                        if let Some(st) = s.stroke {
-                            set(cr, st, *opacity);
-                            cr.set_line_width(s.width_mm);
-                            cr.stroke()?;
-                        }
-                        cr.new_path();
-                        continue;
-                    }
-                    cr.new_path();
-                    for part in &s.parts {
-                        let Some(first) = part.first() else { continue };
-                        let (x0, y0) = scene.to_page(first[0], first[1]);
-                        cr.move_to(x0, y0);
-                        for p in &part[1..] {
-                            let (x, y) = scene.to_page(p[0], p[1]);
-                            cr.line_to(x, y);
-                        }
-                        if s.kind == "polygon" {
-                            cr.close_path();
-                        }
-                    }
-                    if s.kind == "polygon"
-                        && let Some(f) = s.fill
-                    {
-                        cr.set_fill_rule(cairo::FillRule::EvenOdd);
-                        set(cr, f, *opacity);
-                        cr.fill_preserve()?;
-                    }
-                    if let Some(st) = s.stroke {
-                        set(cr, st, *opacity);
-                        cr.set_line_width(s.width_mm);
-                        cr.set_line_join(cairo::LineJoin::Round);
-                        cr.set_line_cap(cairo::LineCap::Round);
-                        if !s.dash_mm.is_empty() {
-                            cr.set_dash(&s.dash_mm, 0.0);
-                        }
-                        cr.stroke_preserve()?;
-                        cr.set_dash(&[], 0.0);
-                    }
-                    cr.new_path();
-                }
+                draw_shapes(cr, shapes, *opacity, &project)?;
+                rep.shapes += shapes.len();
             }
         }
+    }
+    Ok(())
+}
+
+fn draw_image(
+    cr: &Context,
+    scene: &MapScene,
+    image: &ImageSurface,
+    bounds: [f64; 4],
+    opacity: f64,
+) -> Result<()> {
+    cr.save()?;
+    scene.world_matrix(cr);
+    cr.translate(bounds[0], bounds[3]);
+    cr.scale(
+        (bounds[2] - bounds[0]) / image.width() as f64,
+        -(bounds[3] - bounds[1]) / image.height() as f64,
+    );
+    cr.set_source_surface(image, 0.0, 0.0)?;
+    cr.source().set_filter(cairo::Filter::Good);
+    cr.paint_with_alpha(opacity)?;
+    cr.restore()?;
+    Ok(())
+}
+
+fn draw_shapes(
+    cr: &Context,
+    shapes: &[Shape],
+    opacity: f64,
+    project: &impl Fn(f64, f64) -> (f64, f64),
+) -> Result<()> {
+    for s in shapes {
+        if s.kind == "point" {
+            let Some(p) = s.parts.first().and_then(|p| p.first()) else { continue };
+            let (x, y) = project(p[0], p[1]);
+            cr.new_path();
+            cr.arc(x, y, s.radius_mm, 0.0, std::f64::consts::TAU);
+            if let Some(f) = s.fill {
+                set(cr, f, opacity);
+                cr.fill_preserve()?;
+            }
+            if let Some(st) = s.stroke {
+                set(cr, st, opacity);
+                cr.set_line_width(s.width_mm);
+                cr.stroke()?;
+            }
+            cr.new_path();
+            continue;
+        }
+        cr.new_path();
+        for part in &s.parts {
+            let Some(first) = part.first() else { continue };
+            let (x0, y0) = project(first[0], first[1]);
+            cr.move_to(x0, y0);
+            for p in &part[1..] {
+                let (x, y) = project(p[0], p[1]);
+                cr.line_to(x, y);
+            }
+            if s.kind == "polygon" {
+                cr.close_path();
+            }
+        }
+        if s.kind == "polygon"
+            && let Some(f) = s.fill
+        {
+            cr.set_fill_rule(cairo::FillRule::EvenOdd);
+            set(cr, f, opacity);
+            cr.fill_preserve()?;
+        }
+        if let Some(st) = s.stroke {
+            set(cr, st, opacity);
+            cr.set_line_width(s.width_mm);
+            cr.set_line_join(cairo::LineJoin::Round);
+            cr.set_line_cap(cairo::LineCap::Round);
+            if !s.dash_mm.is_empty() {
+                cr.set_dash(&s.dash_mm, 0.0);
+            }
+            cr.stroke_preserve()?;
+            cr.set_dash(&[], 0.0);
+        }
+        cr.new_path();
     }
     Ok(())
 }
@@ -567,14 +621,41 @@ fn wrap(cr: &Context, text: &str, width: f64) -> Result<Vec<String>> {
 
 /// Draw the whole page (or only the frame contents when `frame_only`) in page-mm units.
 pub fn draw(cr: &Context, scene: &MapScene, fonts: &Fonts, frame_only: bool) -> Result<RenderReport> {
+    draw_with_images(cr, scene, fonts, &Images::load(scene, true)?, frame_only)
+}
+
+fn draw_with_images(
+    cr: &Context,
+    scene: &MapScene,
+    fonts: &Fonts,
+    images: &Images,
+    frame_only: bool,
+) -> Result<RenderReport> {
+    set_font_options(cr)?;
+    let mut rep = RenderReport::default();
+    draw_background(cr, scene, frame_only)?;
+    cr.save()?;
+    clip_frame(cr, scene.frame);
+    draw_layers(cr, scene, images, &mut rep)?;
+    (rep.labels_placed, rep.labels_skipped) = draw_labels(cr, scene, fonts)?;
+    cr.restore()?;
+    if !frame_only {
+        draw_page_elements(cr, scene, fonts, &mut rep)?;
+    }
+    Ok(rep)
+}
+
+fn set_font_options(cr: &Context) -> Result<()> {
     // Unhinted metrics: text advances (and so label collisions, wrapping and the report) do not
     // depend on the output resolution, so a preview places exactly the labels an export does.
     let mut fo = cairo::FontOptions::new()?;
     fo.set_hint_metrics(cairo::HintMetrics::Off);
     fo.set_hint_style(cairo::HintStyle::None);
     cr.set_font_options(&fo);
-    let images = Images::load(scene)?;
-    let mut rep = RenderReport::default();
+    Ok(())
+}
+
+fn draw_background(cr: &Context, scene: &MapScene, frame_only: bool) -> Result<()> {
     if let Some(bg) = scene.page.background {
         cr.set_source_rgba(bg[0], bg[1], bg[2], bg[3]);
         if frame_only {
@@ -584,55 +665,124 @@ pub fn draw(cr: &Context, scene: &MapScene, fonts: &Fonts, frame_only: bool) -> 
         }
         cr.fill()?;
     }
-    let f = scene.frame;
-    cr.save()?;
-    cr.rectangle(f.x_mm, f.y_mm, f.w_mm, f.h_mm);
-    cr.clip();
-    draw_layers(cr, scene, &images, &mut rep)?;
-    let (p, s) = draw_labels(cr, scene, fonts)?;
-    rep.labels_placed = p;
-    rep.labels_skipped = s;
-    cr.restore()?;
-    if !frame_only {
-        cr.set_source_rgba(0.1, 0.1, 0.1, 1.0);
-        cr.set_line_width(0.3);
-        cr.rectangle(f.x_mm, f.y_mm, f.w_mm, f.h_mm);
-        cr.stroke()?;
-        draw_elements(cr, scene, fonts, &mut rep)?;
-    }
-    Ok(rep)
+    Ok(())
 }
 
-pub fn render_pdf(scene: &MapScene, out: &std::path::Path) -> Result<RenderReport> {
+fn clip_frame(cr: &Context, f: Rect) {
+    cr.rectangle(f.x_mm, f.y_mm, f.w_mm, f.h_mm);
+    cr.clip();
+}
+
+fn draw_page_elements(
+    cr: &Context,
+    scene: &MapScene,
+    fonts: &Fonts,
+    report: &mut RenderReport,
+) -> Result<()> {
+    let f = scene.frame;
+    cr.set_source_rgba(0.1, 0.1, 0.1, 1.0);
+    cr.set_line_width(0.3);
+    cr.rectangle(f.x_mm, f.y_mm, f.w_mm, f.h_mm);
+    cr.stroke()?;
+    draw_elements(cr, scene, fonts, report)
+}
+
+/// Cairo keeps its own recording of the page. An owned scene can be freed before finalization.
+pub fn render_pdf(scene: impl Borrow<MapScene>, out: &std::path::Path) -> Result<RenderReport> {
     let fonts = Fonts::load()?;
-    let surf =
-        cairo::PdfSurface::new(scene.page.width_mm * PT_PER_MM, scene.page.height_mm * PT_PER_MM, out)?;
-    surf.set_metadata(cairo::PdfMetadata::Title, &scene.title)?;
-    surf.set_metadata(cairo::PdfMetadata::Subject, &format!("solvor-scene:{}", scene.digest))?;
+    let map = scene.borrow();
+    let surf = cairo::PdfSurface::new(map.page.width_mm * PT_PER_MM, map.page.height_mm * PT_PER_MM, out)?;
+    surf.set_metadata(cairo::PdfMetadata::Title, &map.title)?;
+    surf.set_metadata(cairo::PdfMetadata::Subject, &format!("solvor-scene:{}", map.digest))?;
     surf.set_metadata(cairo::PdfMetadata::Creator, "Solvor GIS")?;
     // A fixed date keeps identical scenes byte-identical.
     surf.set_metadata(cairo::PdfMetadata::CreateDate, "2000-01-01T00:00:00Z")?;
     let cr = Context::new(&surf)?;
     cr.scale(PT_PER_MM, PT_PER_MM);
-    let rep = draw(&cr, scene, &fonts, false)?;
+    let rep = draw_with_images(&cr, map, &fonts, &Images::load(map, false)?, false)?;
     drop(cr);
+    drop(scene);
     surf.finish();
     Ok(rep)
 }
 
 pub fn render_svg(scene: &MapScene, out: &std::path::Path) -> Result<RenderReport> {
+    use crate::svg::{self, PATHS_PER_PART};
+
     let fonts = Fonts::load()?;
-    let mut surf =
-        cairo::SvgSurface::new(scene.page.width_mm * PT_PER_MM, scene.page.height_mm * PT_PER_MM, Some(out))?;
+    let width = scene.page.width_mm * PT_PER_MM;
+    let height = scene.page.height_mm * PT_PER_MM;
+    let shapes = scene
+        .layers
+        .iter()
+        .map(|layer| match layer {
+            SceneLayer::Shapes { shapes, .. } => shapes.len(),
+            SceneLayer::Image { .. } => 0,
+        })
+        .sum::<usize>();
+    if shapes > PATHS_PER_PART {
+        return render_svg_parts(scene, &fonts, svg::Document::new(width, height, out)?);
+    }
     // The surface is sized in points, so the document unit must be points too (the numbers are
     // not converted: labelling them "mm" would print the page 2.83 times too large).
-    surf.set_document_unit(cairo::SvgUnit::Pt);
+    let surf = svg::surface(width, height, out)?;
     let cr = Context::new(&surf)?;
     cr.scale(PT_PER_MM, PT_PER_MM);
     let rep = draw(&cr, scene, &fonts, false)?;
     drop(cr);
-    surf.finish();
+    svg::finish(surf)?;
     Ok(rep)
+}
+
+fn render_svg_parts(
+    scene: &MapScene,
+    fonts: &Fonts,
+    mut document: crate::svg::Document,
+) -> Result<RenderReport> {
+    use crate::svg::{PATHS_PER_PART, Pen};
+
+    let mut report = RenderReport::default();
+    let project = scene.page_projection();
+    let mut pen: Option<Pen> = None;
+    document.part(|cr| draw_background(cr, scene, false))?;
+    for layer in &scene.layers {
+        match layer {
+            SceneLayer::Image { png, bounds, opacity, .. } => {
+                let image = load_image(png)?;
+                document.part(|cr| {
+                    clip_frame(cr, scene.frame);
+                    draw_image(cr, scene, &image, *bounds, *opacity)
+                })?;
+                report.images += 1;
+            }
+            SceneLayer::Shapes { shapes, opacity, .. } => {
+                for paths in shapes.chunks(PATHS_PER_PART) {
+                    pen = Some(document.part(|cr| {
+                        clip_frame(cr, scene.frame);
+                        if let Some(pen) = &pen {
+                            pen.apply(cr);
+                        }
+                        draw_shapes(cr, paths, *opacity, &project)?;
+                        Ok(Pen::save(cr))
+                    })?);
+                    report.shapes += paths.len();
+                }
+            }
+        }
+    }
+    document.part(|cr| {
+        set_font_options(cr)?;
+        cr.save()?;
+        clip_frame(cr, scene.frame);
+        if let Some(pen) = &pen {
+            pen.apply(cr);
+        }
+        (report.labels_placed, report.labels_skipped) = draw_labels(cr, scene, fonts)?;
+        cr.restore()?;
+        draw_page_elements(cr, scene, fonts, &mut report)
+    })?;
+    document.finish()?;
+    Ok(report)
 }
 
 /// Output size in pixels of the page (or the frame) at a DPI, checked against the limits.
@@ -658,6 +808,16 @@ pub fn render_rows(
     band_rows: u32,
     mut sink: impl FnMut(u32, u32, &[u8]) -> Result<()>,
 ) -> Result<(u32, u32, RenderReport)> {
+    render_rows_mut(scene, dpi, frame_only, band_rows, |y, rows, data| sink(y, rows, data))
+}
+
+fn render_rows_mut(
+    scene: &MapScene,
+    dpi: f64,
+    frame_only: bool,
+    band_rows: u32,
+    mut sink: impl FnMut(u32, u32, &mut [u8]) -> Result<()>,
+) -> Result<(u32, u32, RenderReport)> {
     let fonts = Fonts::load()?;
     let (ox, oy, w_mm, h_mm) = if frame_only {
         (scene.frame.x_mm, scene.frame.y_mm, scene.frame.w_mm, scene.frame.h_mm)
@@ -668,8 +828,9 @@ pub fn render_rows(
     // Each axis maps the page (or frame) onto whole pixels, so the edges are fully covered and a
     // georeferenced frame's pixels match its transform exactly (the axes differ by < 0.05 %).
     let (sx, sy) = (width as f64 / w_mm, height as f64 / h_mm);
+    let images = Images::load(scene, false)?;
     let mut band = ImageSurface::create(Format::ARgb32, width as i32, band_rows as i32)?;
-    let mut rgba = vec![0u8; width as usize * 4 * band_rows as usize];
+    let row_bytes = width as usize * 4;
     let mut y0 = 0u32;
     let mut report = RenderReport::default();
     while y0 < height {
@@ -682,28 +843,35 @@ pub fn render_rows(
             cr.translate(0.0, -(y0 as f64));
             cr.scale(sx, sy);
             cr.translate(-ox, -oy);
-            report = draw(&cr, scene, &fonts, frame_only)?;
+            report = draw_with_images(&cr, scene, &fonts, &images, frame_only)?;
         }
         band.flush();
         let stride = band.stride() as usize;
-        let data = band.data()?;
-        let mut n = 0;
-        for r in 0..rows as usize {
-            for px in data[r * stride..r * stride + width as usize * 4].as_chunks::<4>().0 {
+        let mut data = band.data()?;
+        // Reuse the surface's storage for the encoder. The next drawing pass clears the
+        // entire surface before Cairo reads its pixels again.
+        for row in data[..rows as usize * stride].chunks_exact_mut(stride) {
+            for pixel in row[..row_bytes].as_chunks_mut::<4>().0 {
                 // Cairo ARGB32 is premultiplied native-endian 0xAARRGGBB.
-                let v = u32::from_ne_bytes(*px);
+                let v = u32::from_ne_bytes(*pixel);
                 let a = (v >> 24) as u8;
-                let un =
-                    |c: u32| if a == 0 { 0 } else { ((c * 255 + a as u32 / 2) / a as u32).min(255) as u8 };
-                rgba[n] = un((v >> 16) & 0xff);
-                rgba[n + 1] = un((v >> 8) & 0xff);
-                rgba[n + 2] = un(v & 0xff);
-                rgba[n + 3] = a;
-                n += 4;
+                *pixel = match a {
+                    0 => [0; 4],
+                    255 => [(v >> 16) as u8, (v >> 8) as u8, v as u8, a],
+                    _ => {
+                        let un = |c: u8| ((c as u32 * 255 + a as u32 / 2) / a as u32).min(255) as u8;
+                        [un((v >> 16) as u8), un((v >> 8) as u8), un(v as u8), a]
+                    }
+                };
             }
         }
-        drop(data);
-        sink(y0, rows, &rgba[..n])?;
+        if stride != row_bytes {
+            for row in 1..rows as usize {
+                let start = row * stride;
+                data.copy_within(start..start + row_bytes, row * row_bytes);
+            }
+        }
+        sink(y0, rows, &mut data[..rows as usize * row_bytes])?;
         y0 += rows;
     }
     Ok((width, height, report))
@@ -749,19 +917,22 @@ pub fn render_image(
         }
     };
     let bg = scene.page.background.unwrap_or([1.0, 1.0, 1.0, 1.0]);
-    let (_, _, rep) = render_rows(scene, dpi, false, 256, |_, _, rgba| {
+    let (_, _, rep) = render_rows_mut(scene, dpi, false, 256, |_, _, rgba| {
         match &mut sink {
             Sink::Png(w) => w.write_all(rgba)?,
             Sink::Jpeg(c) => {
-                // JPEG has no alpha: composite onto the page background.
-                let mut rgb = Vec::with_capacity(rgba.len() / 4 * 3);
-                for px in rgba.as_chunks::<4>().0 {
-                    let a = px[3] as f64 / 255.0;
+                // JPEG has no alpha. Composite each pixel and pack it into the same
+                // band, reading its four source bytes before writing the three output bytes.
+                let pixels = rgba.len() / 4;
+                for i in 0..pixels {
+                    let [r, g, b, alpha] = *rgba[i * 4..].first_chunk::<4>().expect("RGBA pixel");
+                    let a = alpha as f64 / 255.0;
+                    let px = [r, g, b];
                     for k in 0..3 {
-                        rgb.push((px[k] as f64 * a + bg[k] * 255.0 * (1.0 - a)).round() as u8);
+                        rgba[i * 3 + k] = (px[k] as f64 * a + bg[k] * 255.0 * (1.0 - a)).round() as u8;
                     }
                 }
-                c.write_scanlines(&rgb)?;
+                c.write_scanlines(&rgba[..pixels * 3])?;
             }
         }
         Ok(())

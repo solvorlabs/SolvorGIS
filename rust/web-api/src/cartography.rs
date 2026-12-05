@@ -2,8 +2,11 @@
 //! and print-layout preview and export. The scene, its labels and every export format come from
 //! `solvor_workspace_data::cartography`, which the desktop calls with the same inputs.
 
+use std::{fs::File, io};
+
 use axum::{
     Json,
+    body::Body,
     extract::{Path, State},
     http::header,
     response::{IntoResponse, Response},
@@ -17,7 +20,7 @@ use crate::{
     Shared,
     auth::AuthUser,
     error::{ApiError, ApiResult},
-    userdata::{blobs, blocking, classify, files_root, owned, store},
+    userdata::{blobs, blocking, classify, files_root, owned, store, stream_reader},
 };
 
 pub async fn summary(
@@ -50,9 +53,15 @@ pub async fn aggregate(
 
 /// The document to render: the one in the request (unsaved edits in the layout editor) or the
 /// saved one. Either way it is migrated and must belong to this project.
-async fn document(state: &Shared, user: &AuthUser, pid: &str, body: &Value) -> ApiResult<(Value, i64)> {
-    let (doc, revision) = if body["document"].is_object() {
-        (body["document"].clone(), body["revision"].as_i64().unwrap_or(0))
+async fn document(
+    state: &Shared,
+    user: &AuthUser,
+    pid: &str,
+    supplied: Option<Value>,
+    revision: i64,
+) -> ApiResult<(Value, i64)> {
+    let (doc, revision) = if let Some(doc) = supplied.filter(Value::is_object) {
+        (doc, revision)
     } else {
         let row: Option<(i64, Value)> =
             sqlx::query_as("SELECT revision, document FROM projects WHERE id = $1 AND owner_id = $2")
@@ -71,25 +80,23 @@ async fn document(state: &Shared, user: &AuthUser, pid: &str, body: &Value) -> A
 }
 
 /// The on-screen basemap image sent with a preview or export request, if any.
-fn basemap_of(body: &Value) -> ApiResult<Option<cartography::BasemapImage>> {
-    match body.get("basemap") {
-        None | Some(Value::Null) => Ok(None),
-        Some(v) => serde_json::from_value(v.clone())
-            .map(Some)
-            .map_err(|e| ApiError::bad_request(format!("invalid basemap image: {e}"))),
-    }
+fn basemap_of(image: Value) -> ApiResult<Option<cartography::BasemapImage>> {
+    serde_json::from_value(image).map_err(|e| ApiError::bad_request(format!("invalid basemap image: {e}")))
 }
 
 pub async fn preview(
     State(state): State<Shared>,
     user: AuthUser,
     Path((pid, lid)): Path<(String, String)>,
-    Json(body): Json<Value>,
+    Json(mut body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     owned(&state, &user, &pid).await?;
-    let (doc, revision) = document(&state, &user, &pid, &body).await?;
+    let submitted = body.get_mut("document").map(Value::take);
+    let revision = body["revision"].as_i64().unwrap_or(0);
+    let (doc, revision) = document(&state, &user, &pid, submitted, revision).await?;
     let dpi = body["dpi"].as_f64().unwrap_or(48.0);
-    let basemap = basemap_of(&body)?;
+    let basemap = basemap_of(body.get_mut("basemap").map(Value::take).unwrap_or_default())?;
+    drop(body);
     let st = store(&state, &user, &pid);
     let bl = blobs(&state).map_err(classify)?;
     let ds = state.dataset.clone();
@@ -125,24 +132,54 @@ pub struct ExportBody {
     pub revision: Option<i64>,
 }
 
+// The reader owns the temporary directory until the download finishes or the client closes it.
+// The file field drops before the directory so cleanup also succeeds on Windows.
+struct StagedExport {
+    file: File,
+    _dir: tempfile::TempDir,
+}
+
+impl io::Read for StagedExport {
+    fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {
+        self.file.read(bytes)
+    }
+}
+
+/// Removes staged exports left behind by a server that stopped mid-download. A live download
+/// finishes or is dropped as stalled well within this age.
+fn sweep_stale_exports(root: &std::path::Path) {
+    const STALE: std::time::Duration = std::time::Duration::from_secs(6 * 60 * 60);
+    let Ok(entries) = std::fs::read_dir(root) else { return };
+    for entry in entries.flatten() {
+        let old = entry.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
+        if old.is_some_and(|age| age > STALE) && entry.file_type().is_ok_and(|t| t.is_dir()) {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
+}
+
 pub async fn export(
     State(state): State<Shared>,
     user: AuthUser,
     Path((pid, lid)): Path<(String, String)>,
-    Json(body): Json<Value>,
+    Json(mut body): Json<Value>,
 ) -> ApiResult<Response> {
     owned(&state, &user, &pid).await?;
-    let parsed: ExportBody = serde_json::from_value(body.clone())
+    let image = body.get_mut("basemap").map(Value::take).unwrap_or_default();
+    let parsed: ExportBody = serde_json::from_value(body)
         .map_err(|e| ApiError::bad_request(format!("invalid export request: {e}")))?;
-    let (doc, revision) = document(&state, &user, &pid, &body).await?;
-    let basemap = basemap_of(&body)?;
+    let (doc, revision) =
+        document(&state, &user, &pid, parsed.document, parsed.revision.unwrap_or(0)).await?;
+    let basemap = basemap_of(image)?;
     let st = store(&state, &user, &pid);
     let bl = blobs(&state).map_err(classify)?;
     let ds = state.dataset.clone();
-    let root =
-        files_root(&state).map_err(classify)?.join("print").join(solvor_workspace_data::model::new_id());
-    let (x, bytes) = blocking(move || {
-        let work = root.join("work");
+    let root = files_root(&state).map_err(classify)?.join("print");
+    let (x, file) = blocking(move || {
+        std::fs::create_dir_all(&root)?;
+        sweep_stale_exports(&root);
+        let dir = tempfile::tempdir_in(root)?;
+        let work = dir.path().join("work");
         std::fs::create_dir_all(&work)?;
         let job = LayoutJob {
             basemap: basemap.as_ref(),
@@ -154,11 +191,10 @@ pub async fn export(
             blobs: &bl,
             work: &work,
         };
-        let r = cartography::layout_export(&job, &parsed.request, &root)
-            .and_then(|x| Ok((std::fs::read(&x.path)?, x)));
-        let _ = std::fs::remove_dir_all(&root);
-        let (b, x) = r?;
-        Ok((x, b))
+        let x = cartography::layout_export(&job, &parsed.request, dir.path())?;
+        let file = File::open(&x.path)?;
+        let _ = std::fs::remove_dir_all(work);
+        Ok((x, StagedExport { file, _dir: dir }))
     })
     .await?;
     let disp = format!("attachment; filename=\"{}\"", x.file_name.replace('"', ""));
@@ -167,11 +203,12 @@ pub async fn export(
     Ok((
         [
             (header::CONTENT_TYPE, x.mime.to_string()),
+            (header::CONTENT_LENGTH, x.bytes.to_string()),
             (header::CONTENT_DISPOSITION, disp),
             (header::CACHE_CONTROL, "no-store".into()),
             (header::HeaderName::from_static("x-solvor-export"), report),
         ],
-        bytes,
+        Body::from_stream(stream_reader(file)),
     )
         .into_response())
 }

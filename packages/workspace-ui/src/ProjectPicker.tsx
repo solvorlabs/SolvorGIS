@@ -1,13 +1,13 @@
 import type { DataSetCatalog } from "@solvor/contracts";
 import { openMenu } from "./components/ContextMenu";
 import { notify } from "./notify";
-import { AppOverlays } from "./Workspace";
+import { AppOverlays } from "./AppOverlays";
 import { useEffect, useRef, useState } from "react";
 import { type PackageProgress, errorText, formatBytes } from "./data";
 import { blankProject, exampleProject } from "./project";
 import type { ProjectSummary, StoredProject, Transport } from "./transport";
 import { StartShell, relativeTime } from "./StartScreen";
-import { useAsync } from "./Workspace";
+import { useAsync } from "./useAsync";
 import { type OnlinePlace, onlineAllowed, searchPlaces, zoomForBox } from "./online";
 
 /** Single entry point: example project, blank project, recent projects and offline packages. */

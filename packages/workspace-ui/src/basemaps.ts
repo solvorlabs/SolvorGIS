@@ -7,7 +7,6 @@
  * not depend on the internet) the downloaded offline area or the installed data set is drawn.
  */
 import type { ProjectDocument } from "@solvor/contracts";
-import { layers as protomapsLayers, namedFlavor } from "@protomaps/basemaps";
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from "maplibre-gl";
 import { PMTiles } from "pmtiles";
 import type { Transport } from "./transport";
@@ -372,6 +371,7 @@ export async function loadBaseStyle(plan: BasemapPlan, env: BaseEnv): Promise<Ba
     }
     const sources: Record<string, SourceSpecification> = { [src]: { type: "vector", url: `pmtiles://${archive}`, attribution } };
     if (c.schema === "protomaps") {
+      const { layers: protomapsLayers, namedFlavor } = await import("@protomaps/basemaps");
       const layers = protomapsLayers(src, namedFlavor("light"), { lang: "en" }).map((l) => ({ ...l, id: `${PREFIX}${l.id}` }) as LayerSpecification);
       return { key, attribution, layers, sources, glyphs: "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf", sprite: "https://protomaps.github.io/basemaps-assets/sprites/v4/light" };
     }

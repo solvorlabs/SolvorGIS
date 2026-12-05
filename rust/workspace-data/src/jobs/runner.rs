@@ -1,7 +1,7 @@
 //! Job runner: claims jobs, stages pinned inputs, supervises the worker, validates and registers
 //! the output, and commits the outcome under the lease.
 //!
-//! Supervision of a running worker, every 250 ms:
+//! Supervision of a running worker, at most 250 ms between checks:
 //! * progress is stored (throttled to 1 s); a refused update means the lease was lost;
 //! * a heartbeat extends the lease every `heartbeat_secs`, outside any claim transaction;
 //! * when the job is `cancel_requested`, the `cancel` marker is written; a worker that has not
@@ -158,19 +158,22 @@ fn worker_loop(
                 let _ = gc_staging(jobs.as_ref(), &host.staging(), cfg.keep_failed);
             }
         }
+        let (generation, changed) = &*wake;
+        let before_claim = *generation.lock().unwrap_or_else(|e| e.into_inner());
         match jobs.claim(&name, class, cfg.lease_secs) {
             Ok(Some((job, token))) => {
                 host.changed(&job);
                 execute(jobs.as_ref(), host.as_ref(), &cfg, job, &token);
                 // Dependent jobs may now be runnable by any pool.
-                let (m, c) = &*wake;
-                *m.lock().unwrap_or_else(|e| e.into_inner()) += 1;
-                c.notify_all();
+                *generation.lock().unwrap_or_else(|e| e.into_inner()) += 1;
+                changed.notify_all();
             }
             Ok(None) | Err(_) => {
-                let (m, c) = &*wake;
-                let g = m.lock().unwrap_or_else(|e| e.into_inner());
-                let _ = c.wait_timeout(g, Duration::from_millis(1000));
+                let current = generation.lock().unwrap_or_else(|e| e.into_inner());
+                // A job submitted during the claim may already have signalled us.
+                let _ = changed.wait_timeout_while(current, Duration::from_secs(1), |n| {
+                    *n == before_claim && !stop.load(Ordering::SeqCst)
+                });
             }
         }
     }
@@ -644,8 +647,24 @@ fn supervise(
             }
             return Ok(Supervised::Killed);
         }
-        std::thread::sleep(Duration::from_millis(250));
+        wait_for_worker(&running);
     }
+}
+
+fn wait_for_worker(_running: &Running) {
+    const INTERVAL_MS: u32 = 250;
+    #[cfg(windows)]
+    if let Running::Child(child) = _running {
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::{Foundation::WAIT_FAILED, System::Threading::WaitForSingleObject};
+
+        // SAFETY: the process handle is borrowed from a live Child for this synchronous call.
+        // The next supervision pass still reaps the process and reads its status file.
+        if unsafe { WaitForSingleObject(child.as_raw_handle(), INTERVAL_MS) } != WAIT_FAILED {
+            return;
+        }
+    }
+    std::thread::sleep(Duration::from_millis(u64::from(INTERVAL_MS)));
 }
 
 /// Windows: every worker joins one job object with kill-on-close, so workers end with the host
@@ -880,7 +899,7 @@ pub fn register(
         for f in layer.features() {
             let wkb = match feature_geometry(&f) {
                 Some(g) => {
-                    if !g.is_valid() && crate::geom::dim(g) > 0 {
+                    if crate::geom::dim(g) > 0 && !g.is_valid() {
                         anyhow::bail!("result feature {} has an invalid geometry", count + 1);
                     }
                     Some(iso_wkb(g)?)
@@ -894,12 +913,12 @@ pub fn register(
             batch.push(NewFeature { fid: None, wkb, props });
             count += 1;
             if batch.len() >= 1000 {
-                store.insert(&rec, &batch)?;
+                store.insert_staged(&rec, &batch)?;
                 batch.clear();
             }
         }
         if !batch.is_empty() {
-            store.insert(&rec, &batch)?;
+            store.insert_staged(&rec, &batch)?;
         }
         if count != out.feature_count {
             anyhow::bail!("the result has {count} features but the worker reported {}", out.feature_count);

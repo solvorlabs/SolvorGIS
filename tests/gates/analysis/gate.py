@@ -89,7 +89,7 @@ def polygonal(g: ogr.Geometry) -> ogr.Geometry | None:
 
 def oracle(dataset_root: Path) -> dict:
     """Expected clipped road buffer: count and area (m², UTM 31N), with plain OGR/GEOS."""
-    ds = ogr.Open(str(dataset_root / "features" / "osm-delft.gpkg"))
+    ds = ogr.Open(core.feature_store(dataset_root))
     to_utm = osr.CoordinateTransformation(wgs84(), utm31())
     to_geo = osr.CoordinateTransformation(utm31(), wgs84())
     bl = ds.GetLayerByName("boundaries")

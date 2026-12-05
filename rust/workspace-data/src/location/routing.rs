@@ -409,18 +409,19 @@ impl Router {
             let p = guard.as_mut().expect("spawned");
             p.n += 1;
             let id = p.n.to_string();
-            let line = serde_json::to_string(&json!({"id": id, "action": action, "request": request}))
+            let mut line = serde_json::to_vec(&json!({"id": id, "action": action, "request": request}))
                 .map_err(LocationError::internal)?;
-            let sent = writeln!(p.stdin, "{line}").and_then(|_| p.stdin.flush());
+            line.push(b'\n');
+            let sent = p.stdin.write_all(&line).and_then(|_| p.stdin.flush());
             if sent.is_err() {
                 *guard = None; // worker died: restart once
                 continue;
             }
             match p.lines.recv_timeout(CALL_TIMEOUT) {
                 Ok(resp) => {
-                    let v: Value = serde_json::from_str(&resp).map_err(LocationError::internal)?;
+                    let mut v: Value = serde_json::from_str(&resp).map_err(LocationError::internal)?;
                     if v["ok"] == json!(true) {
-                        return Ok(Ok(v["result"].clone()));
+                        return Ok(Ok(v.get_mut("result").map(Value::take).unwrap_or(Value::Null)));
                     }
                     let code = v["error"]["code"].as_str().unwrap_or("internal").to_string();
                     let msg = v["error"]["message"].as_str().unwrap_or("").to_string();
@@ -659,8 +660,8 @@ impl Router {
             sources.iter().zip(&cover_s).filter(|(_, c)| **c).map(|(p, _)| *p).collect();
         let in_t: Vec<[f64; 2]> =
             targets.iter().zip(&cover_t).filter(|(_, c)| **c).map(|(p, _)| *p).collect();
-        let snap_s = if in_s.is_empty() { vec![] } else { self.unsnappable(&in_s, mode)? };
-        let snap_t = if in_t.is_empty() { vec![] } else { self.unsnappable(&in_t, mode)? };
+        let snap_s = self.unsnappable(&in_s, mode)?;
+        let snap_t = (in_t != in_s).then(|| self.unsnappable(&in_t, mode)).transpose()?;
         // Status of every source/target, and the routable subset with its original index.
         let status = |cover: &[bool], snap: &[bool]| -> Vec<&'static str> {
             let mut k = 0;
@@ -678,7 +679,7 @@ impl Router {
                 .collect()
         };
         let st_s = status(&cover_s, &snap_s);
-        let st_t = status(&cover_t, &snap_t);
+        let st_t = status(&cover_t, snap_t.as_deref().unwrap_or(&snap_s));
         let rs: Vec<usize> = (0..sources.len()).filter(|i| st_s[*i] == "ok").collect();
         let rt: Vec<usize> = (0..targets.len()).filter(|i| st_t[*i] == "ok").collect();
         let mut rows: Vec<Vec<Cell>> = (0..sources.len())
@@ -715,8 +716,7 @@ impl Router {
                         );
                     }
                 };
-                let s2t = res["sources_to_targets"].as_array().cloned().unwrap_or_default();
-                for (a, row) in s2t.iter().enumerate() {
+                for (a, row) in res["sources_to_targets"].as_array().into_iter().flatten().enumerate() {
                     for (b, c) in row.as_array().into_iter().flatten().enumerate() {
                         let (Some(&si), Some(&ti)) = (sc.get(a), tc.get(b)) else { continue };
                         let d = c["distance"].as_f64();

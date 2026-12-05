@@ -3,10 +3,19 @@
 
 use std::path::{Path, PathBuf};
 
-use gdal::{Dataset, DriverManager, Metadata, raster::Buffer, spatial_ref::SpatialRef, vector::LayerAccess};
-use serde_json::{Value, json};
+use gdal::{
+    Dataset, DriverManager, Metadata,
+    raster::{Buffer, GdalDataType},
+    spatial_ref::SpatialRef,
+    vector::LayerAccess,
+};
+use serde_json::{Map, Value, json};
 use solvor_workspace_data::{
-    analysis::{AnalysisSpec, Ctx, JobError, LayerFile, RunOutput, WorkerJob, run},
+    analysis::{
+        AnalysisSpec, Ctx, JobError, LayerFile, RunOutput, WorkerJob,
+        raster::{Grid, OutType, RasterWriter},
+        run,
+    },
     terrain::{self, ElevationSource, Interpolation, ProfileRequest},
 };
 
@@ -391,6 +400,30 @@ fn synthetic_valley_matches_the_grass_oracle() {
             .unwrap();
     assert_eq!(disk.stats["diskBacked"], true);
     assert_eq!(disk.digest, acc.digest);
+}
+
+#[test]
+fn direction_byte_output_keeps_the_existing_digest_and_statistics() {
+    let d = tmp("direction-bytes");
+    let input = dem(&d, "slope", 5, 5, "m", |r, c| if (r, c) == (0, 0) { -9999.0 } else { 100.0 - r as f64 });
+    let output =
+        go(&d, json!({"tool": "flowDirection", "input": ds(), "options": {"verticalUnits": "m"}}), &input)
+            .unwrap();
+    let (_, h, pixels) = band(&output.path, 1);
+    assert!(pixels[0].is_nan());
+    let grid = Grid::of(&Dataset::open(&output.path).unwrap(), "directions").unwrap();
+    let mut original = RasterWriter::create(
+        &d.join("reference"),
+        &grid,
+        &["D8 direction".into()],
+        OutType::Keep(GdalDataType::UInt8, 255.0),
+    )
+    .unwrap();
+    original.write(1, 0, h, &pixels).unwrap();
+    let reference = original.finish(Map::new(), vec![]).unwrap();
+    assert_eq!(output.digest, reference.digest);
+    assert_eq!(output.stats["bands"], reference.stats["bands"]);
+    std::fs::remove_dir_all(d).unwrap();
 }
 
 #[test]

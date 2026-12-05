@@ -7,6 +7,7 @@
 
 pub mod dataset;
 pub mod elevation;
+pub mod geometry;
 pub mod query;
 pub mod selftest;
 

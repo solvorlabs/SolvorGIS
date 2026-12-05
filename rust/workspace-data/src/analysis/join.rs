@@ -13,9 +13,10 @@ use std::{collections::BTreeMap, path::Path};
 
 use gdal::{
     Dataset,
-    vector::{Geometry, LayerAccess},
+    vector::{Geometry, LayerAccess, OGRwkbGeometryType},
 };
 use serde_json::{Map, Value, json};
+use solvor_gis_engine::geometry::Prepared;
 
 use super::{
     Aggregate, BoundaryPolicy, Cardinality, Ctx, DuplicatePolicy, JobError, JoinPredicate, LayerFile,
@@ -54,14 +55,49 @@ fn inside(
     policy: Option<BoundaryPolicy>,
     on_boundary: &mut u64,
 ) -> Option<bool> {
-    if poly.contains(pt) {
+    inside_by(|| poly.contains(pt), || poly.intersects(pt), policy, on_boundary)
+}
+
+fn inside_by(
+    contains: impl FnOnce() -> bool,
+    intersects: impl FnOnce() -> bool,
+    policy: Option<BoundaryPolicy>,
+    on_boundary: &mut u64,
+) -> Option<bool> {
+    if contains() {
         return Some(true);
     }
-    if !poly.intersects(pt) {
+    if !intersects() {
         return Some(false);
     }
     *on_boundary += 1;
     policy.map(|p| p == BoundaryPolicy::Include)
+}
+
+/// Recognize a single rectangular ring so a point can be tested with exact XY comparisons.
+fn rectangle_bounds(g: &Geometry) -> Option<[f64; 4]> {
+    if geom::base_type(g) != OGRwkbGeometryType::wkbPolygon || g.geometry_count() != 1 {
+        return None;
+    }
+    let ring = g.get_geometry(0);
+    if ring.point_count() != 5 {
+        return None;
+    }
+    let xy = |i| {
+        let (x, y, _) = ring.get_point(i);
+        (x, y)
+    };
+    let (x0, y0) = xy(0);
+    let (x1, y1) = xy(2);
+    if ![x0, y0, x1, y1].into_iter().all(f64::is_finite) || x0 == x1 || y0 == y1 || xy(4) != (x0, y0) {
+        return None;
+    }
+    match (xy(1), xy(3)) {
+        (a, b) if (a, b) == ((x1, y0), (x0, y1)) || (a, b) == ((x0, y1), (x1, y0)) => {
+            Some([x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1)])
+        }
+        _ => None,
+    }
 }
 
 pub fn point_in_polygon(
@@ -77,39 +113,63 @@ pub fn point_in_polygon(
     require_dim(pts, 0, "points")?;
     require_dim(polys, 2, "polygons")?;
     let tree = io::index(&polys.feats);
+    let prepared: Vec<_> = polys
+        .feats
+        .iter()
+        .map(|feat| feat.geom.as_ref().map(|g| (rectangle_bounds(g), Prepared::new(g))))
+        .collect();
     let mut on_boundary = 0u64;
     let mut undecided = 0u64;
-    let mut matches: Vec<Vec<usize>> = Vec::with_capacity(pts.feats.len());
+    let mut offsets = Vec::with_capacity(pts.feats.len() + 1);
+    let mut matches = Vec::new();
+    let mut candidates = Vec::new();
+    let mut matched = 0u64;
+    let mut multi = 0u64;
+    offsets.push(0);
     ctx.stage("testing points", Some(pts.feats.len() as u64));
     for (i, p) in pts.feats.iter().enumerate() {
         if i % 500 == 0 {
             ctx.step(i as u64)?;
         }
-        let mut m = Vec::new();
+        let start = matches.len();
         if let Some(g) = &p.geom {
-            for j in io::candidates(&tree, g, 0.0) {
-                let poly = polys.feats[j].geom.as_ref().expect("indexed");
-                match inside(poly, g, o.boundary, &mut on_boundary) {
-                    Some(true) => m.push(j),
+            let xy = (geom::base_type(g) == OGRwkbGeometryType::wkbPoint).then(|| g.get_point(0));
+            io::candidates_into(&tree, g, 0.0, &mut candidates);
+            for &j in &candidates {
+                let (rect, poly) = prepared[j].as_ref().expect("indexed");
+                let hit = match (*rect, xy) {
+                    (Some([min_x, min_y, max_x, max_y]), Some((x, y, _)))
+                        if x.is_finite() && y.is_finite() =>
+                    {
+                        inside_by(
+                            || min_x < x && x < max_x && min_y < y && y < max_y,
+                            || min_x <= x && x <= max_x && min_y <= y && y <= max_y,
+                            o.boundary,
+                            &mut on_boundary,
+                        )
+                    }
+                    _ => inside_by(|| poly.contains(g), || poly.intersects(g), o.boundary, &mut on_boundary),
+                };
+                match hit {
+                    Some(true) => matches.push(j),
                     Some(false) => {}
                     None => undecided += 1,
                 }
             }
         }
-        matches.push(m);
+        let count = matches.len() - start;
+        matched += u64::from(count > 0);
+        multi += u64::from(count > 1);
+        offsets.push(matches.len());
     }
     if undecided > 0 {
         return Err(boundary_choice(undecided));
     }
     let prefix = o.prefix.clone().unwrap_or_else(|| "j_".into());
-    let matched = matches.iter().filter(|m| !m.is_empty()).count() as u64;
-    let multi = matches.iter().filter(|m| m.len() > 1).count() as u64;
     let wr = if summary {
         let mut counts = vec![0u64; polys.feats.len()];
-        for m in &matches {
-            for &j in m {
-                counts[j] += 1;
-            }
+        for &j in &matches {
+            counts[j] += 1;
         }
         let mut fields = polys.fields.clone();
         fields.push(FieldDef { name: "point_count".into(), ty: FieldType::Integer });
@@ -123,21 +183,23 @@ pub fn point_in_polygon(
     } else {
         let (mut fields, map) = io::joined_fields(&pts.fields, &polys.fields, &prefix);
         fields.push(FieldDef { name: format!("{prefix}fid"), ty: FieldType::Integer });
+        let mut values = Vec::with_capacity(fields.len());
         let mut wr = Writer::create(out, fields, &w, &pts.crs_def, o.grid_m)?;
         for (i, p) in pts.feats.iter().enumerate() {
-            let base = io::values(&p.props, &pts.fields);
-            if matches[i].is_empty() {
-                let mut v = base.clone();
-                v.extend(std::iter::repeat_n(Value::Null, map.len() + 1));
-                wr.write(p.geom.as_ref(), &v)?;
+            values.clear();
+            values.extend(pts.fields.iter().map(|f| p.props.get(&f.name).cloned().unwrap_or(Value::Null)));
+            let joined = &matches[offsets[i]..offsets[i + 1]];
+            if joined.is_empty() {
+                values.extend(std::iter::repeat_n(Value::Null, map.len() + 1));
+                wr.write(p.geom.as_ref(), &values)?;
             }
-            for &j in &matches[i] {
-                let mut v = base.clone();
-                v.extend(
+            for &j in joined {
+                values.extend(
                     map.iter().map(|(src, _)| polys.feats[j].props.get(src).cloned().unwrap_or(Value::Null)),
                 );
-                v.push(json!(polys.feats[j].fid));
-                wr.write(p.geom.as_ref(), &v)?;
+                values.push(json!(polys.feats[j].fid));
+                wr.write(p.geom.as_ref(), &values)?;
+                values.truncate(pts.fields.len());
             }
         }
         wr

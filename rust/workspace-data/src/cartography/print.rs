@@ -14,6 +14,8 @@
 
 use std::{
     collections::BTreeMap,
+    fs::File,
+    io::{self, BufWriter},
     path::{Path, PathBuf},
 };
 
@@ -35,8 +37,8 @@ use solvor_print_export::{
 use super::{
     source::Source,
     style::{
-        LayerStyle, feature_color, hex_rgb, label_text, legend_entries, matching_rule, ramp_colors,
-        zoom_for_scale,
+        LayerStyle, Part, feature_color, hex_rgb, label_from_parts, legend_entries, matching_rule,
+        parse_template, ramp_colors, zoom_for_scale,
     },
 };
 use crate::{blobs::Blobs, expr, model::DatasetKind, pmtiles, raster, store::FeatureStore};
@@ -149,15 +151,16 @@ fn to_merc_parts(g: &Geometry, out: &mut Vec<Vec<[f64; 2]>>, tol: f64) {
         }
         return;
     }
-    let mut part: Vec<[f64; 2]> = Vec::with_capacity(g.point_count());
-    for i in 0..g.point_count() {
+    let point_count = g.point_count();
+    let mut part: Vec<[f64; 2]> = Vec::with_capacity(point_count);
+    for i in 0..point_count {
         let (x, y, _) = g.get_point(i as i32);
         let p = merc(x, y);
         // Drop vertices closer than the tolerance (0.1 mm on paper) to the last kept one.
         if let Some(l) = part.last()
             && (p[0] - l[0]).abs() < tol
             && (p[1] - l[1]).abs() < tol
-            && i + 1 != g.point_count()
+            && i + 1 != point_count
         {
             continue;
         }
@@ -242,12 +245,24 @@ fn vector_layer(
     let label_on = label.as_ref().is_some_and(|l| {
         l.min_zoom.is_none_or(|m| frame.zoom >= m) && l.max_zoom.is_none_or(|m| frame.zoom < m)
     });
+    let label_parts = label.as_ref().filter(|_| label_on).map(|l| parse_template(&l.expression));
+    // A solid layer with no filter only needs the attributes referenced by its active label.
+    let fields = (job.filter.is_none() && r.is_none_or(|r| r.r#type == "single")).then(|| {
+        label_parts
+            .iter()
+            .flatten()
+            .filter_map(|part| match part {
+                Part::Field(name) => Some(name.as_str()),
+                Part::Text(_) => None,
+            })
+            .collect()
+    });
     let heat = r.is_some_and(|r| r.r#type == "heatmap");
     let mut shapes = Vec::new();
     let mut heat_pts: Vec<([f64; 2], f64)> = Vec::new();
     let empty = expr::GeomValues::default();
     let mut too_many = false;
-    job.src.scan(Some(bbox), true, &mut |fid, p, g| {
+    job.src.scan_fields(Some(bbox), true, fields.as_ref(), &mut |fid, p, g| {
         let Some(g) = g else { return Ok(true) };
         if let Some(e) = &job.filter
             && expr::eval(e, &expr::Row { fid, props: p, geom: &empty })? != Value::Bool(true)
@@ -310,9 +325,8 @@ fn vector_layer(
             },
         };
         shapes.push(shape);
-        if label_on
-            && let Some(l) = &label
-            && let Some(text) = label_text(&l.expression, p)
+        if let (Some(l), Some(parts)) = (&label, &label_parts)
+            && let Some(text) = label_from_parts(parts, p)
             && let Some(at) = label_anchor(g, kind)
         {
             labels.push(LabelItem {
@@ -535,9 +549,6 @@ fn pmtiles_image(
     Ok(Some(SceneLayer::Image { png, bounds, opacity, name: name.into() }))
 }
 
-/// Styles one basemap feature (properties, geometry kind) or leaves it out.
-type BaseStyle<'a> = dyn Fn(&Map<String, Value>, &str) -> Option<Shape> + 'a;
-
 /// Street basemap from the data set's feature store, styled like the map's street basemap.
 fn street_basemap(
     ds: &DataSet,
@@ -551,25 +562,30 @@ fn street_basemap(
         .and_then(|a| a.iter().find_map(|d| d["features"]["path"].as_str()))
         .and_then(|p| ds.file(p).map(|f| f.0));
     let Some(gpkg) = gpkg else { return Ok(vec![]) };
-    let tol = frame.mpp_mm * 0.1;
-    let mut out = Vec::new();
-    let mut layer = |name: &str, f: &BaseStyle<'_>| -> Result<()> {
-        let src = Source::File { path: gpkg.clone(), layer: name.into() };
+    let layers = read_street_layers(&gpkg, bbox, frame.mpp_mm * 0.1, scale)?;
+    for layer in &layers {
+        if let SceneLayer::Shapes { shapes, .. } = layer {
+            info.features += shapes.len();
+        }
+    }
+    Ok(layers)
+}
+
+fn read_street_layers(gpkg: &Path, bbox: [f64; 4], tol: f64, scale: f64) -> Result<Vec<SceneLayer>> {
+    let fields = ["class"].into_iter().collect();
+    let layer = |name: &str, style: &dyn Fn(&Map<String, Value>) -> Shape| -> Result<SceneLayer> {
+        let src = Source::File { path: gpkg.to_owned(), layer: name.into() };
         let mut shapes = Vec::new();
-        src.scan(Some(bbox), true, &mut |_, p, g| {
+        src.scan_fields(Some(bbox), true, Some(&fields), &mut |_, p, g| {
             let Some(g) = g else { return Ok(true) };
-            let kind = kind_of(g);
-            if let Some(mut s) = f(p, kind) {
-                to_merc_parts(g, &mut s.parts, tol);
-                if !s.parts.is_empty() {
-                    shapes.push(s);
-                }
+            let mut shape = style(p);
+            to_merc_parts(g, &mut shape.parts, tol);
+            if !shape.parts.is_empty() {
+                shapes.push(shape);
             }
             Ok(shapes.len() < MAX_SHAPES)
         })?;
-        info.features += shapes.len();
-        out.push(SceneLayer::Shapes { shapes, opacity: 1.0, name: format!("basemap {name}") });
-        Ok(())
+        Ok(SceneLayer::Shapes { shapes, opacity: 1.0, name: format!("basemap {name}") })
     };
     let poly = |c: &str| Shape {
         kind: "polygon".into(),
@@ -591,7 +607,7 @@ fn street_basemap(
     };
     // Road widths shrink with scale (mm on paper).
     let k = (10_000.0 / scale).clamp(0.25, 2.0);
-    layer("landuse", &|p, _| {
+    let landuse = |p: &Map<String, Value>| {
         let c = match p.get("class").and_then(Value::as_str).unwrap_or("") {
             "park" | "garden" | "grass" | "grassland" | "recreation_ground" | "meadow" | "village_green"
             | "common" | "pitch" | "playground" => "#cfe6bd",
@@ -601,16 +617,14 @@ fn street_basemap(
             "residential" => "#ece8e1",
             _ => "#e8e4dc",
         };
-        Some(poly(c))
-    })?;
-    layer("water", &|_, _| Some(poly("#a8cbe8")))?;
-    layer("waterways", &|_, _| Some(line("#93bde2", 0.35 * k)))?;
-    layer("railways", &|_, _| {
+        poly(c)
+    };
+    let railways = |_: &Map<String, Value>| {
         let mut s = line("#9a9aa5", 0.3 * k);
         s.dash_mm = vec![1.0, 0.7];
-        Some(s)
-    })?;
-    layer("roads", &|p, _| {
+        s
+    };
+    let roads = |p: &Map<String, Value>| {
         let c = p.get("class").and_then(Value::as_str).unwrap_or("");
         let (col, w) = match c {
             "motorway" | "trunk" | "primary" | "motorway_link" | "trunk_link" | "primary_link" => {
@@ -620,15 +634,22 @@ fn street_basemap(
             "footway" | "cycleway" | "path" | "steps" | "track" | "pedestrian" => ("#cfc6b8", 0.25),
             _ => ("#ffffff", 0.6),
         };
-        Some(line(col, w * k))
-    })?;
+        line(col, w * k)
+    };
+    let mut out = vec![
+        layer("landuse", &landuse)?,
+        layer("water", &|_| poly("#a8cbe8"))?,
+        layer("waterways", &|_| line("#93bde2", 0.35 * k))?,
+        layer("railways", &railways)?,
+        layer("roads", &roads)?,
+    ];
     if scale <= 25_000.0 {
-        layer("buildings", &|_, _| {
+        out.push(layer("buildings", &|_| {
             let mut s = poly("#ddd5cb");
             s.stroke = Some(rgba("#c8beb2", 1.0));
             s.width_mm = 0.08;
-            Some(s)
-        })?;
+            s
+        })?);
     }
     Ok(out)
 }
@@ -642,7 +663,8 @@ fn place_labels(ds: &DataSet, bbox: [f64; 4], labels: &mut Vec<LabelItem>) -> Re
         return Ok(());
     };
     let src = Source::File { path: gpkg, layer: "places".into() };
-    src.scan(Some(bbox), true, &mut |fid, p, g| {
+    let fields = ["name", "class"].into_iter().collect();
+    src.scan_fields(Some(bbox), true, Some(&fields), &mut |fid, p, g| {
         let (Some(g), Some(name)) = (g, p.get("name").and_then(Value::as_str)) else { return Ok(true) };
         let size = match p.get("class").and_then(Value::as_str).unwrap_or("") {
             "city" | "town" => 12.0,
@@ -1047,15 +1069,26 @@ pub fn color_for(id: &str) -> &'static str {
 
 /// Digest of the scene content: geometry, styles, text and the bytes of every image.
 pub fn scene_digest(scene: &MapScene) -> Result<String> {
-    let mut s = scene.clone();
-    s.digest.clear();
-    let mut h = Sha256::new();
-    for l in &mut s.layers {
-        if let SceneLayer::Image { png, .. } = l {
-            h.update(std::fs::read(&*png)?);
-            *png = PathBuf::from("image");
+    let mut hash = Sha256::new();
+    let mut normalized;
+    let scene = if scene.digest.is_empty()
+        && scene.layers.iter().all(|layer| matches!(layer, SceneLayer::Shapes { .. }))
+    {
+        scene
+    } else {
+        normalized = scene.clone();
+        normalized.digest.clear();
+        for layer in &mut normalized.layers {
+            if let SceneLayer::Image { png, .. } = layer {
+                io::copy(&mut File::open(&*png)?, &mut hash)?;
+                *png = PathBuf::from("image");
+            }
         }
-    }
-    h.update(serde_json::to_vec(&s)?);
-    Ok(hex::encode(h.finalize()))
+        &normalized
+    };
+    // Buffer the serializer's small writes without allocating the scene's entire JSON document.
+    let mut writer = BufWriter::with_capacity(64 * 1024, hash);
+    serde_json::to_writer(&mut writer, scene)?;
+    let hash = writer.into_inner().map_err(|err| err.into_error())?;
+    Ok(hex::encode(hash.finalize()))
 }

@@ -30,10 +30,12 @@ pub struct DataSet {
     pub root: PathBuf,
     pub catalog: Value,
     /// Catalog path → (absolute path, bytes, sha256).
-    files: HashMap<String, (PathBuf, u64, String)>,
+    files: HashMap<String, FileEntry>,
     /// "signed" (build signature verified) or "package" (files verified against a package manifest).
     pub trust: &'static str,
 }
+
+type FileEntry = (PathBuf, u64, String);
 
 pub enum Resolved {
     Features { gpkg: PathBuf, layer: String },
@@ -73,17 +75,7 @@ impl DataSet {
                 ),
             );
         }
-        let mut bytes = 0;
-        if verify_files {
-            for (path, (full, len, sha)) in &files {
-                let full = full.clone();
-                let meta = std::fs::metadata(&full).with_context(|| format!("missing data file {path}"))?;
-                if meta.len() != *len || &sha256(&full)? != sha {
-                    bail!("data file {path} failed verification");
-                }
-                bytes += len;
-            }
-        }
+        let bytes = if verify_files { verify_catalog_files(&files)? } else { 0 };
         let report = VerifyReport {
             signature_ok: true,
             files_checked: if verify_files { files.len() } else { 0 },
@@ -200,12 +192,52 @@ pub fn verify_signature(catalog: &Value) -> Result<()> {
         .map_err(|_| anyhow!("catalog signature is INVALID"))
 }
 
-fn sha256(path: &Path) -> Result<String> {
+fn verify_catalog_files(files: &HashMap<String, FileEntry>) -> Result<u64> {
+    let bytes = files.values().map(|(_, bytes, _)| bytes).sum();
+    let available = std::thread::available_parallelism().map_or(1, usize::from);
+    let workers = files.len().min(available).min(4);
+    if workers < 2 || bytes < 32 << 20 {
+        verify_files(files.iter())?;
+    } else {
+        // Use a few readers for large packs. Distribute the largest files first so the
+        // feature store and search index are normally hashed by separate readers.
+        let mut ordered: Vec<_> = files.iter().collect();
+        ordered.sort_unstable_by_key(|(_, (_, len, _))| std::cmp::Reverse(*len));
+        let verify_group = |offset| verify_files(ordered.iter().copied().skip(offset).step_by(workers));
+        std::thread::scope(|scope| -> Result<()> {
+            let mut readers = Vec::with_capacity(workers - 1);
+            for offset in 1..workers {
+                match std::thread::Builder::new().spawn_scoped(scope, move || verify_group(offset)) {
+                    Ok(reader) => readers.push(reader),
+                    Err(_) => verify_group(offset)?,
+                }
+            }
+            verify_group(0)?;
+            for reader in readers {
+                reader.join().map_err(|_| anyhow!("data file verification stopped unexpectedly"))??;
+            }
+            Ok(())
+        })?;
+    }
+    Ok(bytes)
+}
+
+fn verify_files<'a>(files: impl Iterator<Item = (&'a String, &'a FileEntry)>) -> Result<()> {
+    let mut buffer = vec![0u8; 1 << 20];
+    for (path, (full, len, sha)) in files {
+        let meta = std::fs::metadata(full).with_context(|| format!("missing data file {path}"))?;
+        if meta.len() != *len || sha256(full, &mut buffer)? != *sha {
+            bail!("data file {path} failed verification");
+        }
+    }
+    Ok(())
+}
+
+fn sha256(path: &Path, buf: &mut [u8]) -> Result<String> {
     let mut f = std::fs::File::open(path)?;
     let mut h = Sha256::new();
-    let mut buf = vec![0u8; 1 << 20];
     loop {
-        let n = f.read(&mut buf)?;
+        let n = f.read(buf)?;
         if n == 0 {
             break;
         }

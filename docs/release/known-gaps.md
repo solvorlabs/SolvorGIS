@@ -1,4 +1,4 @@
-# Known gaps (0.2.0)
+# Known gaps (0.3.0)
 
 What this release does not yet do or prove, so nobody has to find out the hard way. Each item
 names what would close it.
@@ -8,10 +8,16 @@ names what would close it.
 | Gap | Effect | To close |
 | --- | --- | --- |
 | Test code-signing certificate | Windows SmartScreen warns on install; the publisher shows as "Solvor GIS Test Signing" | A trusted Authenticode certificate (OV/EV, or Azure Trusted Signing) and a re-signed installer |
-| Desktop memory above the provisional budget | About 715 MiB with the example project in 2D (budget 650 MiB), about 1.6 GiB in 3D (budget 1.2 GiB), without a debugger attached. Roughly 300 MiB is the WebView2 GPU process | Reduce resident tiles and textures further, or record a reasoned change to the provisional budget (decision 0025) |
+| Desktop memory above the provisional budget | About 700 MiB with the example project in 2D (budget 650 MiB), about 1.3 GiB in 3D (budget 1.2 GiB; 1.7 GiB in 0.2.0), without a debugger attached. Roughly 300 MiB is the WebView2 GPU process | Reduce resident tiles and textures further, or record a reasoned change to the provisional budget (decision 0025) |
 | No cloud staging | Staging runs on the reference machine (`scripts/staging.py`) | A cloud account and DNS name; the same `migrate` step, service account, cache rules and alerts |
 
 ## Not tested in this release
+
+- **Linux 0.3.0 packages.** They are not built yet: Linux stays on 0.2.0 until the `.deb` and
+  AppImage are built and pass the Linux desktop gate on Ubuntu 24.04.
+- **0.3.0 region packs in earlier apps.** The packs were tested with 0.3.0 only; the download page
+  says to update the app first. An earlier pack (Luxembourg City 2026.11.27, from 0.1.0) passes the
+  offline walkthrough on the installed 0.3.0 app.
 
 - **macOS.** No supported packages (see [platform support](platform-support.md)).
 - **Linux beyond Ubuntu 24.04 x64.** Other distributions, ARM, Wayland sessions and real GPUs are

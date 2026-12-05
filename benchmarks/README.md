@@ -71,7 +71,7 @@ pull request to compare machines.
 ## Results
 
 <!-- results:start -->
-Measured on **2026-12-04**, Solvor GIS **0.2.0** (commit `6db0b9b`), full run in 3.7 minutes. Raw numbers: [`results/windows-amd-ryzen-7-9700x-8-core-processor-2026-12-04.json`](results/windows-amd-ryzen-7-9700x-8-core-processor-2026-12-04.json). Normalised values divide a time by this machine's `cpuSingleMs` (379.7 ms), so they can be compared between machines.
+Measured on **2026-12-05**, Solvor GIS **0.3.0** (commit `98ee0e5`), full run in 0.1 minutes. Raw numbers: [`results/windows-amd-ryzen-7-9700x-8-core-processor-2026-12-05.json`](results/windows-amd-ryzen-7-9700x-8-core-processor-2026-12-05.json). Normalised values divide a time by this machine's `cpuSingleMs` (386.7 ms), so they can be compared between machines.
 
 ### Machine
 
@@ -82,122 +82,121 @@ Measured on **2026-12-04**, Solvor GIS **0.2.0** (commit `6db0b9b`), full run in
 | Memory | 31.1 GiB |
 | GPU | AMD Radeon(TM) Graphics; NVIDIA GeForce RTX 5060 |
 | OS | Windows 11 (10.0.26300) |
-| Calibration, one core (`cpuSingleMs`) | 379.7 ms |
-| Calibration, all cores | 1,631 ms (3.72× parallel speed-up) |
-| Memory copy | 5.9 GiB/s |
-| Disk write / read (512 MiB, sequential) | 1,575 / 2,949 MiB/s |
+| Calibration, one core (`cpuSingleMs`) | 386.7 ms |
+| Calibration, all cores | 1,309 ms (4.73× parallel speed-up) |
+| Memory copy | 6.8 GiB/s |
+| Disk write / read (512 MiB, sequential) | 1,258 / 3,506 MiB/s |
 
 ### Size
 
 | Artifact | Size |
 | --- | ---: |
-| Windows installer | 72.78 MiB |
-| Windows offline installer (with WebView2) | 357.13 MiB |
-| Linux .deb | 122.3 MiB (installed 319.8 MiB) |
-| Linux AppImage | 183.21 MiB |
-| Windows, installed | 282.7 MiB (195 files; app 167.3 MiB + built-in data 115.4 MiB); installs in 6.0 s |
-| Desktop executable | 37.7 MiB |
-| Server executable | 30.0 MiB |
+| Windows installer | 61.85 MiB |
+| Windows offline installer (with WebView2) | 346.57 MiB |
+| Windows, installed | 220.8 MiB (195 files; app 131.3 MiB + built-in data 89.6 MiB); installs in 4.3 s |
+| Desktop executable | 23.8 MiB |
+| Server executable | 19.2 MiB |
 | Routing worker with its libraries | 10.6 MiB |
-| Native GIS bundle (GDAL, PROJ, GEOS, Cairo…) | 118.9 MiB: 55 libraries 107.4 MiB, GDAL data 2.2 MiB, proj.db 9.2 MiB |
-| Web app, all files | 2.55 MiB (0.8 MiB gzip) |
-| Web app, code loaded before the map | 1938.8 KiB (532.5 KiB gzip, 2 files) |
-| Server bundle (solvor-web-api-0.2.0-windows-x86_64.zip) | 53.41 MiB |
-| Tool pack (routing-worker-3.9.3-8b02329a-linux-x86_64.sgistool) | 12.69 MiB |
-| Data set solvor-delft 2026.11.22-6680e4c4 | 115.4 MiB (search 46.6, features 40.1, routing 15.5, osm-delft.pmtiles 8.6 MiB) |
-| Data set solvor-luxembourg-city 2026.11.27-f6a5fc5b | 44.4 MiB (features 15.2, search 13.0, routing 8.0, osm-luxembourg-city.pmtiles 4.6 MiB) |
+| Native GIS bundle (GDAL, PROJ, GEOS, Cairo…) | 96.8 MiB: 55 libraries 85.4 MiB, GDAL data 2.2 MiB, proj.db 9.2 MiB |
+| Web app, all files | 2.56 MiB (0.81 MiB gzip) |
+| Web app, code loaded before the map | 518.9 KiB (150.3 KiB gzip, 4 files) |
+| Server bundle (solvor-web-api-0.3.0-windows-x86_64.zip) | 41.86 MiB |
+| Data set solvor-delft 2026.12.05-8bd00e3a | 73.1 MiB (search 25.9, features 18.5, routing 15.5, osm-delft.pmtiles 8.6 MiB) |
+| Data set solvor-luxembourg-city 2026.12.05-094b9360 | 31.5 MiB (search 8.1, routing 8.0, features 7.1, osm-luxembourg-city.pmtiles 4.6 MiB) |
 | Region pack: Delft, Netherlands | 119.0 MiB |
 | Region pack: Luxembourg City | 45.6 MiB |
-| Website (static build) | 9.18 MiB, 15 pages |
+| Region pack: Delft, Netherlands | 88.7 MiB |
+| Region pack: Luxembourg City | 37.0 MiB |
+| Website (static build) | 7.82 MiB, 19 pages |
 | Video solvor-gis-showcase.mp4 | 235.8 MiB |
 | Video solvor-gis-tour-0.2.0.mp4 | 54.4 MiB |
-| Release folder 0.2.0 | 802.6 MiB |
+| Release folder 0.3.0 | 577.0 MiB |
 
 ### Engine (synthetic workloads)
 
 | Print / export | Output | Time | Peak memory |
 | --- | ---: | ---: | ---: |
-| vector | PDF 1.1 MiB, SVG 5.4 MiB | 0.6 s | 40.5 MiB |
-| a3 | 4961 x 3508 (17.4 MP) | 4.5 s | 24.1 MiB |
-| a3-jpeg | 4961 x 3508 (17.4 MP) | 0.9 s | 23.9 MiB |
-| large | 15940 x 11272 (179.7 MP) | 36.7 s | 44.4 MiB |
+| vector | PDF 1.1 MiB, SVG 5.4 MiB | 0.2 s | 29.0 MiB |
+| a3 | 4961 x 3508 (17.4 MP) | 0.8 s | 17.5 MiB |
+| a3-jpeg | 4961 x 3508 (17.4 MP) | 0.3 s | 17.4 MiB |
+| large | 15940 x 11272 (179.7 MP) | 6.0 s | 29.8 MiB |
 
 | Heavy job (synthetic input) | Median | Max | Runs | Normalised (median / cpuSingleMs) |
 | --- | ---: | ---: | ---: | ---: |
-| rasterCalculator50MCells | 9.4 s | 10.8 s | 3 | 24.7 |
-| pointInPolygon1MPointsBy400Zones | 14.4 s | 14.6 s | 3 | 37.8 |
-| fillSinks16MCells | 7.5 s | 9.6 s | 3 | 19.8 |
-| flowDirection16MCells | 5.2 s | 5.4 s | 3 | 13.8 |
-| flowAccumulation16MCells | 6.0 s | 6.0 s | 3 | 15.7 |
+| rasterCalculator50MCells | 2.2 s | 2.2 s | 3 | 5.6 |
+| pointInPolygon1MPointsBy400Zones | 3.1 s | 3.1 s | 3 | 8.0 |
+| fillSinks16MCells | 1.7 s | 1.7 s | 3 | 4.3 |
+| flowDirection16MCells | 1.6 s | 1.6 s | 3 | 4.1 |
+| flowAccumulation16MCells | 1.8 s | 1.8 s | 3 | 4.7 |
 
 ### Server and engine through the API (example data set)
 
 | Server | Value |
 | --- | ---: |
-| Start-up to first answer | 531.0 ms |
-| Memory when idle | 22.1 MiB (private 13.7 MiB) |
-| Memory after latency, import and job runs | 47.1 MiB (private 104.2 MiB) |
-| Memory after the throughput runs | 83.9 MiB (private 130.7 MiB) |
-| Peak resident memory | 204.7 MiB |
+| Start-up to first answer | 515.9 ms |
+| Memory when idle | 14.1 MiB (private 4.4 MiB) |
+| Memory after latency, import and job runs | 108.1 MiB (private 86.7 MiB) |
+| Memory after the throughput runs | 137.0 MiB (private 113.3 MiB) |
+| Peak resident memory | 171.6 MiB |
 
 **Latency (warm)**
 
 | Operation | p50 | p95 | Runs | Normalised p50 |
 | --- | ---: | ---: | ---: | ---: |
-| catalog | 1.1 ms | 1.5 ms | 25 | 0.0 |
-| queryBuildingsInBox | 20.9 ms | 29.0 ms | 25 | 0.1 |
-| queryPoisInBox | 5.2 ms | 9.1 ms | 25 | 0.0 |
-| elevationPoints | 1.6 ms | 2.9 ms | 25 | 0.0 |
-| searchPlace | 3.4 ms | 5.2 ms | 25 | 0.0 |
-| searchAddress | 17.1 ms | 20.2 ms | 25 | 0.1 |
-| reverse | 18.1 ms | 21.9 ms | 25 | 0.1 |
-| route_car | 13.2 ms | 19.2 ms | 25 | 0.0 |
-| route_bike | 9.0 ms | 12.8 ms | 25 | 0.0 |
-| route_walk | 9.3 ms | 23.3 ms | 25 | 0.0 |
-| optimizeSixStops | 169.4 ms | 190.6 ms | 25 | 0.5 |
-| elevationProfile | 19.1 ms | 27.4 ms | 25 | 0.1 |
-| mapTileRangeRead | 0.9 ms | 1.2 ms | 40 | 0.0 |
-| terrainTile | 21.8 ms | 24.5 ms | 25 | 0.1 |
-| styleSummary | 329.1 ms | 366.2 ms | 25 | 0.9 |
-| printPreview | 1,736 ms | 1,903 ms | 5 | 4.6 |
-| printExportPng150 | 2,128 ms | 2,226 ms | 5 | 5.6 |
-| printExportPdf | 2,207 ms | 2,490 ms | 5 | 5.8 |
+| catalog | 0.4 ms | 0.5 ms | 25 | 0.0 |
+| queryBuildingsInBox | 6.0 ms | 6.5 ms | 25 | 0.0 |
+| queryPoisInBox | 1.3 ms | 1.6 ms | 25 | 0.0 |
+| elevationPoints | 0.8 ms | 0.9 ms | 25 | 0.0 |
+| searchPlace | 0.8 ms | 1.3 ms | 25 | 0.0 |
+| searchAddress | 9.9 ms | 10.7 ms | 25 | 0.0 |
+| reverse | 9.2 ms | 10.0 ms | 25 | 0.0 |
+| route_car | 5.3 ms | 5.8 ms | 25 | 0.0 |
+| route_bike | 3.8 ms | 4.2 ms | 25 | 0.0 |
+| route_walk | 2.8 ms | 3.1 ms | 25 | 0.0 |
+| optimizeSixStops | 54.1 ms | 57.2 ms | 25 | 0.1 |
+| elevationProfile | 3.9 ms | 4.6 ms | 25 | 0.0 |
+| mapTileRangeRead | 0.5 ms | 0.6 ms | 40 | 0.0 |
+| terrainTile | 8.6 ms | 9.1 ms | 25 | 0.0 |
+| styleSummary | 100.5 ms | 104.2 ms | 25 | 0.3 |
+| printPreview | 596.5 ms | 618.2 ms | 5 | 1.5 |
+| printExportPng150 | 1,043 ms | 1,072 ms | 5 | 2.7 |
+| printExportPdf | 1,329 ms | 1,398 ms | 5 | 3.4 |
 
 **Imports (upload to layer ready)**
 
 | Operation | p50 | p95 | Runs | Normalised p50 |
 | --- | ---: | ---: | ---: | ---: |
-| csv5Rows | 27.6 ms | 55.5 ms | 5 | 0.1 |
-| kmlPlaces | 33.0 ms | 46.2 ms | 5 | 0.1 |
-| geopackage2MiB | 204.4 ms | 219.6 ms | 5 | 0.5 |
-| shapefileZip210KiB | 148.9 ms | 159.6 ms | 5 | 0.4 |
+| csv5Rows | 15.8 ms | 17.2 ms | 5 | 0.0 |
+| kmlPlaces | 18.4 ms | 20.4 ms | 5 | 0.1 |
+| geopackage2MiB | 76.6 ms | 78.2 ms | 5 | 0.2 |
+| shapefileZip210KiB | 87.0 ms | 91.3 ms | 5 | 0.2 |
 
 **Analysis jobs (submit to finished)**
 
 | Operation | p50 | p95 | Runs | Normalised p50 |
 | --- | ---: | ---: | ---: | ---: |
-| buffer_roads25m | 3,631 ms | 3,730 ms | 5 | 9.6 |
-| centroid_buildings | 14,101 ms | 24,320 ms | 5 | 37.1 |
-| clip_roadsToBoundaries | 12,981 ms | 13,083 ms | 5 | 34.2 |
-| dbscan_pois | 1,432 ms | 2,040 ms | 5 | 3.8 |
-| kde_pois | 779.4 ms | 1,424 ms | 5 | 2.0 |
-| slope_dem | 950.0 ms | 1,437 ms | 5 | 2.5 |
-| contours_dem | 3,043 ms | 3,614 ms | 5 | 8.0 |
-| hillshade_dem | 665.4 ms | 1,052 ms | 5 | 1.8 |
-| serviceArea_10min | 7,749 ms | 8,612 ms | 5 | 20.4 |
-| isochrone_10min | 1,270 ms | 2,003 ms | 5 | 3.3 |
-| population_boundaries | 2,469 ms | 3,053 ms | 5 | 6.5 |
+| buffer_roads25m | 1,408 ms | 1,514 ms | 5 | 3.6 |
+| centroid_buildings | 1,724 ms | 1,773 ms | 5 | 4.5 |
+| clip_roadsToBoundaries | 1,405 ms | 1,415 ms | 5 | 3.6 |
+| dbscan_pois | 211.7 ms | 212.1 ms | 5 | 0.6 |
+| kde_pois | 159.0 ms | 159.8 ms | 5 | 0.4 |
+| slope_dem | 159.3 ms | 159.7 ms | 5 | 0.4 |
+| contours_dem | 315.5 ms | 315.9 ms | 5 | 0.8 |
+| hillshade_dem | 159.6 ms | 159.9 ms | 5 | 0.4 |
+| serviceArea_10min | 630.0 ms | 732.6 ms | 5 | 1.6 |
+| isochrone_10min | 263.2 ms | 264.8 ms | 5 | 0.7 |
+| population_boundaries | 783.6 ms | 788.7 ms | 5 | 2.0 |
 
 **Throughput**
 
 | Requests | Concurrent clients | Requests / s | p50 | p95 | Errors |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| mapTiles | 1 | 637.5 | 1.3 ms | 3.1 ms | 0 |
-| mapTiles | 4 | 892.4 | 4.3 ms | 6.8 ms | 0 |
-| mapTiles | 16 | 721.1 | 20.4 ms | 38.1 ms | 0 |
-| featureQuery | 1 | 142.6 | 6.8 ms | 9.6 ms | 0 |
-| featureQuery | 4 | 396.7 | 9.4 ms | 13.8 ms | 0 |
-| featureQuery | 16 | 777.7 | 19.6 ms | 29.4 ms | 0 |
+| mapTiles | 1 | 2,076 | 0.5 ms | 0.6 ms | 0 |
+| mapTiles | 4 | 2,125 | 1.8 ms | 2.7 ms | 0 |
+| mapTiles | 16 | 2,055 | 7.5 ms | 12.1 ms | 0 |
+| featureQuery | 1 | 747.6 | 1.3 ms | 1.6 ms | 0 |
+| featureQuery | 4 | 1,407 | 2.8 ms | 3.5 ms | 0 |
+| featureQuery | 16 | 1,576 | 10.0 ms | 13.8 ms | 0 |
 
 ### Web app (Microsoft Edge, 1440 × 900)
 
@@ -205,33 +204,33 @@ Measured on **2026-12-04**, Solvor GIS **0.2.0** (commit `6db0b9b`), full run in
 
 | Network | Map ready p50 | p95 | First paint | First byte | Transferred | Requests | JS heap | Runs |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| local | 1,591 ms | 1,667 ms | 212 ms | 6.5 ms | 3.5 MiB | 29 | 13.3 MiB | 5 |
-| broadband (50 Mbps, 50 ms) | 2,533 ms | 2,577 ms | 704 ms | 57.6 ms | 3.5 MiB | 29 | 15.6 MiB | 5 |
-| slow 4G (1.6 Mbps, 150 ms) | 23,624 ms | 23,688 ms | 10,656 ms | 156.8 ms | 3.5 MiB | 29 | 15.8 MiB | 3 |
+| local | 657 ms | 667 ms | 52 ms | 2.6 ms | 1.3 MiB | 21 | 15.1 MiB | 5 |
+| broadband (50 Mbps, 50 ms) | 1,294 ms | 1,317 ms | 212 ms | 52.1 ms | 1.3 MiB | 21 | 14 MiB | 5 |
+| slow 4G (1.6 Mbps, 150 ms) | 9,431 ms | 9,456 ms | 1,196 ms | 152.1 ms | 1.3 MiB | 21 | 16.1 MiB | 3 |
 
 | Measure | Result |
 | --- | ---: |
-| Warm reload (cache on) to map ready | p50 1,390 ms, p95 1,936 ms |
-| Frames, 2D pan and zoom | 115.5 fps, frame p50 8.3 ms, p95 8.6 ms, 0 frames over 50 ms |
-| Frames, 3D orbit with buildings | 98.3 fps, frame p50 8.4 ms, p95 16.8 ms, 0 frames over 50 ms |
-| Identify (click to popup) | p50 17 ms, p95 21 ms |
-| Place search (typing to results) | p50 219 ms, p95 326 ms |
-| Basemap switch (click to map idle) | p50 618 ms, p95 633 ms |
-| JS heap after all interactions | 55.3 MiB used of 101.2 MiB, 1,924 DOM nodes |
-| Code loaded before the map | 532.5 KiB gzip |
+| Warm reload (cache on) to map ready | p50 622 ms, p95 636 ms |
+| Frames, 2D pan and zoom | 120 fps, frame p50 8.3 ms, p95 8.4 ms, 0 frames over 50 ms |
+| Frames, 3D orbit with buildings | 120 fps, frame p50 8.3 ms, p95 8.4 ms, 0 frames over 50 ms |
+| Identify (click to popup) | p50 5 ms, p95 6 ms |
+| Place search (typing to results) | p50 103 ms, p95 106 ms |
+| Basemap switch (click to map idle) | p50 606 ms, p95 697 ms |
+| JS heap after all interactions | 34.1 MiB used of 95.5 MiB, 419 DOM nodes |
+| Code loaded before the map | 150.3 KiB gzip |
 
 ### Desktop app (Windows)
 
 | Measure | Result |
 | --- | ---: |
-| Cold start to the start screen | p50 1,215 ms, p95 1,454 ms, max 1,846 ms (20/20 launches) |
-| Memory at the start screen | p50 319.4 MiB |
-| Memory, example project in 2D | 683.2 MiB |
-| Memory, example project in 3D | 1,696 MiB |
-| Memory after leaving 3D | 777.4 MiB |
-| Open the example project | 3,019 ms |
-| Frames, 2D pan/zoom trace | frame p50 8.3 ms, p95 8.6 ms, 0 main-thread stalls over 150 ms |
-| Frames, 3D trace | frame p50 8.4 ms, p95 16.8 ms, 0 main-thread stalls over 150 ms |
-| Identify (click to popup) | p50 93 ms, p95 320 ms |
-| Place lookup (warm) | p50 133 ms, p95 241 ms |
+| Cold start to the start screen | p50 320.3 ms, p95 332.4 ms, max 369.6 ms (20/20 launches) |
+| Memory at the start screen | p50 149.3 MiB |
+| Memory, example project in 2D | 662.9 MiB |
+| Memory, example project in 3D | 1,281 MiB |
+| Memory after leaving 3D | 758.1 MiB |
+| Open the example project | 1,195 ms |
+| Frames, 2D pan/zoom trace | frame p50 8.3 ms, p95 8.4 ms, 0 main-thread stalls over 150 ms |
+| Frames, 3D trace | frame p50 8.3 ms, p95 8.4 ms, 0 main-thread stalls over 150 ms |
+| Identify (click to popup) | p50 17 ms, p95 33 ms |
+| Place lookup (warm) | p50 9 ms, p95 18 ms |
 <!-- results:end -->

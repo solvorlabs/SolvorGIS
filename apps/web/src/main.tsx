@@ -3,19 +3,24 @@ import {
   ConflictError,
   CrashGuard,
   ProjectPicker,
-  PublicViewer,
   StartShell,
   type StoredProject,
   type Transport,
   ViewerMessage,
-  Workspace,
   setHostInfo,
   useAsync,
-} from "@solvor/workspace-ui";
+} from "@solvor/workspace-ui/shell";
 import "@solvor/workspace-ui/styles.css";
-import { StrictMode, useEffect, useMemo, useState } from "react";
+import { StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { hostedData } from "./data";
+import { hostedData, type InitialWorkspaceLists } from "./data";
+
+const loadWorkspace = () => import("@solvor/workspace-ui/workspace");
+const loadPublicViewer = () => import("@solvor/workspace-ui/public-viewer");
+
+// Fetch the appropriate UI in parallel with the initial API requests on direct map visits.
+if (window.location.pathname.startsWith("/p/")) void loadWorkspace().catch(() => undefined);
+if (window.location.pathname.startsWith("/m/")) void loadPublicViewer().catch(() => undefined);
 
 class HttpError extends Error {
   constructor(public status: number, message: string) {
@@ -39,8 +44,22 @@ async function api<T>(method: string, path: string, body?: unknown): Promise<T> 
   return data as T;
 }
 
+interface ProjectBootstrap extends Pick<InitialWorkspaceLists, "datasets" | "jobs"> {
+  account: { email: string };
+  catalog: DataSetCatalog;
+  project: StoredProject;
+}
+
+const initialPath = window.location.pathname;
+const initialProject = /^\/p\/(project_[A-Za-z0-9]+)$/.exec(initialPath)?.[1];
+let directProject = initialProject
+  ? api<ProjectBootstrap>("GET", `/projects/${initialProject}/bootstrap`)
+      .then((opened) => opened?.project?.id === initialProject && opened.account?.email && opened.catalog?.id ? opened : null)
+      .catch(() => null)
+  : null;
+
 /** Hosted transport: same-origin API with session cookie; data from the versioned /data path. */
-function hostedTransport(catalog: DataSetCatalog): Transport {
+function hostedTransport(catalog: DataSetCatalog, initial?: { current: InitialWorkspaceLists | null }): Transport {
   const dataBase = `${window.location.origin}/data/${catalog.id}/${catalog.version}`;
   return {
     kind: "hosted",
@@ -59,7 +78,7 @@ function hostedTransport(catalog: DataSetCatalog): Transport {
     publish: (projectId, revision, title) => api("POST", `/projects/${projectId}/publications`, { revision, consent: true, title }),
     listPublications: (projectId) => api("GET", `/projects/${projectId}/publications`),
     unpublish: (token) => api("DELETE", `/publications/${token}`),
-    data: hostedData(),
+    data: hostedData(initial),
     sampleMemory: async () => null,
     hostStats: async () => null,
     report: async () => undefined,
@@ -140,6 +159,7 @@ function AccountBar({ email, onSignOut }: { email: string; onSignOut: () => void
 
 function PublicMapRoute({ token, catalog }: { token: string; catalog: DataSetCatalog }) {
   const [state, setState] = useState<{ map?: PublicMap; gone?: boolean; missing?: boolean }>({});
+  const viewer = useAsync(loadPublicViewer, []);
   useEffect(() => {
     // Revalidate every load so an unpublished map stops rendering immediately for direct
     // visitors; shared caches still honour the bounded 60 s lifetime.
@@ -154,24 +174,46 @@ function PublicMapRoute({ token, catalog }: { token: string; catalog: DataSetCat
   }, [state.map, catalog]);
   if (state.gone) return <ViewerMessage title="Map no longer published" text="The owner has unpublished this map." />;
   if (state.missing) return <ViewerMessage title="Map not found" text="Check the link and try again." />;
-  if (!state.map || !transport) return <ViewerMessage title="Loading map…" text="" />;
+  if (viewer.error) throw new Error(viewer.error);
+  if (!state.map || !transport || !viewer.data) return <ViewerMessage title="Loading map…" text="" />;
+  const { PublicViewer } = viewer.data;
   return <PublicViewer map={state.map} catalog={catalog} transport={transport} />;
 }
 
 function App() {
   const path = usePath();
-  const catalog = useAsync<DataSetCatalog>(() => fetch("/api/v1/catalog").then((r) => r.json()), []);
+  const catalog = useAsync<DataSetCatalog>(async () => (await directProject)?.catalog ?? fetch("/api/v1/catalog").then((r) => r.json()), []);
   const [me, setMe] = useState<{ email: string } | null | undefined>(undefined);
   const [project, setProject] = useState<StoredProject | null>(null);
   const [flush, setFlush] = useState<(() => Promise<void>) | null>(null);
+  const firstLists = useRef<InitialWorkspaceLists | null>(null);
 
   useEffect(() => {
+    if (path !== initialPath) {
+      directProject = null;
+      firstLists.current = null;
+    }
     if (path.startsWith("/m/")) return;
-    api<{ email: string }>("GET", "/auth/me").then(setMe).catch(() => setMe(null));
+    let live = true;
+    void (async () => {
+      const opened = await directProject;
+      if (!live) return;
+      directProject = null;
+      if (opened) {
+        firstLists.current = { projectId: opened.project.id, datasets: opened.datasets, jobs: opened.jobs };
+        setProject(opened.project);
+        setMe(opened.account);
+      } else {
+        const account = await api<{ email: string }>("GET", "/auth/me").catch(() => null);
+        if (live) setMe(account);
+      }
+    })();
+    return () => { live = false; };
   }, [path]);
 
-  const transport = useMemo(() => (catalog.data ? hostedTransport(catalog.data) : null), [catalog.data]);
+  const transport = useMemo(() => (catalog.data ? hostedTransport(catalog.data, firstLists) : null), [catalog.data]);
   const projectId = path.startsWith("/p/") ? path.slice(3) : null;
+  const workspace = useAsync(() => projectId ? loadWorkspace() : Promise.resolve(null), [projectId]);
 
   useEffect(() => {
     if (!transport || !me || !projectId) return;
@@ -191,6 +233,7 @@ function App() {
   if (me === undefined) return <ViewerMessage title="Loading…" text="" />;
   if (me === null) return <SignIn catalog={catalog.data} transport={transport} onDone={(email) => setMe({ email })} />;
   const signOut = async () => {
+    firstLists.current = null;
     await flush?.();
     await api("POST", "/auth/logout");
     setProject(null);
@@ -198,7 +241,13 @@ function App() {
     navigate("/");
   };
   const bar = <AccountBar email={me.email} onSignOut={signOut} />;
-  if (projectId && project?.id === projectId) {
+  // The workspace is loaded on demand. If its files are gone (the site was updated since this page
+  // loaded), the browser will not retry the import, so only a reload helps.
+  if (projectId && workspace.error) {
+    return <ViewerMessage title="Solvor GIS could not open the project" text="Part of the app could not be loaded, usually because it was updated. Reload the page to continue; your work is saved." action={{ label: "Reload", run: () => window.location.reload() }} />;
+  }
+  if (projectId && project?.id === projectId && workspace.data) {
+    const { Workspace } = workspace.data;
     return (
       <Workspace
         key={project.id}

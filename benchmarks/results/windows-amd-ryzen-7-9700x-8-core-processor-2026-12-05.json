@@ -1,0 +1,960 @@
+{
+ "version": "0.3.0",
+ "commit": "98ee0e5",
+ "date": "2026-12-05",
+ "quick": false,
+ "machine": {
+  "os": "Windows 11 (10.0.26300)",
+  "arch": "AMD64",
+  "cpu": "AMD Ryzen 7 9700X 8-Core Processor",
+  "logicalCores": 16,
+  "ramGiB": 31.1,
+  "gpu": "AMD Radeon(TM) Graphics; NVIDIA GeForce RTX 5060",
+  "python": "3.12.16",
+  "calibration": {
+   "cpuSingleMs": 386.7,
+   "cpuSingle": {
+    "n": 5,
+    "min": 363.3,
+    "p50": 386.7,
+    "p95": 398.3,
+    "max": 398.3,
+    "mean": 381.6,
+    "stdev": 13.8
+   },
+   "cpuMultiMs": 1309.2,
+   "parallelSpeedup": 4.73,
+   "memCopyGiBs": 6.76,
+   "diskWriteMiBs": 1258,
+   "diskReadMiBs": 3506,
+   "note": "cpuSingleMs: one fixed Python workload on one core; other suites' normalised values are ms / cpuSingleMs."
+  }
+ },
+ "size": {
+  "version": "0.3.0",
+  "release": {
+   "folderMiB": 577.0,
+   "windowsInstaller": {
+    "file": "Solvor-GIS_0.3.0_x64-setup.exe",
+    "MiB": 61.85
+   },
+   "windowsOfflineInstaller": {
+    "file": "Solvor-GIS_0.3.0_x64-offline-setup.exe",
+    "MiB": 346.57
+   },
+   "linuxDeb": null,
+   "linuxAppImage": null,
+   "server": [
+    {
+     "file": "solvor-web-api-0.3.0-windows-x86_64.zip",
+     "MiB": 41.86
+    }
+   ],
+   "web": [
+    {
+     "file": "solvor-web-0.3.0.zip",
+     "MiB": 0.82
+    }
+   ],
+   "toolPacks": null
+  },
+  "installedWindows": {
+   "installSeconds": 4.3,
+   "files": 195,
+   "installedMiB": 220.8,
+   "builtInDataMiB": 89.6,
+   "withoutDataMiB": 131.3
+  },
+  "binaries": {
+   "solvor-desktop": 23.8,
+   "solvor-web-api": 19.2,
+   "solvor-pack": 5.0,
+   "routingWorkerWithLibraries": 10.6,
+   "nativeBundle": {
+    "MiB": 96.8,
+    "libraries": 55,
+    "librariesMiB": 85.4,
+    "gdalDataMiB": 2.2,
+    "projDbMiB": 9.2
+   }
+  },
+  "webApp": {
+   "totalMiB": 2.56,
+   "totalGzipMiB": 0.81,
+   "initialLoad": {
+    "files": 4,
+    "KiB": 518.9,
+    "gzipKiB": 150.3
+   },
+   "byKind": {
+    "js": {
+     "files": 9,
+     "KiB": 1833.7,
+     "gzipKiB": 522.5
+    },
+    "mjs": {
+     "files": 1,
+     "KiB": 537.8,
+     "gzipKiB": 153.7
+    },
+    "woff2": {
+     "files": 5,
+     "KiB": 134.9,
+     "gzipKiB": 134.9
+    },
+    "css": {
+     "files": 1,
+     "KiB": 116.6,
+     "gzipKiB": 19.5
+    },
+    "html": {
+     "files": 1,
+     "KiB": 0.6,
+     "gzipKiB": 0.3
+    }
+   }
+  },
+  "website": {
+   "MiB": 7.82,
+   "pages": 19
+  },
+  "dataSets": [
+   {
+    "dataSet": "solvor-delft 2026.12.05-8bd00e3a",
+    "MiB": 73.1,
+    "largestParts": {
+     "search": 25.9,
+     "features": 18.5,
+     "routing": 15.5,
+     "osm-delft.pmtiles": 8.6,
+     "hillshade.pmtiles": 1.2,
+     "glyphs": 1.1,
+     "population": 0.7,
+     "overview.pmtiles": 0.6
+    }
+   },
+   {
+    "dataSet": "solvor-luxembourg-city 2026.12.05-094b9360",
+    "MiB": 31.5,
+    "largestParts": {
+     "search": 8.1,
+     "routing": 8.0,
+     "features": 7.1,
+     "osm-luxembourg-city.pmtiles": 4.6,
+     "glyphs": 1.1,
+     "hillshade.pmtiles": 0.7,
+     "overview.pmtiles": 0.6,
+     "elevation": 0.5
+    }
+   }
+  ],
+  "regionPacks": [
+   {
+    "file": "solvor-delft-2026.11.22-6680e4c4.sgispack",
+    "region": "Delft, Netherlands",
+    "MiB": 119.0
+   },
+   {
+    "file": "solvor-luxembourg-city-2026.11.27-f6a5fc5b.sgispack",
+    "region": "Luxembourg City",
+    "MiB": 45.6
+   },
+   {
+    "file": "solvor-delft-2026.12.05-8bd00e3a.sgispack",
+    "region": "Delft, Netherlands",
+    "MiB": 88.7
+   },
+   {
+    "file": "solvor-luxembourg-city-2026.12.05-094b9360.sgispack",
+    "region": "Luxembourg City",
+    "MiB": 37.0
+   }
+  ],
+  "video": {
+   "solvor-gis-showcase.mp4": 235.8,
+   "solvor-gis-tour-0.2.0.mp4": 54.4
+  }
+ },
+ "suiteSeconds": {
+  "size": 5.8,
+  "engine": 56.3,
+  "api": 129.3,
+  "web": 68.8,
+  "desktop": 98.7
+ },
+ "engine": {
+  "printExport": {
+   "scene": {
+    "paths": 17540,
+    "labels": 17,
+    "page_mm": [
+     420.0,
+     297.0
+    ]
+   },
+   "vector": {
+    "seconds": 0.23,
+    "peakMemoryMiB": 29.0,
+    "pdfMiB": 1.1,
+    "svgMiB": 5.4
+   },
+   "a3": {
+    "seconds": 0.77,
+    "peakMemoryMiB": 17.5,
+    "pixels": "4961 x 3508",
+    "megapixels": 17.4
+   },
+   "a3-jpeg": {
+    "seconds": 0.28,
+    "peakMemoryMiB": 17.4,
+    "pixels": "4961 x 3508",
+    "megapixels": 17.4
+   },
+   "large": {
+    "seconds": 6.01,
+    "peakMemoryMiB": 29.8,
+    "pixels": "15940 x 11272",
+    "megapixels": 179.7
+   },
+   "bandedMemoryBounded": true
+  },
+  "heavyJobs": {
+   "rasterCalculator50MCells": {
+    "medianSeconds": 2.16,
+    "maxSeconds": 2.17,
+    "runs": 3,
+    "budgetSeconds": 120.0,
+    "detail": {
+     "cells": 50013184,
+     "inputPrepSeconds": 2.2633102
+    }
+   },
+   "pointInPolygon1MPointsBy400Zones": {
+    "medianSeconds": 3.08,
+    "maxSeconds": 3.1,
+    "runs": 3,
+    "budgetSeconds": 90.0,
+    "detail": {
+     "inputPrepSeconds": 2.49757,
+     "outputFeatures": 1002582,
+     "points": 1000000,
+     "zones": 400
+    }
+   },
+   "fillSinks16MCells": {
+    "medianSeconds": 1.66,
+    "maxSeconds": 1.7,
+    "runs": 3,
+    "budgetSeconds": null,
+    "detail": {
+     "cells": 16000000
+    }
+   },
+   "flowDirection16MCells": {
+    "medianSeconds": 1.6,
+    "maxSeconds": 1.65,
+    "runs": 3,
+    "budgetSeconds": null,
+    "detail": {
+     "cells": 16000000
+    }
+   },
+   "flowAccumulation16MCells": {
+    "medianSeconds": 1.81,
+    "maxSeconds": 1.82,
+    "runs": 3,
+    "budgetSeconds": null,
+    "detail": {
+     "cells": 16000000
+    }
+   }
+  }
+ },
+ "api": {
+  "server": {
+   "startupMs": 515.9,
+   "memoryIdle": {
+    "rssMiB": 14.1,
+    "peakRssMiB": 16.1,
+    "privateMiB": 4.4,
+    "peakPrivateMiB": 7.9
+   },
+   "memoryBeforeLoad": {
+    "rssMiB": 108.1,
+    "peakRssMiB": 171.6,
+    "privateMiB": 86.7,
+    "peakPrivateMiB": 153.0
+   },
+   "memoryAfterAll": {
+    "rssMiB": 137.0,
+    "peakRssMiB": 171.6,
+    "privateMiB": 113.3,
+    "peakPrivateMiB": 153.0
+   }
+  },
+  "latencyMs": {
+   "catalog": {
+    "n": 25,
+    "min": 0.38,
+    "p50": 0.4,
+    "p95": 0.48,
+    "max": 0.59,
+    "mean": 0.42,
+    "stdev": 0.04
+   },
+   "queryBuildingsInBox": {
+    "n": 25,
+    "min": 5.64,
+    "p50": 5.99,
+    "p95": 6.52,
+    "max": 7.69,
+    "mean": 6.07,
+    "stdev": 0.42
+   },
+   "queryPoisInBox": {
+    "n": 25,
+    "min": 1.03,
+    "p50": 1.31,
+    "p95": 1.55,
+    "max": 1.79,
+    "mean": 1.3,
+    "stdev": 0.19
+   },
+   "elevationPoints": {
+    "n": 25,
+    "min": 0.64,
+    "p50": 0.75,
+    "p95": 0.89,
+    "max": 0.94,
+    "mean": 0.76,
+    "stdev": 0.08
+   },
+   "searchPlace": {
+    "n": 25,
+    "min": 0.72,
+    "p50": 0.8,
+    "p95": 1.33,
+    "max": 1.55,
+    "mean": 0.89,
+    "stdev": 0.2
+   },
+   "searchAddress": {
+    "n": 25,
+    "min": 9.37,
+    "p50": 9.94,
+    "p95": 10.73,
+    "max": 10.75,
+    "mean": 10.02,
+    "stdev": 0.33
+   },
+   "reverse": {
+    "n": 25,
+    "min": 8.35,
+    "p50": 9.19,
+    "p95": 10.0,
+    "max": 12.05,
+    "mean": 9.3,
+    "stdev": 0.68
+   },
+   "route_car": {
+    "n": 25,
+    "min": 4.62,
+    "p50": 5.31,
+    "p95": 5.77,
+    "max": 6.22,
+    "mean": 5.26,
+    "stdev": 0.4
+   },
+   "route_bike": {
+    "n": 25,
+    "min": 3.26,
+    "p50": 3.78,
+    "p95": 4.24,
+    "max": 4.33,
+    "mean": 3.78,
+    "stdev": 0.29
+   },
+   "route_walk": {
+    "n": 25,
+    "min": 2.38,
+    "p50": 2.8,
+    "p95": 3.1,
+    "max": 3.18,
+    "mean": 2.76,
+    "stdev": 0.22
+   },
+   "optimizeSixStops": {
+    "n": 25,
+    "min": 51.04,
+    "p50": 54.1,
+    "p95": 57.2,
+    "max": 57.67,
+    "mean": 54.25,
+    "stdev": 1.54
+   },
+   "elevationProfile": {
+    "n": 25,
+    "min": 3.83,
+    "p50": 3.91,
+    "p95": 4.57,
+    "max": 4.65,
+    "mean": 4.03,
+    "stdev": 0.26
+   },
+   "mapTileRangeRead": {
+    "n": 40,
+    "min": 0.49,
+    "p50": 0.52,
+    "p95": 0.58,
+    "max": 0.65,
+    "mean": 0.53,
+    "stdev": 0.03
+   },
+   "terrainTile": {
+    "n": 25,
+    "min": 8.52,
+    "p50": 8.61,
+    "p95": 9.11,
+    "max": 9.43,
+    "mean": 8.66,
+    "stdev": 0.2
+   },
+   "styleSummary": {
+    "n": 25,
+    "min": 98.96,
+    "p50": 100.48,
+    "p95": 104.25,
+    "max": 104.28,
+    "mean": 100.82,
+    "stdev": 1.43
+   },
+   "printPreview": {
+    "n": 5,
+    "min": 590.22,
+    "p50": 596.55,
+    "p95": 618.18,
+    "max": 618.18,
+    "mean": 603.09,
+    "stdev": 12.61
+   },
+   "printExportPng150": {
+    "n": 5,
+    "min": 972.71,
+    "p50": 1043.13,
+    "p95": 1072.08,
+    "max": 1072.08,
+    "mean": 1025.41,
+    "stdev": 46.42
+   },
+   "printExportPdf": {
+    "n": 5,
+    "min": 1244.41,
+    "p50": 1328.75,
+    "p95": 1397.59,
+    "max": 1397.59,
+    "mean": 1317.01,
+    "stdev": 60.19
+   }
+  },
+  "importMs": {
+   "csv5Rows": {
+    "n": 5,
+    "min": 14.03,
+    "p50": 15.78,
+    "p95": 17.24,
+    "max": 17.24,
+    "mean": 15.54,
+    "stdev": 1.25
+   },
+   "kmlPlaces": {
+    "n": 5,
+    "min": 16.34,
+    "p50": 18.35,
+    "p95": 20.39,
+    "max": 20.39,
+    "mean": 18.57,
+    "stdev": 1.74
+   },
+   "geopackage2MiB": {
+    "n": 5,
+    "min": 70.18,
+    "p50": 76.59,
+    "p95": 78.21,
+    "max": 78.21,
+    "mean": 74.73,
+    "stdev": 3.89
+   },
+   "shapefileZip210KiB": {
+    "n": 5,
+    "min": 79.81,
+    "p50": 86.98,
+    "p95": 91.29,
+    "max": 91.29,
+    "mean": 85.76,
+    "stdev": 4.91
+   }
+  },
+  "jobsMs": {
+   "buffer_roads25m": {
+    "n": 5,
+    "min": 1355.51,
+    "p50": 1407.95,
+    "p95": 1514.05,
+    "max": 1514.05,
+    "mean": 1418.73,
+    "stdev": 68.56
+   },
+   "centroid_buildings": {
+    "n": 5,
+    "min": 1718.42,
+    "p50": 1724.0,
+    "p95": 1773.29,
+    "max": 1773.29,
+    "mean": 1741.66,
+    "stdev": 27.9
+   },
+   "clip_roadsToBoundaries": {
+    "n": 5,
+    "min": 1403.09,
+    "p50": 1404.92,
+    "p95": 1414.81,
+    "max": 1414.81,
+    "mean": 1407.96,
+    "stdev": 5.54
+   },
+   "dbscan_pois": {
+    "n": 5,
+    "min": 210.89,
+    "p50": 211.69,
+    "p95": 212.07,
+    "max": 212.07,
+    "mean": 211.56,
+    "stdev": 0.51
+   },
+   "kde_pois": {
+    "n": 5,
+    "min": 158.82,
+    "p50": 158.97,
+    "p95": 159.85,
+    "max": 159.85,
+    "mean": 159.24,
+    "stdev": 0.48
+   },
+   "slope_dem": {
+    "n": 5,
+    "min": 159.14,
+    "p50": 159.32,
+    "p95": 159.7,
+    "max": 159.7,
+    "mean": 159.36,
+    "stdev": 0.21
+   },
+   "contours_dem": {
+    "n": 5,
+    "min": 315.13,
+    "p50": 315.54,
+    "p95": 315.88,
+    "max": 315.88,
+    "mean": 315.56,
+    "stdev": 0.28
+   },
+   "hillshade_dem": {
+    "n": 5,
+    "min": 157.98,
+    "p50": 159.56,
+    "p95": 159.9,
+    "max": 159.9,
+    "mean": 159.29,
+    "stdev": 0.76
+   },
+   "serviceArea_10min": {
+    "n": 5,
+    "min": 627.92,
+    "p50": 629.99,
+    "p95": 732.61,
+    "max": 732.61,
+    "mean": 670.42,
+    "stdev": 56.64
+   },
+   "isochrone_10min": {
+    "n": 5,
+    "min": 212.71,
+    "p50": 263.21,
+    "p95": 264.76,
+    "max": 264.76,
+    "mean": 253.32,
+    "stdev": 22.72
+   },
+   "population_boundaries": {
+    "n": 5,
+    "min": 781.74,
+    "p50": 783.57,
+    "p95": 788.66,
+    "max": 788.66,
+    "mean": 784.47,
+    "stdev": 2.93
+   }
+  },
+  "throughput": {
+   "mapTiles": [
+    {
+     "clients": 1,
+     "requestsPerSecond": 2075.7,
+     "p50ms": 0.47,
+     "p95ms": 0.57,
+     "errors": 0
+    },
+    {
+     "clients": 4,
+     "requestsPerSecond": 2125.3,
+     "p50ms": 1.84,
+     "p95ms": 2.66,
+     "errors": 0
+    },
+    {
+     "clients": 16,
+     "requestsPerSecond": 2054.7,
+     "p50ms": 7.55,
+     "p95ms": 12.06,
+     "errors": 0
+    }
+   ],
+   "featureQuery": [
+    {
+     "clients": 1,
+     "requestsPerSecond": 747.6,
+     "p50ms": 1.3,
+     "p95ms": 1.55,
+     "errors": 0
+    },
+    {
+     "clients": 4,
+     "requestsPerSecond": 1407.3,
+     "p50ms": 2.82,
+     "p95ms": 3.55,
+     "errors": 0
+    },
+    {
+     "clients": 16,
+     "requestsPerSecond": 1576.0,
+     "p50ms": 9.97,
+     "p95ms": 13.84,
+     "errors": 0
+    }
+   ]
+  }
+ },
+ "web": {
+  "baseURL": "http://127.0.0.1:8797",
+  "viewport": "1440 x 900",
+  "coldLoad": {
+   "local": {
+    "runs": 5,
+    "mapReadyMs": {
+     "n": 5,
+     "min": 654,
+     "p50": 657,
+     "p95": 667,
+     "max": 667
+    },
+    "ttfbMs": {
+     "n": 5,
+     "min": 2.5,
+     "p50": 2.6,
+     "p95": 3.3,
+     "max": 3.3
+    },
+    "firstContentfulPaintMs": {
+     "n": 5,
+     "min": 48,
+     "p50": 52,
+     "p95": 60,
+     "max": 60
+    },
+    "transferMiB": {
+     "n": 5,
+     "min": 1.3,
+     "p50": 1.3,
+     "p95": 1.3,
+     "max": 1.3
+    },
+    "requests": {
+     "n": 5,
+     "min": 21,
+     "p50": 21,
+     "p95": 21,
+     "max": 21
+    },
+    "jsHeapUsedMiB": {
+     "n": 5,
+     "min": 13.7,
+     "p50": 15.1,
+     "p95": 15.1,
+     "max": 15.1
+    },
+    "domNodes": 425
+   },
+   "broadband (50 Mbps, 50 ms)": {
+    "runs": 5,
+    "mapReadyMs": {
+     "n": 5,
+     "min": 1283,
+     "p50": 1294,
+     "p95": 1317,
+     "max": 1317
+    },
+    "ttfbMs": {
+     "n": 5,
+     "min": 52,
+     "p50": 52.1,
+     "p95": 52.7,
+     "max": 52.7
+    },
+    "firstContentfulPaintMs": {
+     "n": 5,
+     "min": 200,
+     "p50": 212,
+     "p95": 216,
+     "max": 216
+    },
+    "transferMiB": {
+     "n": 5,
+     "min": 1.3,
+     "p50": 1.3,
+     "p95": 1.3,
+     "max": 1.3
+    },
+    "requests": {
+     "n": 5,
+     "min": 21,
+     "p50": 21,
+     "p95": 21,
+     "max": 21
+    },
+    "jsHeapUsedMiB": {
+     "n": 5,
+     "min": 13.6,
+     "p50": 14,
+     "p95": 16.6,
+     "max": 16.6
+    },
+    "domNodes": 425
+   },
+   "slow 4G (1.6 Mbps, 150 ms)": {
+    "runs": 3,
+    "mapReadyMs": {
+     "n": 3,
+     "min": 9405,
+     "p50": 9431,
+     "p95": 9456,
+     "max": 9456
+    },
+    "ttfbMs": {
+     "n": 3,
+     "min": 151.9,
+     "p50": 152.1,
+     "p95": 152.1,
+     "max": 152.1
+    },
+    "firstContentfulPaintMs": {
+     "n": 3,
+     "min": 1160,
+     "p50": 1196,
+     "p95": 1204,
+     "max": 1204
+    },
+    "transferMiB": {
+     "n": 3,
+     "min": 1.3,
+     "p50": 1.3,
+     "p95": 1.3,
+     "max": 1.3
+    },
+    "requests": {
+     "n": 3,
+     "min": 21,
+     "p50": 21,
+     "p95": 21,
+     "max": 21
+    },
+    "jsHeapUsedMiB": {
+     "n": 3,
+     "min": 14.3,
+     "p50": 16.1,
+     "p95": 16.5,
+     "max": 16.5
+    },
+    "domNodes": 425
+   }
+  },
+  "warmLoadMs": {
+   "n": 5,
+   "min": 510,
+   "p50": 622,
+   "p95": 636,
+   "max": 636
+  },
+  "frames2d": {
+   "frames": 774,
+   "fps": 120,
+   "frameMsP50": 8.3,
+   "frameMsP95": 8.4,
+   "framesOver50ms": 0
+  },
+  "frames3d": {
+   "frames": 747,
+   "fps": 120,
+   "frameMsP50": 8.3,
+   "frameMsP95": 8.4,
+   "framesOver50ms": 0
+  },
+  "identifyMs": {
+   "n": 5,
+   "min": 4,
+   "p50": 5,
+   "p95": 6,
+   "max": 6
+  },
+  "searchMs": {
+   "n": 5,
+   "min": 102,
+   "p50": 103,
+   "p95": 106,
+   "max": 106
+  },
+  "basemapSwitchMs": {
+   "n": 5,
+   "min": 587,
+   "p50": 606,
+   "p95": 697,
+   "max": 697
+  },
+  "afterInteractions": {
+   "jsHeapUsedMiB": 34.1,
+   "jsHeapTotalMiB": 95.5,
+   "domNodes": 419
+  },
+  "serverMemoryAfter": {
+   "rssMiB": 45.5,
+   "peakRssMiB": 53.7,
+   "privateMiB": 29.3,
+   "peakPrivateMiB": 38.2
+  },
+  "code": {
+   "totalMiB": 2.56,
+   "totalGzipMiB": 0.81,
+   "initialLoad": {
+    "files": 4,
+    "KiB": 518.9,
+    "gzipKiB": 150.3
+   }
+  }
+ },
+ "desktop": {
+  "startup": {
+   "runs": 20,
+   "completed": 20,
+   "ms": {
+    "p50": 320.2541,
+    "p95": 332.3663,
+    "max": 369.59520000000003
+   },
+   "memoryAtStartScreenMiB": {
+    "p50": 149.30078125,
+    "max": 154.875
+   }
+  },
+  "playwright": {
+   "exit": 0,
+   "expected": 3,
+   "unexpected": 0
+  },
+  "memoryPickerMiB": 568.4,
+  "openExampleMs": 1195,
+  "memory2dMiB": 730.1,
+  "frames2d": {
+   "n": 582,
+   "p50": 8.300000000001091,
+   "p95": 8.400000000001455,
+   "max": 8.5,
+   "longTasksOver150": 0
+  },
+  "identifyMs": {
+   "n": 20,
+   "p50": 17,
+   "p95": 33,
+   "max": 46
+  },
+  "lookupMs": {
+   "n": 20,
+   "p50": 9,
+   "p95": 18,
+   "max": 20
+  },
+  "frames3d": {
+   "n": 388,
+   "p50": 8.30000000000291,
+   "p95": 8.400000000001455,
+   "max": 8.5,
+   "longTasksOver150": 0
+  },
+  "memory_project2d_MiB": 662.9,
+  "memory_project2d_processes": [
+   [
+    "msedgewebview2.exe",
+    293.8
+   ],
+   [
+    "msedgewebview2.exe",
+    271.6
+   ],
+   [
+    "msedgewebview2.exe",
+    43.9
+   ],
+   [
+    "solvor-desktop.exe",
+    30.7
+   ]
+  ],
+  "memory_project3d_MiB": 1281.0,
+  "memory_project3d_processes": [
+   [
+    "msedgewebview2.exe",
+    744.6
+   ],
+   [
+    "msedgewebview2.exe",
+    434.6
+   ],
+   [
+    "msedgewebview2.exe",
+    42.5
+   ],
+   [
+    "solvor-desktop.exe",
+    35.7
+   ]
+  ],
+  "memory_after3d_MiB": 758.1,
+  "memory_after3d_processes": [
+   [
+    "msedgewebview2.exe",
+    452.0
+   ],
+   [
+    "msedgewebview2.exe",
+    206.3
+   ],
+   [
+    "msedgewebview2.exe",
+    41.3
+   ],
+   [
+    "solvor-desktop.exe",
+    34.4
+   ]
+  ]
+ },
+ "totalSeconds": 5.9
+}

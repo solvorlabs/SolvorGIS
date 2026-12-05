@@ -6,7 +6,10 @@ pub mod source;
 pub mod stats;
 pub mod style;
 
-use std::path::{Path, PathBuf};
+use std::{
+    borrow::Cow,
+    path::{Path, PathBuf},
+};
 
 use anyhow::{Context, Result, anyhow, bail};
 use gdal::{
@@ -14,6 +17,7 @@ use gdal::{
     raster::{Buffer, RasterCreationOptions},
     spatial_ref::SpatialRef,
 };
+use memchr::memmem;
 use serde::{Deserialize, Serialize};
 use solvor_print_export::map::{self, MapScene, RenderReport};
 
@@ -109,6 +113,16 @@ pub fn export_scene(
     out_dir: &Path,
     name: &str,
 ) -> Result<ExportResult> {
+    export_resolved_scene(Cow::Borrowed(scene), info, req, out_dir, name)
+}
+
+fn export_resolved_scene(
+    mut scene: Cow<'_, MapScene>,
+    info: print::SceneInfo,
+    req: &ExportRequest,
+    out_dir: &Path,
+    name: &str,
+) -> Result<ExportResult> {
     std::fs::create_dir_all(out_dir)?;
     // Never overwrite an earlier export: "map.pdf", then "map-2.pdf", "map-3.pdf"…
     let stem = safe_name(name);
@@ -124,17 +138,21 @@ pub fn export_scene(
         .ok_or_else(|| anyhow!("too many exports named {stem} in {}", out_dir.display()))?;
     let final_path = out_dir.join(&file_name);
     let staged = out_dir.join(format!(".{file_name}.part-{}", ulid::Ulid::generate()));
-    let mut scene = scene.clone();
-    if req.transparent && matches!(req.format, ExportFormat::Png | ExportFormat::Geotiff) {
-        scene.page.background = None;
+    if req.transparent
+        && scene.page.background.is_some()
+        && matches!(req.format, ExportFormat::Png | ExportFormat::Geotiff)
+    {
+        scene.to_mut().page.background = None;
     }
+    let page_mm = [scene.page.width_mm, scene.page.height_mm];
+    let scene_digest = scene.digest.clone();
     let dpi = req.dpi.unwrap_or(match req.format {
         ExportFormat::Geotiff => 200.0,
         _ => 150.0,
     });
     let res = (|| -> Result<ExportResult> {
         let (report, width, height, geotransform) = match req.format {
-            ExportFormat::Pdf => (map::render_pdf(&scene, &staged)?, None, None, None),
+            ExportFormat::Pdf => (map::render_pdf(scene, &staged)?, None, None, None),
             ExportFormat::Svg => (map::render_svg(&scene, &staged)?, None, None, None),
             ExportFormat::Png => {
                 let (w, h, r) = map::render_image(&scene, dpi, None, &staged)?;
@@ -150,7 +168,7 @@ pub fn export_scene(
                 (r, Some(w), Some(h), Some(gt))
             }
         };
-        let validated = validate(&staged, req.format, width, height, &scene)?;
+        let validated = validate(&staged, req.format, width, height, page_mm)?;
         Ok(ExportResult {
             path: final_path.clone(),
             file_name: file_name.clone(),
@@ -161,8 +179,8 @@ pub fn export_scene(
             height,
             dpi: matches!(req.format, ExportFormat::Png | ExportFormat::Jpeg | ExportFormat::Geotiff)
                 .then_some(dpi),
-            page_mm: [scene.page.width_mm, scene.page.height_mm],
-            scene_digest: scene.digest.clone(),
+            page_mm,
+            scene_digest,
             report,
             info: info.clone(),
             validated,
@@ -230,36 +248,42 @@ fn validate(
     f: ExportFormat,
     w: Option<u32>,
     h: Option<u32>,
-    scene: &MapScene,
+    [page_w_mm, page_h_mm]: [f64; 2],
 ) -> Result<serde_json::Value> {
     use serde_json::json;
     match f {
         ExportFormat::Pdf => {
-            let head = std::fs::read(path)?;
-            if !head.starts_with(b"%PDF-") {
+            let pdf = std::fs::read(path)?;
+            if !pdf.starts_with(b"%PDF-") {
                 bail!("the PDF writer produced no PDF");
             }
-            let want = [
-                scene.page.width_mm * solvor_print_export::PT_PER_MM,
-                scene.page.height_mm * solvor_print_export::PT_PER_MM,
-            ];
+            let want =
+                [page_w_mm * solvor_print_export::PT_PER_MM, page_h_mm * solvor_print_export::PT_PER_MM];
             // Read the page's MediaBox back (Cairo may keep the page dictionary in a compressed
             // object stream, so inflate the streams until it is found).
-            let s = pdf_text_with_streams(&head);
-            let i = s.find("/MediaBox").ok_or_else(|| anyhow!("the PDF has no MediaBox"))?;
-            let rest = &s[i + 9..];
-            let (a, b) = (rest.find('[').unwrap_or(0), rest.find(']').unwrap_or(0));
-            let nums: Vec<f64> =
-                rest.get(a + 1..b).unwrap_or("").split_whitespace().filter_map(|x| x.parse().ok()).collect();
+            let stream =
+                memmem::find(&pdf, b"/MediaBox").is_none().then(|| pdf_media_box_stream(&pdf)).flatten();
+            let page = stream.as_deref().unwrap_or(&pdf);
+            let i = memmem::find(page, b"/MediaBox").ok_or_else(|| anyhow!("the PDF has no MediaBox"))?;
+            let rest = &page[i + 9..];
+            let (a, b) = (memchr::memchr(b'[', rest).unwrap_or(0), memchr::memchr(b']', rest).unwrap_or(0));
+            let nums: Vec<f64> = String::from_utf8_lossy(rest.get(a + 1..b).unwrap_or_default())
+                .split_whitespace()
+                .filter_map(|x| x.parse().ok())
+                .collect();
             if nums.len() != 4
                 || (nums[2] - nums[0] - want[0]).abs() > 0.05
                 || (nums[3] - nums[1] - want[1]).abs() > 0.05
             {
                 bail!("the PDF page is {nums:?} pt, expected {:.2} × {:.2} pt", want[0], want[1]);
             }
-            let pages = s.matches("/Type /Page").count().saturating_sub(s.matches("/Type /Pages").count());
+            let count = |marker: &[u8]| {
+                memmem::find_iter(&pdf, marker).count()
+                    + stream.as_ref().map_or(0, |bytes| memmem::find_iter(bytes, marker).count())
+            };
+            let pages = count(b"/Type /Page").saturating_sub(count(b"/Type /Pages"));
             Ok(
-                json!({"pdf": true, "bytes": head.len(), "mediaBoxPt": nums, "expectedPt": want, "pageObjects": pages}),
+                json!({"pdf": true, "bytes": pdf.len(), "mediaBoxPt": nums, "expectedPt": want, "pageObjects": pages}),
             )
         }
         ExportFormat::Svg => {
@@ -283,7 +307,7 @@ fn validate(
                     _ => None,
                 }
             };
-            let (w, h) = (scene.page.width_mm, scene.page.height_mm);
+            let (w, h) = (page_w_mm, page_h_mm);
             let (aw, ah) = (attr_mm("width"), attr_mm("height"));
             if aw.is_none_or(|x| (x - w).abs() > 0.01) || ah.is_none_or(|x| (x - h).abs() > 0.01) {
                 bail!("the SVG page is {aw:?} × {ah:?} mm, expected {w} × {h} mm ({root})");
@@ -307,40 +331,29 @@ fn validate(
     }
 }
 
-/// The PDF's bytes as text, followed by every Flate stream inflated (small files only need the
-/// first few; stops once a MediaBox has been seen).
-fn pdf_text_with_streams(pdf: &[u8]) -> String {
+/// Find a compressed page dictionary in Cairo's output when it isn't present in the raw bytes.
+fn pdf_media_box_stream(pdf: &[u8]) -> Option<Vec<u8>> {
     use std::io::Read as _;
-    let mut out = String::from_utf8_lossy(pdf).into_owned();
-    if out.contains("/MediaBox") {
-        return out;
-    }
     let mut at = 0;
-    while let Some(k) = find(pdf, b"stream", at) {
-        let mut start = k + 6;
+    let mut buf = Vec::new();
+    while let Some(k) = memmem::find(pdf.get(at..)?, b"stream") {
+        let mut start = at + k + 6;
         if pdf.get(start) == Some(&b'\r') {
             start += 1;
         }
         if pdf.get(start) == Some(&b'\n') {
             start += 1;
         }
-        let Some(end) = find(pdf, b"endstream", start) else { break };
-        let mut z = flate2::read::ZlibDecoder::new(&pdf[start..end]);
-        let mut buf = Vec::new();
-        if z.read_to_end(&mut buf).is_ok() || !buf.is_empty() {
-            let t = String::from_utf8_lossy(&buf);
-            if t.contains("/MediaBox") {
-                out.push_str(&t);
-                return out;
-            }
+        let end = start + memmem::find(pdf.get(start..)?, b"endstream")?;
+        let mut decoder = flate2::read::ZlibDecoder::new(&pdf[start..end]);
+        buf.clear();
+        let _ = decoder.read_to_end(&mut buf);
+        if memmem::find(&buf, b"/MediaBox").is_some() {
+            return Some(buf);
         }
         at = end + 9;
     }
-    out
-}
-
-fn find(hay: &[u8], needle: &[u8], from: usize) -> Option<usize> {
-    hay.get(from..)?.windows(needle.len()).position(|w| w == needle).map(|i| i + from)
+    None
 }
 
 /// A low-resolution PNG preview of the same scene (bytes).
@@ -486,8 +499,13 @@ pub fn layout_preview(job: &LayoutJob, dpi: f64) -> Result<Value> {
     let dpi = dpi.clamp(20.0, 150.0);
     let (scene, info) = scene_of(job, dpi)?;
     let (png, report) = preview_png(&scene, dpi, job.work)?;
+    let prefix = "data:image/png;base64,";
+    let mut data_url =
+        String::with_capacity(prefix.len() + base64::encoded_len(png.len(), true).context("preview size")?);
+    data_url.push_str(prefix);
+    base64::engine::general_purpose::STANDARD.encode_string(&png, &mut data_url);
     Ok(json!({
-        "dataUrl": format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(png)),
+        "dataUrl": data_url,
         "digest": scene.digest, "report": report, "info": info,
         "pageMm": [scene.page.width_mm, scene.page.height_mm], "dpi": dpi,
     }))
@@ -503,5 +521,5 @@ pub fn layout_export(job: &LayoutJob, req: &ExportRequest, out_dir: &Path) -> Re
         .and_then(|l| l["name"].as_str())
         .unwrap_or("map")
         .to_string();
-    export_scene(&scene, info, req, out_dir, &name)
+    export_resolved_scene(Cow::Owned(scene), info, req, out_dir, &name)
 }

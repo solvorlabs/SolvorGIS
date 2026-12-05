@@ -217,16 +217,37 @@ pub fn weather_snapshot(
 
 // ------------------------------------------------------------------ Elevation
 
+fn public_elevation(state: &Shared) -> &[solvor_workspace_data::terrain::ElevationSource] {
+    state.public_elevation.get_or_init(|| {
+        let ds = &state.dataset;
+        solvor_workspace_data::terrain::public_sources(&ds.catalog, &|rel| ds.file(rel).map(|f| f.0))
+    })
+}
+
 /// Elevation sources of a project: the data set's DEMs and the project's single-band rasters.
 fn elevation_sources(
     state: &Shared,
     st: &dyn FeatureStore,
 ) -> anyhow::Result<Vec<solvor_workspace_data::terrain::ElevationSource>> {
     use solvor_workspace_data::terrain;
-    let ds = state.dataset.clone();
-    let mut out = terrain::public_sources(&ds.catalog, &|rel| ds.file(rel).map(|f| f.0));
+    let mut out = public_elevation(state).to_vec();
     out.extend(terrain::user_sources(&st.list()?, &blobs(state)?));
     Ok(out)
+}
+
+fn elevation_source(
+    state: &Shared,
+    st: &dyn FeatureStore,
+    id: &str,
+) -> anyhow::Result<solvor_workspace_data::terrain::ElevationSource> {
+    let src = if id.starts_with("public:") {
+        public_elevation(state).iter().find(|s| s.id == id).cloned()
+    } else {
+        solvor_workspace_data::terrain::user_sources(&st.list()?, &blobs(state)?)
+            .into_iter()
+            .find(|s| s.id == id)
+    };
+    src.ok_or_else(|| anyhow::anyhow!("unknown elevation source {id}"))
 }
 
 pub async fn terrain_sources(
@@ -251,10 +272,7 @@ pub async fn terrain_profile(
     let st = store(&state, &user, &pid);
     let s2 = state.clone();
     let v = blocking(move || {
-        let src = elevation_sources(&s2, &st)?
-            .into_iter()
-            .find(|s| s.id == req.source)
-            .ok_or_else(|| anyhow::anyhow!("unknown elevation source {}", req.source))?;
+        let src = elevation_source(&s2, &st, &req.source)?;
         solvor_workspace_data::terrain::profile(&src, &req)
     })
     .await?;
@@ -271,10 +289,7 @@ pub async fn terrain_tile(
     let st = store(&state, &user, &pid);
     let s2 = state.clone();
     let png = blocking(move || {
-        let src = elevation_sources(&s2, &st)?
-            .into_iter()
-            .find(|s| s.id == source)
-            .ok_or_else(|| anyhow::anyhow!("unknown elevation source {source}"))?;
+        let src = elevation_source(&s2, &st, &source)?;
         solvor_workspace_data::terrain::terrain_tile(&src.path, src.vertical_units, z, x, y)
     })
     .await?;

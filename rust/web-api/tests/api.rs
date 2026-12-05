@@ -248,6 +248,18 @@ async fn accounts_are_isolated_and_writes_are_revisioned() {
     assert_eq!(back.body["document"]["name"], "Renamed by Alice");
     assert_eq!(back.body["revision"], 2);
 
+    let bootstrap = format!("/api/v1/projects/{id}/bootstrap");
+    let opened = call(&h.app, "GET", &bootstrap, Some(&a), None, false).await;
+    assert_eq!(opened.status, StatusCode::OK);
+    assert_eq!(opened.body["project"], back.body);
+    assert_eq!(opened.body["account"]["email"], "alice@example.com");
+    assert_eq!(opened.body["datasets"], json!([]));
+    assert_eq!(opened.body["jobs"], json!([]));
+    assert_eq!(opened.body["catalog"], call(&h.app, "GET", "/api/v1/catalog", None, None, false).await.body);
+    assert_eq!(opened.headers[header::CACHE_CONTROL], "private, no-store");
+    assert_eq!(call(&h.app, "GET", &bootstrap, Some(&b), None, false).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(call(&h.app, "GET", &bootstrap, None, None, false).await.status, StatusCode::UNAUTHORIZED);
+
     // Spatial metadata: the project extent is indexed in PostGIS.
     let near = call(&h.app, "GET", "/api/v1/projects?bbox=4.3,51.9,4.4,52.1", Some(&a), None, false).await;
     assert_eq!(near.body.as_array().unwrap().len(), 1);
@@ -591,4 +603,23 @@ async fn engine_endpoints_match_the_engine_and_data_supports_ranges() {
     assert_ne!(outside.status, StatusCode::OK);
     let wrong_ver = call(&h.app, "GET", &format!("/data/{id}/0000/{path}"), None, None, false).await;
     assert_eq!(wrong_ver.status, StatusCode::NOT_FOUND);
+
+    let sprite = cat.body["sprite"].as_str().unwrap();
+    let sprite_json = format!("{sprite}.json");
+    let files =
+        ["glyphs/Noto%20Sans%20Regular/0-255.pbf", "glyphs/Noto%20Sans%20Medium/0-255.pbf", &sprite_json];
+    let mut expected = Vec::new();
+    for path in files {
+        let file = call(&h.app, "GET", &format!("/data/{id}/{ver}/{path}"), None, None, false).await;
+        assert_eq!(file.status, StatusCode::OK);
+        expected.extend_from_slice(&(file.bytes.len() as u32).to_le_bytes());
+        expected.extend_from_slice(&file.bytes);
+    }
+    let assets = format!("/data-assets/{id}/{ver}");
+    let list = files.join("%0A");
+    let batch = call(&h.app, "GET", &format!("{assets}?files={list}"), None, None, false).await;
+    assert_eq!(batch.status, StatusCode::OK);
+    assert_eq!(batch.bytes, expected);
+    let unlisted_type = call(&h.app, "GET", &format!("{assets}?files={path}"), None, None, false).await;
+    assert_eq!(unlisted_type.status, StatusCode::BAD_REQUEST);
 }

@@ -76,7 +76,9 @@ pub fn summarize(
     let mut counts: BTreeMap<String, u64> = BTreeMap::new();
     let mut truncated = false;
     let mut saw_field = false;
-    src.scan(None, false, &mut |_, p, _| {
+    let fields =
+        std::iter::once(field).chain(normalize_by).chain(filter.iter().map(|c| c.field.as_str())).collect();
+    src.scan_fields(None, false, Some(&fields), &mut |_, p, _| {
         if !filter.iter().all(|c| test_condition(c, p)) {
             return Ok(true);
         }
@@ -110,8 +112,9 @@ pub fn summarize(
             (Value::String(_), _) => texts += 1,
             _ => texts += 1,
         }
-        if counts.len() < 10_000 || counts.contains_key(&value_string(v)) {
-            *counts.entry(value_string(v)).or_default() += 1;
+        let key = value_string(v);
+        if counts.len() < 10_000 || counts.contains_key(&key) {
+            *counts.entry(key).or_default() += 1;
         }
         Ok(true)
     })?;

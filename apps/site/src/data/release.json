@@ -1,20 +1,191 @@
 {
- "version": "0.2.0",
+ "version": "0.3.0",
  "versions": [
+  "0.3.0",
   "0.2.0",
   "0.1.0"
  ],
  "baseUrl": "https://gis.solvor.co.in/downloads",
  "files": [
   {
+   "path": "data/solvor-delft-2026.12.05-8bd00e3a.json",
+   "kind": "data",
+   "name": "solvor-delft-2026.12.05-8bd00e3a.json",
+   "version": "0.3.0",
+   "platform": "any",
+   "bytes": 327,
+   "sha256": "9078d9c56d2e502f43659bed9ba7fd8172538aa691ca7ab2d230fcfc46a1a3ca",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/data/solvor-delft-2026.12.05-8bd00e3a.json"
+  },
+  {
+   "path": "data/solvor-delft-2026.12.05-8bd00e3a.sgispack",
+   "kind": "data",
+   "name": "solvor-delft-2026.12.05-8bd00e3a.sgispack",
+   "version": "0.3.0",
+   "platform": "any",
+   "bytes": 92968662,
+   "sha256": "ad8bb299db55228e3c1ed3d5e2aede0ce9869597e765c9c9b2fa519c10493227",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/data/solvor-delft-2026.12.05-8bd00e3a.sgispack",
+   "title": "Delft, Netherlands",
+   "dataSet": {
+    "id": "solvor-delft",
+    "version": "2026.12.05-8bd00e3a"
+   }
+  },
+  {
+   "path": "data/solvor-luxembourg-city-2026.12.05-094b9360.json",
+   "kind": "data",
+   "name": "solvor-luxembourg-city-2026.12.05-094b9360.json",
+   "version": "0.3.0",
+   "platform": "any",
+   "bytes": 344,
+   "sha256": "cf3fb2c36a5c72b12ec99194e0207a7a9d2d32d69dead68ce784aa5ca320078e",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/data/solvor-luxembourg-city-2026.12.05-094b9360.json"
+  },
+  {
+   "path": "data/solvor-luxembourg-city-2026.12.05-094b9360.sgispack",
+   "kind": "data",
+   "name": "solvor-luxembourg-city-2026.12.05-094b9360.sgispack",
+   "version": "0.3.0",
+   "platform": "any",
+   "bytes": 38755449,
+   "sha256": "bed563829098a39f25cd2b2781e36a93524e81f53c6a2c345ccb774981e77287",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/data/solvor-luxembourg-city-2026.12.05-094b9360.sgispack",
+   "title": "Luxembourg City",
+   "dataSet": {
+    "id": "solvor-luxembourg-city",
+    "version": "2026.12.05-094b9360"
+   }
+  },
+  {
    "path": "desktop/latest.json",
    "kind": "desktop",
    "name": "latest.json",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "platform": "any",
-   "bytes": 1337,
-   "sha256": "d6cd12d78d3002c734b7c2dc3a808a914b314ac4d491966f96368d5b937109a2",
-   "url": "https://gis.solvor.co.in/downloads/0.2.0/desktop/latest.json"
+   "bytes": 739,
+   "sha256": "fb3e21d22201a53817731cba88037babf981506343d208424949605a8a1ef72a",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/desktop/latest.json"
+  },
+  {
+   "path": "desktop/Solvor-GIS_0.3.0_x64-offline-setup.exe",
+   "kind": "desktop",
+   "name": "Solvor-GIS_0.3.0_x64-offline-setup.exe",
+   "version": "0.3.0",
+   "platform": "windows-x86_64",
+   "bytes": 363404784,
+   "sha256": "1f5538fac528a364a3fb7f2c6317b85571f92426d07ff2f9c638063e9adc9914",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/desktop/Solvor-GIS_0.3.0_x64-offline-setup.exe"
+  },
+  {
+   "path": "desktop/Solvor-GIS_0.3.0_x64-setup.exe",
+   "kind": "desktop",
+   "name": "Solvor-GIS_0.3.0_x64-setup.exe",
+   "version": "0.3.0",
+   "platform": "windows-x86_64",
+   "bytes": 64859320,
+   "sha256": "2decf7362caab7c6132ad7b9604d0b9cbbadb442cce5b514782fce4315613f21",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/desktop/Solvor-GIS_0.3.0_x64-setup.exe"
+  },
+  {
+   "path": "desktop/Solvor-GIS_0.3.0_x64-setup.exe.sig",
+   "kind": "desktop",
+   "name": "Solvor-GIS_0.3.0_x64-setup.exe.sig",
+   "version": "0.3.0",
+   "platform": "windows-x86_64",
+   "bytes": 440,
+   "sha256": "15ebddbedc7d0f5b88a1f6ad5d208d292e643471d03b5f5e331663843f81a4e7",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/desktop/Solvor-GIS_0.3.0_x64-setup.exe.sig"
+  },
+  {
+   "path": "docs/data-provenance.md",
+   "kind": "docs",
+   "name": "data-provenance.md",
+   "version": "0.3.0",
+   "platform": "any",
+   "bytes": 3653,
+   "sha256": "9b13fe214b9f6d9cdc573bbdd75c59507d6268907f8c5105d88b2fe7eea4e122",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/docs/data-provenance.md"
+  },
+  {
+   "path": "docs/known-gaps.md",
+   "kind": "docs",
+   "name": "known-gaps.md",
+   "version": "0.3.0",
+   "platform": "any",
+   "bytes": 6386,
+   "sha256": "d9986798bd393cd8f5cbcacf4f008aadbde165b317ba1ee044caa511cc8199ac",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/docs/known-gaps.md"
+  },
+  {
+   "path": "docs/offline-workflow.md",
+   "kind": "docs",
+   "name": "offline-workflow.md",
+   "version": "0.3.0",
+   "platform": "any",
+   "bytes": 2584,
+   "sha256": "6cc01af5a6dec86b892ea1e728f5fd0d3926078b669d91d9105cf44dbbe2ba28",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/docs/offline-workflow.md"
+  },
+  {
+   "path": "docs/platform-support.md",
+   "kind": "docs",
+   "name": "platform-support.md",
+   "version": "0.3.0",
+   "platform": "any",
+   "bytes": 5288,
+   "sha256": "bc1db4bd10433bf19655045cd4da5d8082262505ba06baf8a3a2586449e4fd07",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/docs/platform-support.md"
+  },
+  {
+   "path": "docs/release-notes.md",
+   "kind": "docs",
+   "name": "release-notes.md",
+   "version": "0.3.0",
+   "platform": "any",
+   "bytes": 8255,
+   "sha256": "8b7a53eaadefc547aa1119d129fcf051d667a63bb1d8578495a869db0cd94acb",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/docs/release-notes.md"
+  },
+  {
+   "path": "docs/THIRD_PARTY_NOTICES.md",
+   "kind": "docs",
+   "name": "THIRD_PARTY_NOTICES.md",
+   "version": "0.3.0",
+   "platform": "any",
+   "bytes": 3509,
+   "sha256": "a233aad07ef53c2aa34f1a6265ca262fadf10d21fb112bb54fc5efdb36ffac33",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/docs/THIRD_PARTY_NOTICES.md"
+  },
+  {
+   "path": "sbom.json",
+   "kind": "sbom.json",
+   "name": "sbom.json",
+   "version": "0.3.0",
+   "platform": "any",
+   "bytes": 238625,
+   "sha256": "73376037d004df079cd0a62a9d0fc7f2ae84d1004d239fe87a52691ad97d59b8",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/sbom.json"
+  },
+  {
+   "path": "server/solvor-web-api-0.3.0-windows-x86_64.zip",
+   "kind": "server",
+   "name": "solvor-web-api-0.3.0-windows-x86_64.zip",
+   "version": "0.3.0",
+   "platform": "windows-x86_64",
+   "bytes": 43890608,
+   "sha256": "372ee6d24dc16069a0be13a5a67828b9a6d18b109ddd80ed7467da2d5ca43fe4",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/server/solvor-web-api-0.3.0-windows-x86_64.zip"
+  },
+  {
+   "path": "web/solvor-web-0.3.0.zip",
+   "kind": "web",
+   "name": "solvor-web-0.3.0.zip",
+   "version": "0.3.0",
+   "platform": "any",
+   "bytes": 854952,
+   "sha256": "55f2854856d98a214552f3589f22b9ff0bb22a46d8d5d12bdf2bf4019e309a6e",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/web/solvor-web-0.3.0.zip"
   },
   {
    "path": "desktop/Solvor-GIS_0.2.0_amd64.AppImage",
@@ -47,116 +218,6 @@
    "url": "https://gis.solvor.co.in/downloads/0.2.0/desktop/Solvor-GIS_0.2.0_amd64.deb"
   },
   {
-   "path": "desktop/Solvor-GIS_0.2.0_x64-offline-setup.exe",
-   "kind": "desktop",
-   "name": "Solvor-GIS_0.2.0_x64-offline-setup.exe",
-   "version": "0.2.0",
-   "platform": "windows-x86_64",
-   "bytes": 374479504,
-   "sha256": "8858b970d9d3edba0f5fc4bfa42b79fd7de233e862066edf3a878c8e82f337d0",
-   "url": "https://gis.solvor.co.in/downloads/0.2.0/desktop/Solvor-GIS_0.2.0_x64-offline-setup.exe"
-  },
-  {
-   "path": "desktop/Solvor-GIS_0.2.0_x64-setup.exe",
-   "kind": "desktop",
-   "name": "Solvor-GIS_0.2.0_x64-setup.exe",
-   "version": "0.2.0",
-   "platform": "windows-x86_64",
-   "bytes": 76318264,
-   "sha256": "a6ddb8e5ba1876aa2911783b14bb2fcc4cb5e2e2a76d1396e35faf3a2b6d1eea",
-   "url": "https://gis.solvor.co.in/downloads/0.2.0/desktop/Solvor-GIS_0.2.0_x64-setup.exe"
-  },
-  {
-   "path": "desktop/Solvor-GIS_0.2.0_x64-setup.exe.sig",
-   "kind": "desktop",
-   "name": "Solvor-GIS_0.2.0_x64-setup.exe.sig",
-   "version": "0.2.0",
-   "platform": "windows-x86_64",
-   "bytes": 440,
-   "sha256": "d44287ae25be6991481073cfbe1502c7f4d4958a0d172fceab5e931b084df26e",
-   "url": "https://gis.solvor.co.in/downloads/0.2.0/desktop/Solvor-GIS_0.2.0_x64-setup.exe.sig"
-  },
-  {
-   "path": "docs/data-provenance.md",
-   "kind": "docs",
-   "name": "data-provenance.md",
-   "version": "0.2.0",
-   "platform": "any",
-   "bytes": 3653,
-   "sha256": "9b13fe214b9f6d9cdc573bbdd75c59507d6268907f8c5105d88b2fe7eea4e122",
-   "url": "https://gis.solvor.co.in/downloads/0.2.0/docs/data-provenance.md"
-  },
-  {
-   "path": "docs/known-gaps.md",
-   "kind": "docs",
-   "name": "known-gaps.md",
-   "version": "0.2.0",
-   "platform": "any",
-   "bytes": 5948,
-   "sha256": "3a0e05f41ae57e63e0796b202d2c1a679f9714759694e4ed7f16a22c144c3406",
-   "url": "https://gis.solvor.co.in/downloads/0.2.0/docs/known-gaps.md"
-  },
-  {
-   "path": "docs/offline-workflow.md",
-   "kind": "docs",
-   "name": "offline-workflow.md",
-   "version": "0.2.0",
-   "platform": "any",
-   "bytes": 2584,
-   "sha256": "6cc01af5a6dec86b892ea1e728f5fd0d3926078b669d91d9105cf44dbbe2ba28",
-   "url": "https://gis.solvor.co.in/downloads/0.2.0/docs/offline-workflow.md"
-  },
-  {
-   "path": "docs/platform-support.md",
-   "kind": "docs",
-   "name": "platform-support.md",
-   "version": "0.2.0",
-   "platform": "any",
-   "bytes": 5207,
-   "sha256": "d4f9500d505009bf0a56ae50019517e64d94e790cc19fdce97d9a7596406de02",
-   "url": "https://gis.solvor.co.in/downloads/0.2.0/docs/platform-support.md"
-  },
-  {
-   "path": "docs/release-notes.md",
-   "kind": "docs",
-   "name": "release-notes.md",
-   "version": "0.2.0",
-   "platform": "any",
-   "bytes": 5626,
-   "sha256": "a11042f82531b9445d383f93947eaaf134debb861169b45b720ac2f6ef15472d",
-   "url": "https://gis.solvor.co.in/downloads/0.2.0/docs/release-notes.md"
-  },
-  {
-   "path": "docs/THIRD_PARTY_NOTICES.md",
-   "kind": "docs",
-   "name": "THIRD_PARTY_NOTICES.md",
-   "version": "0.2.0",
-   "platform": "any",
-   "bytes": 3509,
-   "sha256": "a233aad07ef53c2aa34f1a6265ca262fadf10d21fb112bb54fc5efdb36ffac33",
-   "url": "https://gis.solvor.co.in/downloads/0.2.0/docs/THIRD_PARTY_NOTICES.md"
-  },
-  {
-   "path": "sbom.json",
-   "kind": "sbom.json",
-   "name": "sbom.json",
-   "version": "0.2.0",
-   "platform": "any",
-   "bytes": 208649,
-   "sha256": "002ddb5c3bf89fc8c42038df4d3e64395ba67ce8aaabd71772caf2b7d7b2b5d4",
-   "url": "https://gis.solvor.co.in/downloads/0.2.0/sbom.json"
-  },
-  {
-   "path": "server/solvor-web-api-0.2.0-windows-x86_64.zip",
-   "kind": "server",
-   "name": "solvor-web-api-0.2.0-windows-x86_64.zip",
-   "version": "0.2.0",
-   "platform": "windows-x86_64",
-   "bytes": 56001586,
-   "sha256": "2d717a8506dc370d5238b7d974c294f843e3dd7b958f7276dd3d52cd83df2e35",
-   "url": "https://gis.solvor.co.in/downloads/0.2.0/server/solvor-web-api-0.2.0-windows-x86_64.zip"
-  },
-  {
    "path": "tool-packs/routing-worker-3.9.3-8b02329a-linux-x86_64.json",
    "kind": "tool-packs",
    "name": "routing-worker-3.9.3-8b02329a-linux-x86_64.json",
@@ -176,66 +237,6 @@
    "sha256": "589b37d57f1b93bd91aacfeb734e5d7c06c67831f6501a4cb8442fadbdc2cae0",
    "url": "https://gis.solvor.co.in/downloads/0.2.0/tool-packs/routing-worker-3.9.3-8b02329a-linux-x86_64.sgistool",
    "title": "routing-worker 3.9.3+8b02329a"
-  },
-  {
-   "path": "web/solvor-web-0.2.0.zip",
-   "kind": "web",
-   "name": "solvor-web-0.2.0.zip",
-   "version": "0.2.0",
-   "platform": "any",
-   "bytes": 844329,
-   "sha256": "0ede88b5d1947b126cd57d771caa6a9ee747be20b9cb4a32295e4831b361d729",
-   "url": "https://gis.solvor.co.in/downloads/0.2.0/web/solvor-web-0.2.0.zip"
-  },
-  {
-   "path": "data/solvor-delft-2026.11.22-6680e4c4.json",
-   "kind": "data",
-   "name": "solvor-delft-2026.11.22-6680e4c4.json",
-   "bytes": 328,
-   "sha256": "4bd6f6980a8e8cdc0f9bfc3ba7de1fe335ac231810222eccf5b6e57f79660db8",
-   "url": "https://gis.solvor.co.in/downloads/0.1.0/data/solvor-delft-2026.11.22-6680e4c4.json",
-   "version": "0.1.0",
-   "platform": "any"
-  },
-  {
-   "path": "data/solvor-delft-2026.11.22-6680e4c4.sgispack",
-   "kind": "data",
-   "name": "solvor-delft-2026.11.22-6680e4c4.sgispack",
-   "bytes": 124804586,
-   "sha256": "c0aa26125ba3da6177a8d0707f4b8c4c2f19c097bd4f832777292acff21e21ae",
-   "url": "https://gis.solvor.co.in/downloads/0.1.0/data/solvor-delft-2026.11.22-6680e4c4.sgispack",
-   "title": "Delft, Netherlands",
-   "dataSet": {
-    "id": "solvor-delft",
-    "version": "2026.11.22-6680e4c4"
-   },
-   "version": "0.1.0",
-   "platform": "any"
-  },
-  {
-   "path": "data/solvor-luxembourg-city-2026.11.27-f6a5fc5b.json",
-   "kind": "data",
-   "name": "solvor-luxembourg-city-2026.11.27-f6a5fc5b.json",
-   "bytes": 344,
-   "sha256": "ce7dceb1c7a9fe83087f584ed5e501d88c3e8269840fcaf5c234a43e240b2057",
-   "url": "https://gis.solvor.co.in/downloads/0.1.0/data/solvor-luxembourg-city-2026.11.27-f6a5fc5b.json",
-   "version": "0.1.0",
-   "platform": "any"
-  },
-  {
-   "path": "data/solvor-luxembourg-city-2026.11.27-f6a5fc5b.sgispack",
-   "kind": "data",
-   "name": "solvor-luxembourg-city-2026.11.27-f6a5fc5b.sgispack",
-   "bytes": 47807367,
-   "sha256": "62ec70b064d70dc5444ba51fa70cebd3369937764309804d802edc624cee1e7d",
-   "url": "https://gis.solvor.co.in/downloads/0.1.0/data/solvor-luxembourg-city-2026.11.27-f6a5fc5b.sgispack",
-   "title": "Luxembourg City",
-   "dataSet": {
-    "id": "solvor-luxembourg-city",
-    "version": "2026.11.27-f6a5fc5b"
-   },
-   "version": "0.1.0",
-   "platform": "any"
   },
   {
    "path": "tool-packs/routing-worker-3.9.3-46448618-windows-x86_64.json",

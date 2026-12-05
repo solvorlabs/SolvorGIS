@@ -335,6 +335,10 @@ def main_linux(args) -> None:
         for n in res["pinned"]:
             if n not in have:
                 subprocess.run([patchelf, "--add-needed", n, str(exe)], check=True)
+    libraries = sorted(p for p in (out / "lib").rglob("*") if p.is_file())
+    # Discard debug information and local symbols after relocation and symbol isolation.
+    # The dynamic symbols used by GDAL drivers and by the loader stay in the bundle.
+    subprocess.run(["strip", "--strip-unneeded", "--preserve-dates", *libraries], check=True)
     shutil.copy2(proj_db, out / "share" / "proj" / "proj.db")
     shutil.copytree(gdal_data, out / "share" / "gdal")
     files = sorted(p for p in out.rglob("*") if p.is_file())
@@ -352,7 +356,7 @@ def main_linux(args) -> None:
         "total_bytes": sum(p.stat().st_size for p in files),
     }
     write_json(out / "bundle-manifest.json", manifest)
-    core_files = {p.name: p for p in (out / "lib").rglob("*") if p.is_file()}
+    core_files = {p.name: p for p in libraries}
     data_bytes = proj_db.stat().st_size + sum(p.stat().st_size for p in gdal_data.rglob("*") if p.is_file())
     report = {
         "target": target_triple(),
@@ -395,6 +399,7 @@ def main() -> None:
     plugins = lib / "lib" / "gdalplugins"
 
     core = closure([bindir / "gdal.dll", bindir / "cairo.dll", bindir / "freetype.dll"], bindir, env)
+    runtime_libraries = set(core.values())
     plugin_sets = {}
     jp2_extra: dict[str, Path] = {}
     for label, pattern in (("arrow-parquet", "*arquet*.dll"), ("jpeg2000-openjpeg", "*JP2OpenJPEG*.dll")):
@@ -402,6 +407,7 @@ def main() -> None:
         if label == "arrow-parquet":
             roots += sorted(plugins.glob("*Arrow*.dll"))
         full = closure(roots, bindir, env)
+        runtime_libraries.update(full.values())
         extra = {k: v for k, v in full.items() if k not in core}
         plugin_sets[label] = {"plugins": [p.name for p in roots], **summarize(extra)}
         if label == "jpeg2000-openjpeg":
@@ -427,6 +433,11 @@ def main() -> None:
     (out / "gdalplugins").mkdir()
     for p in jp2_plugins:
         shutil.copy2(p, out / "gdalplugins" / p.name)
+    icu_report = None
+    if target_triple() == "x86_64-pc-windows-msvc":
+        from windows_icu import compact_icu_data
+
+        icu_report = compact_icu_data(runtime_libraries, bindir, out, env)
     shutil.copy2(proj_db, out / "share" / "proj" / "proj.db")
     shutil.copytree(gdal_data, out / "share" / "gdal")
     files = sorted(p for p in out.rglob("*") if p.is_file())
@@ -445,10 +456,11 @@ def main() -> None:
     report = {
         "target": target_triple(),
         "source_environment": "pixi default (conda-forge), see pixi.lock",
-        "core_gdal_closure": summarize(core),
+        "core_gdal_closure": summarize({name: out / dll.name for name, dll in core.items()}),
         "core_data_bytes": data_bytes,
         "optional_increments": plugin_sets,
         "core_bundle_total_bytes": manifest["total_bytes"],
+        **({"icu_data": icu_report} if icu_report else {}),
     }
     write_json(ROOT / ".build" / "evidence" / "proofs" / "native-sizes.json", report)
     mib = lambda b: round(b / 1048576, 1)  # noqa: E731

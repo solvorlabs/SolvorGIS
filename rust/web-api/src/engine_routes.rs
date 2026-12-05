@@ -21,9 +21,14 @@ use crate::{
 };
 
 pub async fn catalog(State(state): State<Shared>) -> Response {
-    let mut r = Json(state.dataset.catalog.clone()).into_response();
-    r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=300"));
-    r
+    (
+        [
+            (header::CONTENT_TYPE, HeaderValue::from_static("application/json")),
+            (header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=300")),
+        ],
+        state.catalog_json.clone(),
+    )
+        .into_response()
 }
 
 pub async fn query(

@@ -29,18 +29,13 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "tests" / "proofs"))
 from nativeenv import native_env  # noqa: E402
-from toolenv import BUILD_ROOT, sha256_file, write_json  # noqa: E402
+from toolenv import BUILD_ROOT, desktop_dataset_root as dataset_root, sha256_file, write_json  # noqa: E402
 
 TAURI = ROOT / "apps" / "desktop" / "src-tauri"
 NATIVE = TAURI / "native"
 KEYS = BUILD_ROOT / "keys"
 EVIDENCE = ROOT / ".build" / "evidence" / "proofs" / "installer.json"
 INSTALLED_EVIDENCE = ROOT / ".build" / "evidence" / "core" / "installed-desktop.json"
-
-
-def dataset_root() -> Path:
-    p = ROOT / ".build" / "datasets" / "solvor-delft"
-    return p / (p / "current").read_text().strip()
 
 
 def ensure_test_certificate(env: dict) -> Path:

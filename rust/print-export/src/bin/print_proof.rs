@@ -10,7 +10,7 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use solvor_print_export::{RasterFormat, Resources, Scene, memory, render_pdf, render_raster, render_svg};
+use solvor_print_export::{PackedScene, RasterFormat, memory};
 
 fn main() -> Result<()> {
     let a: Vec<String> = std::env::args().collect();
@@ -22,26 +22,26 @@ fn main() -> Result<()> {
     let font = PathBuf::from(&a[2]);
     let out = PathBuf::from(&a[3]);
     std::fs::create_dir_all(&out)?;
-    let scene: Scene = serde_json::from_str(&std::fs::read_to_string(&scene_path).context("read scene")?)?;
-    let res = Resources::load(&scene, scene_path.parent().unwrap(), &font)?;
+    let scene: PackedScene =
+        serde_json::from_str(&std::fs::read_to_string(&scene_path).context("read scene")?)?;
+    let scene_dir = scene_path.parent().unwrap();
+    let res = scene.load_resources(scene_dir, &font, a[4] == "vector")?;
     let baseline = memory::sample();
     let t = std::time::Instant::now();
     let result = match a[4].as_str() {
         "vector" => {
-            render_pdf(&scene, &res, &out.join("proof.pdf"))?;
-            render_svg(&scene, &res, &out.join("proof.svg"))?;
+            scene.render_vector_pair(res, &out.join("proof.pdf"), &out.join("proof.svg"))?;
             serde_json::json!({
                 "pdf_bytes": std::fs::metadata(out.join("proof.pdf"))?.len(),
                 "svg_bytes": std::fs::metadata(out.join("proof.svg"))?.len(),
             })
         }
         "a3" => {
-            let png = render_raster(&scene, &res, 300.0, 256, RasterFormat::Png, &out.join("a3-300dpi.png"))?;
+            let png = scene.render_raster(&res, 300.0, 256, RasterFormat::Png, &out.join("a3-300dpi.png"))?;
             serde_json::json!({"png": png})
         }
         "a3-jpeg" => {
-            let jpg = render_raster(
-                &scene,
+            let jpg = scene.render_raster(
                 &res,
                 300.0,
                 256,
@@ -54,7 +54,7 @@ fn main() -> Result<()> {
             // Choose the DPI giving roughly 180 megapixels for this page size.
             let area_in2 = (scene.page.width_mm / 25.4) * (scene.page.height_mm / 25.4);
             let dpi = (180.0e6 / area_in2).sqrt().floor();
-            let png = render_raster(&scene, &res, dpi, 256, RasterFormat::Png, &out.join("large.png"))?;
+            let png = scene.render_raster(&res, dpi, 256, RasterFormat::Png, &out.join("large.png"))?;
             serde_json::json!({"dpi": dpi, "png": png})
         }
         other => anyhow::bail!("unknown mode {other}"),

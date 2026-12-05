@@ -182,12 +182,11 @@ pub fn terrain_tile(
         b.set_no_data_value(Some(f64::NAN))?;
         b.fill(f64::NAN, None)?;
     }
-    let path = std::env::temp_dir().join(format!("solvor-terrain-{}.vrt", ulid::Ulid::generate()));
-    let _ = path;
     let args: Vec<String> =
         ["-r", "bilinear", "-dstnodata", "nan", "-wo", "INIT_DEST=NO_DATA", "-q"].map(String::from).to_vec();
     warp_into(&src, &dst, &args)?;
-    let v = dst.rasterband(1)?.read_as::<f32>((0, 0), (256, 256), (256, 256), None)?.data().to_vec();
+    let tile = dst.rasterband(1)?.read_as::<f32>((0, 0), (256, 256), (256, 256), None)?;
+    let v = tile.data();
     if v.iter().all(|x| !x.is_finite()) {
         return Ok(None);
     }
@@ -307,12 +306,16 @@ pub fn profile(src: &ElevationSource, req: &ProfileRequest) -> Result<Value> {
     let (scale, offset) = (band.scale().unwrap_or(1.0), band.offset().unwrap_or(0.0));
     let k = src.vertical_units.map(|u| u.metres()).unwrap_or(1.0);
     let t = crs::Transformer::new("EPSG:4326", &src.crs, None)?;
+    let value = |v: f64| {
+        if !v.is_finite() || nd.is_some_and(|n| v == n) { None } else { Some((v * scale + offset) * k) }
+    };
     let read = |c: isize, r: isize| -> Option<f64> {
         if c < 0 || r < 0 || c >= w as isize || r >= h as isize {
             return None;
         }
-        let v = band.read_as::<f64>((c, r), (1, 1), (1, 1), None).ok()?.data()[0];
-        if !v.is_finite() || nd.is_some_and(|n| v == n) { None } else { Some((v * scale + offset) * k) }
+        let mut pixel = [0.0];
+        band.read_into_slice((c, r), (1, 1), (1, 1), &mut pixel, None).ok()?;
+        value(pixel[0])
     };
     let mut samples = Vec::with_capacity(pts.len());
     for (d, lon, lat) in pts {
@@ -324,8 +327,16 @@ pub fn profile(src: &ElevationSource, req: &ProfileRequest) -> Result<Value> {
                 let (fx, fy) = (px - 0.5, py - 0.5);
                 let (c0, r0) = (fx.floor() as isize, fy.floor() as isize);
                 let (tx, ty) = (fx - c0 as f64, fy - r0 as f64);
-                match (read(c0, r0), read(c0 + 1, r0), read(c0, r0 + 1), read(c0 + 1, r0 + 1)) {
-                    (Some(a), Some(b), Some(c), Some(e)) => Some(
+                let mut pixels = [0.0; 4];
+                let values = if c0 < 0 || r0 < 0 || c0 >= w as isize - 1 || r0 >= h as isize - 1 {
+                    [None; 4]
+                } else if band.read_into_slice((c0, r0), (2, 2), (2, 2), &mut pixels, None).is_ok() {
+                    pixels.map(value)
+                } else {
+                    [read(c0, r0), read(c0 + 1, r0), read(c0, r0 + 1), read(c0 + 1, r0 + 1)]
+                };
+                match values {
+                    [Some(a), Some(b), Some(c), Some(e)] => Some(
                         a * (1.0 - tx) * (1.0 - ty) + b * tx * (1.0 - ty) + c * (1.0 - tx) * ty + e * tx * ty,
                     ),
                     _ => None,

@@ -215,6 +215,15 @@ def current_dataset_root() -> Path:
     return p / (p / "current").read_text().strip()
 
 
+def feature_store(dataset_root: Path) -> str:
+    """GDAL path of the data set's feature GeoPackage, as its catalog names it. Hosted data sets
+    keep it in a seekable zip (features/osm-<region>.gpkg.zip), installer copies as a plain file."""
+    cat = json.loads((dataset_root / "catalog.json").read_text(encoding="utf-8"))
+    rel = next(d["features"]["path"] for d in cat["datasets"] if d.get("features", {}).get("path"))
+    path = dataset_root / rel
+    return f"/vsizip/{path.as_posix()}/{path.stem}" if path.suffix == ".zip" else str(path)
+
+
 def desktop_playwright_env(pw_env: dict, dataset_root: Path, parity_out: Path | None) -> dict:
     """Environment for the Playwright `desktop` project (CDP endpoint, independent expectations)."""
     z = expected_elevation(dataset_root, 4.3571, 52.0116)

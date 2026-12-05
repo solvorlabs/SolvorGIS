@@ -115,6 +115,28 @@ fn points_gpkg(dir: &Path) -> PathBuf {
 }
 
 #[test]
+fn bounded_file_scan_keeps_feature_ids_and_properties_in_order() {
+    let d = scratch("bounded-scan");
+    let src = Source::File { path: points_gpkg(&d), layer: "pts".into() };
+    let fields = ["class"].into_iter().collect();
+    let bbox = [4.3525, 51.999, 4.3585, 52.001];
+    let mut ids = Vec::new();
+    src.scan_fields(Some(bbox), true, Some(&fields), &mut |fid, props, geom| {
+        assert_eq!(props.len(), 1);
+        assert_eq!(props["class"], if fid <= 5 { json!("a") } else { json!("b") });
+        let geom = geom.unwrap();
+        let (x, y, _) = geom.get_point(0);
+        assert!((x - (4.35 + (fid - 1) as f64 * 0.001)).abs() < 1e-12);
+        assert_eq!(y, 52.0);
+        assert_eq!(geom.spatial_ref().unwrap().auth_code().unwrap(), 4326);
+        ids.push(fid);
+        Ok(ids.len() < 4)
+    })
+    .unwrap();
+    assert_eq!(ids, [4, 5, 6, 7]);
+}
+
+#[test]
 fn summaries_and_aggregates() {
     let d = scratch("stats");
     let src = Source::File { path: points_gpkg(&d), layer: "pts".into() };

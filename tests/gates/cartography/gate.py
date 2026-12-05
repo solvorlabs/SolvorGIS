@@ -46,7 +46,7 @@ _spec = importlib.util.spec_from_file_location("core_gate", HERE.parent / "core"
 core = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(core)
 from nativeenv import native_env  # noqa: E402
-from toolenv import ROOT, write_json  # noqa: E402
+from toolenv import ROOT, desktop_dataset_root, write_json  # noqa: E402
 
 gdal.UseExceptions()
 EVIDENCE = ROOT / ".build" / "evidence" / "cartography" / "gate.json"
@@ -79,6 +79,11 @@ def playwright(project: str, env: dict) -> dict:
                 tests.append({"title": spec["title"], "status": res.get("status"), "ms": res.get("duration"),
                               "error": ((res.get("error") or {}).get("message") or "")[:1500] or None})
     return {"exit": r.returncode, "seconds": round(time.time() - t0, 1), "tests": tests}
+
+
+def bundled_dataset() -> Path:
+    """The data set folder the installer bundles (the plain installer copy when one was built)."""
+    return desktop_dataset_root()
 
 
 def system_only_env() -> dict:
@@ -357,7 +362,7 @@ def main() -> int:
                 exe, cwd, base = install_dir / "solvor-desktop.exe", install_dir, system_only_env()
                 ev["install"] = {"mode": "NSIS per-user silent install into an empty folder", "installer": installer.name, "installerSha256": sha256(installer),
                                  "cairoBundled": (install_dir / "cairo.dll").exists() or (install_dir / "native" / "cairo.dll").exists(),
-                                 "datasetBundled": (install_dir / "data" / root.parent.name / root.name / "catalog.json").exists(),
+                                 "datasetBundled": (install_dir / "data" / bundled_dataset().parent.name / bundled_dataset().name / "catalog.json").exists(),
                                  "env": "PATH = Windows system folders only; fresh workspace; networking blocked"}
             app_env = dict(core.desktop_env(base, workspace), SOLVOR_EXPORT_DIR=str(exports))
             log = OUT / "desktop.log"
