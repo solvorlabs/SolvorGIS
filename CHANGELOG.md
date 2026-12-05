@@ -49,8 +49,9 @@ numbers are in [benchmarks/README.md](benchmarks/README.md).
 
 - **Region packs:** the 0.3.0 packs need Solvor GIS 0.3.0 or later. Packs from earlier releases
   keep working in 0.3.0.
-- Linux 0.3.0 packages follow separately; Linux stays on 0.2.0 until they are built and tested on
-  Ubuntu.
+- **Linux:** the `.deb` is 81 MiB instead of 122 MiB (its payload is now XZ-compressed) and
+  installs to 233 MiB instead of 320 MiB; the AppImage is 168 MiB instead of 183 MiB. The Linux
+  routing tool pack is 5.4 MiB instead of 12.7 MiB.
 
 ## [0.2.0] - 2026-12-02
 

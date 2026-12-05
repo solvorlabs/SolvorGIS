@@ -35,16 +35,16 @@ expected to work but are not tested.
 
 ### .deb (Ubuntu 24.04 and later)
 
-1. Download the `.deb` and check its SHA-256: `sha256sum Solvor-GIS_0.2.0_amd64.deb`.
+1. Download the `.deb` and check its SHA-256: `sha256sum Solvor-GIS_0.3.0_amd64.deb`.
 2. Install it with apt, which also installs the WebKitGTK and GTK packages it needs:
-   `sudo apt install ./Solvor-GIS_0.2.0_amd64.deb`. It uses about 330 MB of disk.
+   `sudo apt install ./Solvor-GIS_0.3.0_amd64.deb`. It uses about 245 MB of disk.
 3. Start **Solvor GIS** from the applications menu, or run `solvor-desktop` in a terminal.
 
 ### AppImage
 
 1. Download the `.AppImage` and check its SHA-256.
 2. Make it executable and run it:
-   `chmod +x Solvor-GIS_0.2.0_amd64.AppImage` then `./Solvor-GIS_0.2.0_amd64.AppImage`.
+   `chmod +x Solvor-GIS_0.3.0_amd64.AppImage` then `./Solvor-GIS_0.3.0_amd64.AppImage`.
 3. AppImages need FUSE 2. On Ubuntu 24.04 install it once with `sudo apt install libfuse2t64`, or
    start the file with `--appimage-extract-and-run`.
 

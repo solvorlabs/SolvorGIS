@@ -13,8 +13,6 @@ names what would close it.
 
 ## Not tested in this release
 
-- **Linux 0.3.0 packages.** They are not built yet: Linux stays on 0.2.0 until the `.deb` and
-  AppImage are built and pass the Linux desktop gate on Ubuntu 24.04.
 - **0.3.0 region packs in earlier apps.** The packs were tested with 0.3.0 only; the download page
   says to update the app first. An earlier pack (Luxembourg City 2026.11.27, from 0.1.0) passes the
   offline walkthrough on the installed 0.3.0 app.

@@ -38,7 +38,7 @@ Download from the [download page](https://gis.solvor.co.in/download/) and check 
 - **Windows 11 x64:** run the installer. It installs for your user only and needs no
   administrator rights.
 - **Linux x64 (Ubuntu 24.04 or later):** install the `.deb` with
-  `sudo apt install ./Solvor-GIS_0.2.0_amd64.deb`, or make the AppImage executable and run it
+  `sudo apt install ./Solvor-GIS_0.3.0_amd64.deb`, or make the AppImage executable and run it
   (it needs FUSE 2: `sudo apt install libfuse2t64`). The `.deb` uses the system's WebKitGTK 4.1;
   the AppImage carries its own.
 

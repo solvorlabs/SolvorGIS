@@ -22,6 +22,7 @@ published 0.2.0 and for 0.3.0; the full tables are in
 | Web app on slow 4G: first paint / map ready | 10.7 s / 23.6 s | 1.2 s / 9.4 s |
 | Building query in a box (hosted, median) | 20.9 ms | 6.0 ms |
 | Windows installer | 72.8 MiB | 61.9 MiB |
+| Linux `.deb` / AppImage | 122.3 / 183.2 MiB | 81.4 / 167.9 MiB |
 | Delft region pack | 124.8 MB | 93.0 MB |
 | Luxembourg City region pack | 47.8 MB | 38.8 MB |
 
@@ -40,7 +41,8 @@ published 0.2.0 and for 0.3.0; the full tables are in
 ## Before you install (0.3.0)
 
 - **Windows:** install over 0.2.0; projects and installed regions are kept.
-- **Linux** stays on 0.2.0 until the 0.3.0 `.deb` and AppImage are built and tested on Ubuntu.
+- **Linux:** install the new `.deb` over 0.2.0 with apt, or replace the AppImage (an installed
+  0.2.0 AppImage offers the update when you check for updates).
 - **Region packs:** the 0.3.0 packs are made for Solvor GIS 0.3.0. Update the app before
   installing them. Earlier packs keep working.
 - Desktop memory with the example project in 2D (about 700 MiB) is still above the provisional

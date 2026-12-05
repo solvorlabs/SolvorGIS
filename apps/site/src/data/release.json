@@ -2,7 +2,6 @@
  "version": "0.3.0",
  "versions": [
   "0.3.0",
-  "0.2.0",
   "0.1.0"
  ],
  "baseUrl": "https://gis.solvor.co.in/downloads",
@@ -63,9 +62,39 @@
    "name": "latest.json",
    "version": "0.3.0",
    "platform": "any",
-   "bytes": 739,
-   "sha256": "fb3e21d22201a53817731cba88037babf981506343d208424949605a8a1ef72a",
+   "bytes": 1337,
+   "sha256": "f20acb778b1575da547e4543f7a90cf09bb4dfbcef9464fb0dd984bcb5ce82a7",
    "url": "https://gis.solvor.co.in/downloads/0.3.0/desktop/latest.json"
+  },
+  {
+   "path": "desktop/Solvor-GIS_0.3.0_amd64.AppImage",
+   "kind": "desktop",
+   "name": "Solvor-GIS_0.3.0_amd64.AppImage",
+   "version": "0.3.0",
+   "platform": "linux-x86_64",
+   "bytes": 176065016,
+   "sha256": "b3e2ecf58e8b2116a6eb93ad305d44d87f430a3708310350833d243137e5d328",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/desktop/Solvor-GIS_0.3.0_amd64.AppImage"
+  },
+  {
+   "path": "desktop/Solvor-GIS_0.3.0_amd64.AppImage.sig",
+   "kind": "desktop",
+   "name": "Solvor-GIS_0.3.0_amd64.AppImage.sig",
+   "version": "0.3.0",
+   "platform": "linux-x86_64",
+   "bytes": 440,
+   "sha256": "d767be01a143d8f4a0583169381646898b23d3bfd5303a08b7b5fca704ac791c",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/desktop/Solvor-GIS_0.3.0_amd64.AppImage.sig"
+  },
+  {
+   "path": "desktop/Solvor-GIS_0.3.0_amd64.deb",
+   "kind": "desktop",
+   "name": "Solvor-GIS_0.3.0_amd64.deb",
+   "version": "0.3.0",
+   "platform": "linux-x86_64",
+   "bytes": 85351760,
+   "sha256": "6becf54873ce9501a8c852bc58df48759ad99f22a7d4e3643ab340880435cbde",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/desktop/Solvor-GIS_0.3.0_amd64.deb"
   },
   {
    "path": "desktop/Solvor-GIS_0.3.0_x64-offline-setup.exe",
@@ -73,8 +102,8 @@
    "name": "Solvor-GIS_0.3.0_x64-offline-setup.exe",
    "version": "0.3.0",
    "platform": "windows-x86_64",
-   "bytes": 363404784,
-   "sha256": "1f5538fac528a364a3fb7f2c6317b85571f92426d07ff2f9c638063e9adc9914",
+   "bytes": 363412328,
+   "sha256": "3a132b2d705dfc40ef5261c1b6c31b896a6509e7bed63d0e50c6e555c423f1d6",
    "url": "https://gis.solvor.co.in/downloads/0.3.0/desktop/Solvor-GIS_0.3.0_x64-offline-setup.exe"
   },
   {
@@ -113,8 +142,8 @@
    "name": "known-gaps.md",
    "version": "0.3.0",
    "platform": "any",
-   "bytes": 6386,
-   "sha256": "d9986798bd393cd8f5cbcacf4f008aadbde165b317ba1ee044caa511cc8199ac",
+   "bytes": 6220,
+   "sha256": "3bafa579f474a715e982952500118e9d8fe66745d073f5524aee6d223501c410",
    "url": "https://gis.solvor.co.in/downloads/0.3.0/docs/known-gaps.md"
   },
   {
@@ -133,8 +162,8 @@
    "name": "platform-support.md",
    "version": "0.3.0",
    "platform": "any",
-   "bytes": 5288,
-   "sha256": "bc1db4bd10433bf19655045cd4da5d8082262505ba06baf8a3a2586449e4fd07",
+   "bytes": 5207,
+   "sha256": "8192a1f5a9e9a7dc4e4840b57403a70afddd10661fe306b702464de1980a5315",
    "url": "https://gis.solvor.co.in/downloads/0.3.0/docs/platform-support.md"
   },
   {
@@ -143,8 +172,8 @@
    "name": "release-notes.md",
    "version": "0.3.0",
    "platform": "any",
-   "bytes": 8255,
-   "sha256": "8b7a53eaadefc547aa1119d129fcf051d667a63bb1d8578495a869db0cd94acb",
+   "bytes": 8388,
+   "sha256": "047b8a1c167605fa62c3fefbee79462ca3689a23e33e68bcfcc4afa52b4a7dfb",
    "url": "https://gis.solvor.co.in/downloads/0.3.0/docs/release-notes.md"
   },
   {
@@ -164,7 +193,7 @@
    "version": "0.3.0",
    "platform": "any",
    "bytes": 238625,
-   "sha256": "73376037d004df079cd0a62a9d0fc7f2ae84d1004d239fe87a52691ad97d59b8",
+   "sha256": "c88e9b9fe5f860f963d641915f46f1c0edbd470704a0774463ad3ddc3985e061",
    "url": "https://gis.solvor.co.in/downloads/0.3.0/sbom.json"
   },
   {
@@ -173,9 +202,30 @@
    "name": "solvor-web-api-0.3.0-windows-x86_64.zip",
    "version": "0.3.0",
    "platform": "windows-x86_64",
-   "bytes": 43890608,
-   "sha256": "372ee6d24dc16069a0be13a5a67828b9a6d18b109ddd80ed7467da2d5ca43fe4",
+   "bytes": 43881273,
+   "sha256": "c4fb7040cad1399959f79ce72be22d6206fa1eb99c1007c9146780cf27f495e5",
    "url": "https://gis.solvor.co.in/downloads/0.3.0/server/solvor-web-api-0.3.0-windows-x86_64.zip"
+  },
+  {
+   "path": "tool-packs/routing-worker-3.9.3-36e78b88-linux-x86_64.json",
+   "kind": "tool-packs",
+   "name": "routing-worker-3.9.3-36e78b88-linux-x86_64.json",
+   "version": "0.3.0",
+   "platform": "linux-x86_64",
+   "bytes": 312,
+   "sha256": "85675d8ea980957477e630068b14f5b84acab38c52bd821063843133c79e99ae",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/tool-packs/routing-worker-3.9.3-36e78b88-linux-x86_64.json"
+  },
+  {
+   "path": "tool-packs/routing-worker-3.9.3-36e78b88-linux-x86_64.sgistool",
+   "kind": "tool-packs",
+   "name": "routing-worker-3.9.3-36e78b88-linux-x86_64.sgistool",
+   "version": "0.3.0",
+   "platform": "linux-x86_64",
+   "bytes": 5701696,
+   "sha256": "6a0548d10f6bc826de92cdfbacdd1496adec6effb41041f001c1f884204e739a",
+   "url": "https://gis.solvor.co.in/downloads/0.3.0/tool-packs/routing-worker-3.9.3-36e78b88-linux-x86_64.sgistool",
+   "title": "routing-worker 3.9.3+36e78b88"
   },
   {
    "path": "web/solvor-web-0.3.0.zip",
@@ -186,57 +236,6 @@
    "bytes": 854952,
    "sha256": "55f2854856d98a214552f3589f22b9ff0bb22a46d8d5d12bdf2bf4019e309a6e",
    "url": "https://gis.solvor.co.in/downloads/0.3.0/web/solvor-web-0.3.0.zip"
-  },
-  {
-   "path": "desktop/Solvor-GIS_0.2.0_amd64.AppImage",
-   "kind": "desktop",
-   "name": "Solvor-GIS_0.2.0_amd64.AppImage",
-   "version": "0.2.0",
-   "platform": "linux-x86_64",
-   "bytes": 192113144,
-   "sha256": "09415caa70dc4df75ce3fc3c2773b3ddd644ae80fb4b7fd7ebbf4afff2fa564d",
-   "url": "https://gis.solvor.co.in/downloads/0.2.0/desktop/Solvor-GIS_0.2.0_amd64.AppImage"
-  },
-  {
-   "path": "desktop/Solvor-GIS_0.2.0_amd64.AppImage.sig",
-   "kind": "desktop",
-   "name": "Solvor-GIS_0.2.0_amd64.AppImage.sig",
-   "version": "0.2.0",
-   "platform": "linux-x86_64",
-   "bytes": 440,
-   "sha256": "bba2fc02a351fc26e753f714ba3de51ab5d64ee63ae340b766d4830d42b6c84d",
-   "url": "https://gis.solvor.co.in/downloads/0.2.0/desktop/Solvor-GIS_0.2.0_amd64.AppImage.sig"
-  },
-  {
-   "path": "desktop/Solvor-GIS_0.2.0_amd64.deb",
-   "kind": "desktop",
-   "name": "Solvor-GIS_0.2.0_amd64.deb",
-   "version": "0.2.0",
-   "platform": "linux-x86_64",
-   "bytes": 128241962,
-   "sha256": "179f1109d2671a094627c7e22e1adf21b8b41f40d3e2df2c8ca69d77a1bafb58",
-   "url": "https://gis.solvor.co.in/downloads/0.2.0/desktop/Solvor-GIS_0.2.0_amd64.deb"
-  },
-  {
-   "path": "tool-packs/routing-worker-3.9.3-8b02329a-linux-x86_64.json",
-   "kind": "tool-packs",
-   "name": "routing-worker-3.9.3-8b02329a-linux-x86_64.json",
-   "version": "0.2.0",
-   "platform": "linux-x86_64",
-   "bytes": 307,
-   "sha256": "de8db3d0b4fec5d77e6c4f3b01e0fb5331075388b8218a6766592c1f6944ceb8",
-   "url": "https://gis.solvor.co.in/downloads/0.2.0/tool-packs/routing-worker-3.9.3-8b02329a-linux-x86_64.json"
-  },
-  {
-   "path": "tool-packs/routing-worker-3.9.3-8b02329a-linux-x86_64.sgistool",
-   "kind": "tool-packs",
-   "name": "routing-worker-3.9.3-8b02329a-linux-x86_64.sgistool",
-   "version": "0.2.0",
-   "platform": "linux-x86_64",
-   "bytes": 13303219,
-   "sha256": "589b37d57f1b93bd91aacfeb734e5d7c06c67831f6501a4cb8442fadbdc2cae0",
-   "url": "https://gis.solvor.co.in/downloads/0.2.0/tool-packs/routing-worker-3.9.3-8b02329a-linux-x86_64.sgistool",
-   "title": "routing-worker 3.9.3+8b02329a"
   },
   {
    "path": "tool-packs/routing-worker-3.9.3-46448618-windows-x86_64.json",
